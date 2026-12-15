@@ -10,8 +10,8 @@
 }
 
 .modal {
-  background: var(--bg, #faf4eb);
-  border: 1px solid rgba(196,133,90,0.35);
+  background: var(--bg, #e9dec8);
+  border: 1px solid rgba(35,30,26,0.35);
   border-radius: 14px;
   padding: 2rem;
   width: 100%;
@@ -33,7 +33,7 @@
   border: none;
   cursor: pointer;
   font-size: 0.85rem;
-  color: var(--clay, #c4855a);
+  color: var(--clay, #9b2d20);
   opacity: 0.6;
   transition: opacity 0.2s;
   padding: 4px 8px;
@@ -41,19 +41,19 @@
 .closeBtn:hover { opacity: 1; }
 
 .ornament {
-  color: #c8963c;
+  color: #d49a1f;
   font-size: 0.9rem;
   letter-spacing: 0.5rem;
   opacity: 0.5;
 }
 
 .title {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Philosopher', serif;
   font-size: 1.5rem;
   font-weight: 600;
-  color: #2a1f12;
+  color: #231e1a;
   text-align: center;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
 }
 
 .stepIndicator {
@@ -65,13 +65,13 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: rgba(196,133,90,0.25);
+  background: rgba(35,30,26,0.25);
   cursor: pointer;
   transition: background 0.2s, transform 0.2s;
 }
-.dot:hover { background: rgba(196,133,90,0.5); }
+.dot:hover { background: rgba(35,30,26,0.5); }
 .activeDot {
-  background: #c4855a;
+  background: #9b2d20;
   transform: scale(1.2);
 }
 
@@ -85,8 +85,8 @@
 }
 
 .visualBoard {
-  background: #f2e8d9;
-  border: 1px solid rgba(196,133,90,0.3);
+  background: #e3d6bc;
+  border: 1px solid rgba(35,30,26,0.3);
   border-radius: 10px;
   padding: 0.6rem 0.5rem;
   width: 100%;
@@ -101,7 +101,7 @@
 
 .visualDivider {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(196,133,90,0.3), transparent);
+  background: linear-gradient(90deg, transparent, rgba(35,30,26,0.3), transparent);
   margin: 4px 8px;
 }
 
@@ -113,12 +113,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #c4a878;
-  background: #e8dcc8;
-  font-family: 'Cormorant Garamond', serif;
+  border: 1.5px solid #a8946a;
+  background: #d8c9a9;
+  font-family: 'Philosopher', serif;
   font-size: 1rem;
   font-weight: 600;
-  color: #2a1f12;
+  color: #231e1a;
   position: relative;
   flex-shrink: 0;
 }
@@ -156,7 +156,7 @@
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.5rem;
-  font-family: 'Geologica', sans-serif;
+  font-family: 'Golos Text', sans-serif;
   color: #3B6D11;
   white-space: nowrap;
   font-weight: 500;
@@ -168,7 +168,7 @@
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.5rem;
-  font-family: 'Geologica', sans-serif;
+  font-family: 'Golos Text', sans-serif;
   background: #4a7c7a;
   color: white;
   padding: 1px 4px;
@@ -179,11 +179,11 @@
 
 .visualCaption {
   font-size: 0.72rem;
-  color: #5a4535;
+  color: #4a4036;
   opacity: 0.7;
   font-weight: 300;
   text-align: center;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
 }
 
 /* Score visual for step 5 */
@@ -196,27 +196,27 @@
 .scoreBox {
   text-align: center;
   padding: 0.75rem 1.5rem;
-  border: 1px solid rgba(196,133,90,0.3);
+  border: 1px solid rgba(35,30,26,0.3);
   border-radius: 8px;
-  background: #f2e8d9;
+  background: #e3d6bc;
 }
 .scoreNum {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Philosopher', serif;
   font-size: 2rem;
   font-weight: 600;
-  color: #2a1f12;
+  color: #231e1a;
   line-height: 1;
 }
 .scoreLabel {
   font-size: 0.72rem;
-  color: #5a4535;
+  color: #4a4036;
   margin-top: 0.25rem;
   font-weight: 300;
 }
 .scoreSep {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Philosopher', serif;
   font-size: 1.2rem;
-  color: #c4855a;
+  color: #9b2d20;
   opacity: 0.5;
 }
 
@@ -227,23 +227,22 @@
 }
 .stepCounter {
   font-size: 0.65rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: #c4855a;
+  letter-spacing: 0.01em;
+  color: #9b2d20;
   opacity: 0.7;
   font-weight: 300;
   margin-bottom: 0.3rem;
 }
 .stepTitle {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Philosopher', serif;
   font-size: 1.2rem;
   font-weight: 600;
-  color: #2a1f12;
+  color: #231e1a;
   margin-bottom: 0.5rem;
 }
 .stepText {
   font-size: 0.85rem;
-  color: #5a4535;
+  color: #4a4036;
   line-height: 1.7;
   font-weight: 300;
   max-width: 380px;
@@ -258,34 +257,33 @@
   gap: 0.5rem;
 }
 .navBtn {
-  font-family: 'Geologica', sans-serif;
+  font-family: 'Golos Text', sans-serif;
   font-size: 0.75rem;
   font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   padding: 0.52rem 1.4rem;
   border-radius: 2px;
   cursor: pointer;
   transition: all 0.2s;
-  border: 1px solid rgba(196,133,90,0.4);
+  border: 1px solid rgba(35,30,26,0.4);
   background: transparent;
-  color: #c4855a;
+  color: #9b2d20;
   flex: 1;
 }
 .navBtn:hover {
-  border-color: #a06040;
-  color: #a06040;
-  background: rgba(196,133,90,0.06);
+  border-color: #7a2017;
+  color: #7a2017;
+  background: rgba(35,30,26,0.06);
 }
 .hidden {
   visibility: hidden;
 }
 
 .landed {
-  border-color: #c4855a;
+  border-color: #9b2d20;
   background: #f5e6d0;
-  box-shadow: 0 0 0 2px rgba(196,133,90,0.3);
+  box-shadow: 0 0 0 2px rgba(35,30,26,0.3);
 }
 .landed span {
-  color: #a06040;
+  color: #7a2017;
 }

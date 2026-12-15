@@ -49,7 +49,7 @@ export default function Home({ lang }) {
     <div className={styles.page}>
       {/* Hero */}
       <section className={styles.hero}>
-        <div className={styles.heroOrnament}>— ✦ —</div>
+        <div className={styles.heroText}>
         <h1 className={styles.heroTitle}>
           <span className={styles.heroIn}>In</span>Tra
           <span className={styles.heroGames}>Games</span>
@@ -57,6 +57,12 @@ export default function Home({ lang }) {
         <p className={styles.heroTagline}>{t.tagline}</p>
         <p className={styles.heroSub}>{t.sub}</p>
         <Link to="/games" className={styles.heroCta}>{t.cta}</Link>
+        </div>
+        <div className={styles.shyrdak} aria-hidden="true">
+          <div className={styles.shyrdakTop} />
+          <div className={styles.shyrdakMid}><span /></div>
+          <div className={styles.shyrdakBottom} />
+        </div>
       </section>
 
       {/* Stats */}

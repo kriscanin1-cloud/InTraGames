@@ -13,26 +13,21 @@
   gap: 0.75rem;
 }
 
-.ornament {
-  color: #c8963c;
-  font-size: 1rem;
-  letter-spacing: 0.5rem;
-  opacity: 0.5;
-}
+
 
 .title {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Philosopher', serif;
   font-size: clamp(2rem, 5vw, 3rem);
   font-weight: 600;
-  color: #2a1f12;
+  color: #231e1a;
   line-height: 1;
 }
 
 .subtitle {
   font-size: 0.82rem;
-  color: #5a4535;
+  color: #4a4036;
   font-weight: 300;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.01em;
   opacity: 0.8;
 }
 
@@ -43,8 +38,8 @@
 }
 
 .card {
-  background: #f2e8d9;
-  border: 1px solid rgba(196,133,90,0.3);
+  background: #e3d6bc;
+  border: 1px solid rgba(35,30,26,0.3);
   border-radius: 12px;
   padding: 1.5rem;
   display: flex;
@@ -53,7 +48,7 @@
   transition: box-shadow 0.2s, transform 0.2s;
 }
 .card:hover {
-  box-shadow: 0 4px 20px rgba(196,133,90,0.15);
+  box-shadow: 0 4px 20px rgba(35,30,26,0.15);
   transform: translateY(-2px);
 }
 
@@ -73,34 +68,32 @@
 
 .origin {
   font-size: 0.62rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: #c4855a;
+  letter-spacing: 0.01em;
+  color: #9b2d20;
   font-weight: 300;
 }
 
 .badge {
   font-size: 0.58rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  background: rgba(196,133,90,0.12);
-  color: #c4855a;
+  letter-spacing: 0.01em;
+  background: rgba(35,30,26,0.12);
+  color: #9b2d20;
   padding: 2px 8px;
   border-radius: 20px;
   font-weight: 400;
 }
 
 .gameName {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Philosopher', serif;
   font-size: 1.5rem;
   font-weight: 600;
-  color: #2a1f12;
+  color: #231e1a;
   line-height: 1.1;
 }
 
 .desc {
   font-size: 0.8rem;
-  color: #5a4535;
+  color: #4a4036;
   line-height: 1.6;
   font-weight: 300;
   flex: 1;
@@ -110,8 +103,8 @@
   display: flex;
   gap: 1rem;
   padding: 0.75rem 0;
-  border-top: 1px solid rgba(196,133,90,0.15);
-  border-bottom: 1px solid rgba(196,133,90,0.15);
+  border-top: 1px solid rgba(35,30,26,0.15);
+  border-bottom: 1px solid rgba(35,30,26,0.15);
 }
 
 .metaItem {
@@ -122,16 +115,15 @@
 
 .metaLabel {
   font-size: 0.58rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #c4855a;
+  letter-spacing: 0.01em;
+  color: #9b2d20;
   opacity: 0.7;
   font-weight: 300;
 }
 
 .metaVal {
   font-size: 0.78rem;
-  color: #2a1f12;
+  color: #231e1a;
   font-weight: 400;
 }
 
@@ -143,44 +135,42 @@
 
 .tag {
   font-size: 0.58rem;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
   padding: 2px 8px;
   border-radius: 20px;
-  border: 1px solid rgba(196,133,90,0.25);
-  color: #5a4535;
+  border: 1px solid rgba(35,30,26,0.25);
+  color: #4a4036;
   font-weight: 300;
 }
 
 .playBtn {
   display: block;
   text-align: center;
-  font-family: 'Geologica', sans-serif;
+  font-family: 'Golos Text', sans-serif;
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   padding: 0.6rem;
   border-radius: 2px;
-  background: #c4855a;
+  background: #9b2d20;
   color: white;
   text-decoration: none;
   transition: background 0.2s;
   margin-top: auto;
 }
-.playBtn:hover { background: #a06040; }
+.playBtn:hover { background: #7a2017; }
 
 .soonBtn {
   display: block;
   text-align: center;
-  font-family: 'Geologica', sans-serif;
+  font-family: 'Golos Text', sans-serif;
   font-size: 0.75rem;
   font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   padding: 0.6rem;
   border-radius: 2px;
-  border: 1px dashed rgba(196,133,90,0.3);
-  color: #c4855a;
+  border: 1px dashed rgba(35,30,26,0.3);
+  color: #9b2d20;
   opacity: 0.5;
   margin-top: auto;
 }
@@ -192,3 +182,11 @@
   .featuredCard { grid-template-columns: 1fr; }
   .featuredRight { display: none; }
 }
+/* shyrdak pass */
+.ornament { height: 12px; width: 120px; margin: 0 auto; font-size: 0; background-color: var(--madder); -webkit-mask: var(--horn) repeat-x 0 0 / 24px 12px; mask: var(--horn) repeat-x 0 0 / 24px 12px; }
+.header { align-items: center; }
+.title { font-weight: 700; }
+.card { background: var(--wool-white); border: 2px solid var(--ink); border-radius: 3px; box-shadow: 5px 5px 0 var(--indigo); }
+.card:hover { transform: translate(2px, 2px); box-shadow: 3px 3px 0 var(--indigo); }
+.playBtn { border-radius: 2px; border: 2px solid var(--ink); background: var(--madder); color: var(--wool-white); }
+.playBtn:hover { background: var(--madder-dark); }

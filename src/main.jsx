@@ -1,6 +1,7 @@
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import './index.css';
 import Navbar from './components/platform/Navbar';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';

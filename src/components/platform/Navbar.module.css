@@ -2,90 +2,72 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem 2rem;
-  border-bottom: 1px solid rgba(196,133,90,0.2);
-  background: var(--bg, #faf4eb);
+  padding: 0.85rem 2rem 0.6rem;
+  background: var(--felt);
   position: sticky;
   top: 0;
   z-index: 100;
 }
+/* horn band hangs under the bar like a shyrdak edge */
+.nav::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -12px;
+  height: 12px;
+  background-color: var(--madder);
+  -webkit-mask: var(--horn) repeat-x 0 0 / 24px 12px;
+  mask: var(--horn) repeat-x 0 0 / 24px 12px;
+  pointer-events: none;
+}
 
 .logo {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #2a1f12;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--ink);
   text-decoration: none;
-  letter-spacing: 0.02em;
 }
-.logoIn {
-  color: #c4855a;
-}
-.logoGames {
-  font-weight: 400;
-  opacity: 0.6;
-  font-size: 1.2rem;
-  margin-left: 1px;
-}
+.logoIn { color: var(--madder); }
+.logoGames { font-weight: 400; color: var(--indigo); margin-left: 1px; }
 
-.links {
-  display: flex;
-  gap: 2rem;
-}
+.links { display: flex; gap: 1.75rem; }
 
 .link {
-  font-family: 'Geologica', sans-serif;
-  font-size: 0.78rem;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #5a4535;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--ink-soft);
   text-decoration: none;
-  opacity: 0.7;
-  transition: opacity 0.2s, color 0.2s;
+  padding: 0.2rem 0;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
 }
-.link:hover { opacity: 1; color: #c4855a; }
-.active { opacity: 1; color: #c4855a; }
+.link:hover { color: var(--madder); }
+.active { color: var(--ink); border-bottom-color: var(--madder); }
 
 .langBar {
   display: flex;
-  gap: 2px;
-  border: 1px solid rgba(196,133,90,0.35);
-  border-radius: 3px;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
   overflow: hidden;
 }
-
 .langBtn {
-  font-family: 'Geologica', sans-serif;
-  font-size: 0.7rem;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  padding: 0.3rem 0.55rem;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 0.28rem 0.6rem;
   cursor: pointer;
   border: none;
   background: transparent;
-  color: #c4855a;
-  transition: all 0.15s;
+  color: var(--ink);
+  transition: background 0.15s, color 0.15s;
 }
-.langBtn:hover { background: rgba(196,133,90,0.08); }
-.activeLang { background: #c4855a; color: white; font-weight: 500; }
+.langBtn:hover { background: rgba(35,30,26,0.08); }
+.activeLang { background: var(--indigo); color: var(--wool-white); }
 
 @media (max-width: 600px) {
-  .nav {
-    padding: 0.75rem 1rem;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .logo {
-    font-size: 1.2rem;
-  }
-  .links {
-    gap: 1rem;
-  }
-  .link {
-    font-size: 0.72rem;
-  }
-  .langBar {
-    margin-left: auto;
-  }
+  .nav { padding: 0.7rem 1rem 0.5rem; flex-wrap: wrap; gap: 0.5rem; }
+  .logo { font-size: 1.3rem; }
+  .links { gap: 1rem; }
+  .link { font-size: 0.85rem; }
+  .langBar { margin-left: auto; }
 }

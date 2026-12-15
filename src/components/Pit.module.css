@@ -1,3 +1,4 @@
+/* A pit is a hollow pressed into the felt */
 .pit {
   width: 64px;
   height: 64px;
@@ -7,117 +8,84 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  border: 1.5px solid #c4a878;
-  background: #e8dcc8;
-  box-shadow: inset 0 2px 6px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.1);
+  border: 2px solid var(--ink);
+  background: var(--felt-dark);
+  box-shadow: inset 0 3px 7px rgba(35,30,26,0.35), 0 1px 0 rgba(255,255,255,0.45);
   flex-shrink: 0;
   transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
   user-select: none;
 }
 
-.clickable {
-  cursor: pointer;
-}
+.clickable { cursor: pointer; }
 .clickable:hover {
-  transform: scale(1.1);
-  border-color: #b07d2a;
-  box-shadow: inset 0 2px 6px rgba(0,0,0,0.08), 0 0 14px rgba(176,125,42,0.35);
+  transform: scale(1.08);
+  border-color: var(--madder);
+  box-shadow: inset 0 3px 7px rgba(35,30,26,0.3), 0 0 0 3px rgba(155,45,32,0.25);
 }
 
-.inactive {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.empty {
-  opacity: 0.25;
-}
+.inactive { opacity: 0.45; cursor: default; }
+.empty { opacity: 0.3; }
 
 .tuz {
-  border-color: #4a8e8c;
-  border-width: 2.5px;
-  background: #d4eeec;
-  box-shadow: 0 0 0 3px rgba(74,142,140,0.2), 0 0 14px rgba(74,142,140,0.35);
-  animation: tuzGlow 2s ease-in-out infinite;
+  border-color: var(--turquoise);
+  border-width: 3px;
+  background: #bfdcd6;
+  box-shadow: inset 0 3px 7px rgba(35,30,26,0.25), 0 0 0 3px rgba(46,140,134,0.3);
+  animation: tuzGlow 2.4s ease-in-out infinite;
 }
 .tuz.clickable:hover {
-  transform: scale(1.1);
-  box-shadow: 0 0 0 4px rgba(74,142,140,0.3), 0 0 20px rgba(74,142,140,0.5);
+  transform: scale(1.08);
+  box-shadow: inset 0 3px 7px rgba(35,30,26,0.25), 0 0 0 5px rgba(46,140,134,0.4);
 }
-
 @keyframes tuzGlow {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(74,142,140,0.2), 0 0 10px rgba(74,142,140,0.25); }
-  50%       { box-shadow: 0 0 0 4px rgba(74,142,140,0.35), 0 0 20px rgba(74,142,140,0.45); }
+  0%, 100% { box-shadow: inset 0 3px 7px rgba(35,30,26,0.25), 0 0 0 3px rgba(46,140,134,0.25); }
+  50%      { box-shadow: inset 0 3px 7px rgba(35,30,26,0.25), 0 0 0 5px rgba(46,140,134,0.4); }
 }
 
 .count {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #2a1f12;
+  font-family: var(--serif);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--ink);
   line-height: 1;
 }
+.tuz .count { color: #0f5e59; }
 
-.tuz .count {
-  color: #0f6e56;
-}
-
-.idx {
-  font-size: 0.58rem;
-  color: rgba(42,31,18,0.4);
-  line-height: 1;
-  font-weight: 300;
-}
+.idx { font-size: 0.6rem; color: rgba(35,30,26,0.55); line-height: 1; font-weight: 500; }
 
 .tuzBadge {
   position: absolute;
-  top: -10px;
+  top: -11px;
   left: 50%;
   transform: translateX(-50%);
-  background: #4a7c7a;
-  color: white;
-  font-size: 0.6rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
+  background: var(--turquoise);
+  color: var(--wool-white);
+  font-size: 0.62rem;
+  font-weight: 600;
   padding: 2px 8px;
-  border-radius: 3px;
+  border-radius: 2px;
   white-space: nowrap;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.15);
-  text-transform: uppercase;
 }
 
 @keyframes pulseAnim {
   0%   { transform: scale(1); }
-  40%  { transform: scale(1.15); box-shadow: 0 0 18px rgba(176,125,42,0.5); }
+  40%  { transform: scale(1.14); box-shadow: inset 0 3px 7px rgba(35,30,26,0.3), 0 0 0 5px rgba(212,154,31,0.5); }
   100% { transform: scale(1); }
 }
-.pulse {
-  animation: pulseAnim 0.35s ease-out;
-}
-.clickable.pulse:hover {
-  transform: scale(1);
-}
+.pulse { animation: pulseAnim 0.35s ease-out; }
+.clickable.pulse:hover { transform: scale(1); }
 
+/* last landing: saffron wool sewn in */
 .landed {
-  border-color: #c4855a;
-  background: #f5e6d0;
-  box-shadow: 0 0 0 3px rgba(196,133,90,0.2), 0 0 10px rgba(196,133,90,0.25);
+  border-color: var(--madder);
+  background: #e6b54a;
+  box-shadow: inset 0 3px 7px rgba(35,30,26,0.25), 0 0 0 3px rgba(155,45,32,0.3);
   transition: all 0.3s ease;
 }
-
-.landed .count {
-  color: #a06040;
-}
+.landed .count { color: var(--madder-dark); }
 
 @media (max-width: 640px) {
-  .pit {
-    width: 36px;
-    height: 36px;
-  }
-  .count {
-    font-size: 0.95rem;
-  }
-  .idx {
-    font-size: 0.45rem;
-  }
+  .pit { width: 36px; height: 36px; border-width: 1.5px; }
+  .count { font-size: 0.95rem; }
+  .idx { font-size: 0.45rem; }
 }

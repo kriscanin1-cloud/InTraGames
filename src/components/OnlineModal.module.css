@@ -10,8 +10,8 @@
 }
 
 .modal {
-  background: var(--bg, #faf4eb);
-  border: 1px solid rgba(196,133,90,0.35);
+  background: var(--bg, #e9dec8);
+  border: 1px solid rgba(35,30,26,0.35);
   border-radius: 14px;
   padding: 2rem 2.5rem;
   width: 100%;
@@ -30,7 +30,7 @@
   border: none;
   cursor: pointer;
   font-size: 0.85rem;
-  color: #c4855a;
+  color: #9b2d20;
   opacity: 0.6;
   transition: opacity 0.2s;
   padding: 4px 8px;
@@ -38,17 +38,17 @@
 .closeBtn:hover { opacity: 1; }
 
 .ornament {
-  color: #c8963c;
+  color: #d49a1f;
   font-size: 0.9rem;
   letter-spacing: 0.5rem;
   opacity: 0.5;
 }
 
 .title {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Philosopher', serif;
   font-size: 1.4rem;
   font-weight: 600;
-  color: #2a1f12;
+  color: #231e1a;
   text-align: center;
 }
 
@@ -60,24 +60,23 @@
 }
 
 .menuBtn {
-  font-family: 'Geologica', sans-serif;
+  font-family: 'Golos Text', sans-serif;
   font-size: 0.82rem;
   font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   padding: 0.7rem 1.5rem;
   border-radius: 2px;
   cursor: pointer;
-  border: 1px solid rgba(196,133,90,0.4);
+  border: 1px solid rgba(35,30,26,0.4);
   background: transparent;
-  color: #c4855a;
+  color: #9b2d20;
   transition: all 0.2s;
   width: 100%;
 }
 .menuBtn:hover {
-  background: rgba(196,133,90,0.08);
-  border-color: #a06040;
-  color: #a06040;
+  background: rgba(35,30,26,0.08);
+  border-color: #7a2017;
+  color: #7a2017;
 }
 
 .form {
@@ -88,47 +87,46 @@
 }
 
 .input {
-  font-family: 'Geologica', sans-serif;
+  font-family: 'Golos Text', sans-serif;
   font-size: 0.85rem;
   padding: 0.55rem 0.85rem;
   border-radius: 3px;
-  border: 1px solid rgba(196,133,90,0.35);
-  background: #f2e8d9;
-  color: #2a1f12;
+  border: 1px solid rgba(35,30,26,0.35);
+  background: #e3d6bc;
+  color: #231e1a;
   outline: none;
   transition: border-color 0.2s;
   width: 100%;
 }
-.input:focus { border-color: #c4855a; }
-.input::placeholder { color: rgba(196,133,90,0.5); }
+.input:focus { border-color: #9b2d20; }
+.input::placeholder { color: rgba(35,30,26,0.5); }
 
 .btn {
-  font-family: 'Geologica', sans-serif;
+  font-family: 'Golos Text', sans-serif;
   font-size: 0.78rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   padding: 0.6rem 2rem;
   border-radius: 2px;
   cursor: pointer;
   border: none;
-  background: #c4855a;
+  background: #9b2d20;
   color: white;
   transition: background 0.2s;
   width: 100%;
 }
-.btn:hover { background: #a06040; }
+.btn:hover { background: #7a2017; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 
 .back {
-  font-family: 'Geologica', sans-serif;
+  font-family: 'Golos Text', sans-serif;
   font-size: 0.72rem;
   background: transparent;
   border: none;
-  color: #c4855a;
+  color: #9b2d20;
   cursor: pointer;
   opacity: 0.7;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.01em;
   transition: opacity 0.2s;
   padding: 0;
 }
@@ -150,26 +148,26 @@
 
 .waitingText {
   font-size: 0.8rem;
-  color: #5a4535;
+  color: #4a4036;
   font-weight: 300;
   text-align: center;
 }
 
 .roomCode {
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Philosopher', serif;
   font-size: 2.5rem;
   font-weight: 600;
-  color: #c4855a;
-  letter-spacing: 0.3em;
-  border: 1px solid rgba(196,133,90,0.3);
+  color: #9b2d20;
+  letter-spacing: 0.01em;
+  border: 1px solid rgba(35,30,26,0.3);
   padding: 0.5rem 1.5rem;
   border-radius: 6px;
-  background: #f2e8d9;
+  background: #e3d6bc;
 }
 
 .waitingDots {
   font-size: 0.8rem;
-  color: #5a4535;
+  color: #4a4036;
   font-weight: 300;
   opacity: 0.7;
 }

@@ -1,111 +1,67 @@
+@import url('https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Philosopher:wght@400;700&display=swap');
+
+/* InTraGames — felt and shyrdak. Undyed wool ground, madder-red and indigo appliqué. */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --felt: #e3d6bc;
+  --felt-deep: #d8c9a9;
+  --felt-dark: #cbb990;
+  --wool-white: #efe6d2;
+  --ink: #231e1a;
+  --ink-soft: #4a4036;
+  --madder: #9b2d20;
+  --madder-dark: #7a2017;
+  --indigo: #24325a;
+  --saffron: #d49a1f;
+  --turquoise: #2e8c86;
+  --line: rgba(35, 30, 26, 0.22);
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --serif: 'Philosopher', Georgia, serif;
+  --sans: 'Golos Text', system-ui, sans-serif;
+  --horn: url('./assets/horn.svg');
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  /* legacy names used by game.css */
+  --bg: var(--felt);
+  --bg2: var(--felt-deep);
+  --bg3: var(--felt-dark);
+  --clay: var(--madder);
+  --clay-dark: var(--madder-dark);
+  --clay-light: var(--ink-soft);
+  --gold: var(--saffron);
+  --gold-light: #e6b54a;
+  --teal: var(--turquoise);
+  --teal-light: var(--indigo);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
+html { color-scheme: light; }
 
 body {
-  margin: 0;
+  font-family: var(--sans);
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-color: var(--felt);
+  /* felt fibre: faint speckle, no gradient wash */
+  background-image:
+    radial-gradient(rgba(35,30,26,0.05) 1px, transparent 1.2px),
+    radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1.2px);
+  background-size: 7px 7px, 11px 11px;
+  background-position: 0 0, 3px 5px;
 }
 
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+#root { position: relative; z-index: 1; min-height: 100svh; }
+
+/* The one ornament: a band of ram's horns (koshkor muyuz), coloured by the element's own background */
+.horn-band {
+  height: 24px;
+  background-color: var(--madder);
+  -webkit-mask: var(--horn) repeat-x 0 0 / 48px 24px;
+  mask: var(--horn) repeat-x 0 0 / 48px 24px;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
+:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
-}
-
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
-}
-
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
 }
