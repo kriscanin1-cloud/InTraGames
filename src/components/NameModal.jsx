@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import styles from './NameModal.module.css';
 
-export default function NameModal({ t, onStart }) {
-  const [name1, setName1] = useState('');
+export default function NameModal({ t, initialName = '', onStart }) {
+  const [name1, setName1] = useState(initialName);
   const [name2, setName2] = useState('');
 
   const handle = () => {

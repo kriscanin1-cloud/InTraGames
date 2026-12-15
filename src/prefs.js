@@ -1,0 +1,58 @@
+/**
+ * User preferences in localStorage: language, player name, sound, and the running online room.
+ * Storage can be missing or throw (private mode, blocked site data, previews), so every access is wrapped
+ * and the app works without it. Values are validated on read: storage is user-editable input.
+ */
+import { sanitizeName } from './security.js';
+
+export const SUPPORTED_LANGS = ['en', 'ru', 'de'];
+const PREFIX = 'intragames:';
+
+/** First supported language from the browser's preference list ("ru-RU" -> "ru"), else English. */
+export function detectLang(languages) {
+  for (const tag of languages || []) {
+    const base = String(tag).toLowerCase().split('-')[0];
+    if (SUPPORTED_LANGS.includes(base)) return base;
+  }
+  return 'en';
+}
+
+export function createPrefs(storage) {
+  const read = (key) => {
+    try { return storage ? JSON.parse(storage.getItem(PREFIX + key)) : null; } catch { return null; }
+  };
+  const write = (key, value) => {
+    try {
+      if (!storage) return;
+      if (value === null || value === undefined) storage.removeItem(PREFIX + key);
+      else storage.setItem(PREFIX + key, JSON.stringify(value));
+    } catch { /* quota or blocked storage: ignore */ }
+  };
+
+  return {
+    getLang(browserLanguages) {
+      const saved = read('lang');
+      return SUPPORTED_LANGS.includes(saved) ? saved : detectLang(browserLanguages);
+    },
+    setLang: (lang) => SUPPORTED_LANGS.includes(lang) && write('lang', lang),
+
+    getName: () => sanitizeName(read('name')),
+    setName: (name) => write('name', sanitizeName(name) || null),
+
+    getSound: () => read('sound') !== false, // on unless explicitly switched off
+    setSound: (on) => write('sound', Boolean(on)),
+
+    /** The online room this browser is seated in, so a reload or a dropped connection can resume it. */
+    getSession(game) {
+      const s = read('session:' + game);
+      return s && typeof s.code === 'string' && (s.seat === 0 || s.seat === 1) ? { code: s.code, seat: s.seat } : null;
+    },
+    setSession: (game, session) => write('session:' + game, session),
+  };
+}
+
+function safeLocalStorage() {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}
+
+export const prefs = createPrefs(safeLocalStorage());

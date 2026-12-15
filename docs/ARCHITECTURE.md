@@ -64,6 +64,14 @@ createPitGame(config)  ->  GameShell  ->  useOnlineGame  ->  security.js  (+ dat
 - **Grid or custom boards** (Seega, Hnefatafl, Fanorona): write a `GamePage.jsx` that renders `GameShell` with its own `renderBoard`. The shell needs only the contract above; `legalMoves`/`applyMove` take an action instead of a pit index if you pass objects, and the online layer treats the move as opaque.
 - **Online**: rooms live at `rooms/<prefix>/<code>`. The prefix is the game's `prefix`; the database rules are generic, so a new game needs no rules change.
 
+## Preferences and resilience
+
+- `src/prefs.js`: language (saved choice, else the browser's, else English), player name, sound, and the running online seat, all in `localStorage` behind a safe wrapper (storage can be blocked) and validated on read.
+- Online resume: the seat `{code, seat}` is stored; after a reload `resume()` checks that the stored seat's uid is still yours (the anonymous uid persists in the browser) and re-attaches. Connection loss is shown from `.info/connected`; the SDK reconnects by itself.
+- Presence: each player has an `online` flag that the server flips to `false` on disconnect (`onDisconnect`), so the other side sees "opponent is offline".
+- `GameShell` is independent of how a game scores: it uses `getScores(state)` and `isLegalMove`, and describes online moves by re-playing `state.lastMove` instead of diffing pits and kazans.
+- The board is drawn from the viewer's seat (`games/boardLayout.js`): your own row is always at the bottom and numbered 1..N from your left, on the board and in the history.
+
 ## Performance
 
 Each game is a separate lazy chunk (about 6-8 kB); the shared board code and Firebase are loaded once, only when a game page is opened. Home and catalog load only the `meta.js` files.

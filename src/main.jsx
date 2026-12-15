@@ -1,4 +1,4 @@
-import { StrictMode, Suspense, useState } from 'react';
+import { StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import './index.css';
@@ -6,9 +6,13 @@ import Navbar from './components/platform/Navbar';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import { playableGames } from './games/registry';
+import { prefs } from './prefs';
 
 function Platform() {
-  const [lang, setLang] = useState('en');
+  // saved choice first, then the browser's language, then English
+  const [lang, setLangState] = useState(() => prefs.getLang(typeof navigator !== 'undefined' ? navigator.languages : []));
+  const setLang = (l) => { setLangState(l); prefs.setLang(l); };
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   return (
     <BrowserRouter basename="/InTraGames">

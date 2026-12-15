@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import styles from './OnlineModal.module.css';
 
-export default function OnlineModal({ t, onClose, onCreate, onJoin }) {
+export default function OnlineModal({ t, initialName = '', onClose, onCreate, onJoin }) {
   const [view, setView] = useState('menu'); // menu | create | join | waiting
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName);
   const [code, setCode] = useState('');
   const [roomCode, setRoomCode] = useState('');
   const [loading, setLoading] = useState(false);

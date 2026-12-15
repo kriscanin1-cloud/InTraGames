@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import styles from './Pit.module.css';
 
-export default function Pit({ count, index, playerOwner, clickable, tuz, tuzOwner, tuzLabel, animating, landed, onClick }) {
+export default function Pit({ count, index, playerOwner, clickable, tuz, tuzOwner, tuzLabel, label: labelProp, animating, landed, onClick }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -14,7 +14,8 @@ export default function Pit({ count, index, playerOwner, clickable, tuz, tuzOwne
     }
   }, [animating]);
 
-  const label = playerOwner === 0 ? (index + 1) : (18 - index);
+  // players count their own pits 1..N from their left; the board passes the label, this is only a fallback
+  const label = labelProp ?? (playerOwner === 0 ? index + 1 : index);
 
   const cls = [
     styles.pit,

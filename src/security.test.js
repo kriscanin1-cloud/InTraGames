@@ -78,5 +78,5 @@ test('verifyRemoteMove rejects forged states', () => {
 });
 
 test('canonicalState ignores sync metadata and null values', () => {
-  assert.deepEqual(canonicalState({ a: 1, seq: 3, lastMove: { by: 0, pit: 1 }, winner: null }), { a: 1 });
+  assert.deepEqual(canonicalState({ a: 1, seq: 3, updatedAt: 99, lastMove: { by: 0, pit: 1 }, winner: null }), { a: 1 });
 });

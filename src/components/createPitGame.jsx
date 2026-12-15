@@ -1,5 +1,6 @@
 import GameShell from './GameShell';
 import Pit from './Pit';
+import { boardRows, pitLabelOf } from '../games/boardLayout';
 
 /**
  * Builds the page for any two-row "pits and kazans" game (Toguz Korgool, Mangala, Oware, Bao, ...).
@@ -14,14 +15,17 @@ import Pit from './Pit';
 export default function createPitGame({ prefix, translations, logic, rulesVisuals }) {
   const perSide = logic.initialState().pits.length / 2;
 
-  function PitBoard({ state, onPitClick, isClickable, animatingPits, landedPits, name1, name2, t }) {
+  function PitBoard({ state, seat = 0, onPitClick, isClickable, animatingPits, landedPits, name1, name2, t }) {
     const tuz = state.tuz || [];
-    const renderPit = (idx, owner) => (
+    const names = [name1, name2];
+    const labelOf = (idx) => pitLabelOf(idx, perSide);
+    const renderPit = (idx) => (
       <Pit
         key={idx}
         count={state.pits[idx]}
         index={idx}
-        playerOwner={owner}
+        label={labelOf(idx)}
+        playerOwner={idx < perSide ? 0 : 1}
         clickable={isClickable(idx)}
         tuz={tuz.includes(idx)}
         tuzOwner={tuz[0] === idx ? 0 : 1}
@@ -31,25 +35,24 @@ export default function createPitGame({ prefix, translations, logic, rulesVisual
         onClick={() => onPitClick(idx)}
       />
     );
-    // opponent's row runs right to left, so both players sow "toward the right" on their own side
-    const top = Array.from({ length: perSide }, (_, i) => 2 * perSide - 1 - i);
-    const bottom = Array.from({ length: perSide }, (_, i) => i);
+    const rows = boardRows(perSide, seat); // your row is at the bottom
+    const opp = 1 - seat;
     return (
       <>
         <div className="kazanRow">
           <div className="kazan">
-            <span className="kazanLabel">{t.kazanOf(name2)}</span>
-            <span className="kazanVal">{state.kazans[1]}</span>
+            <span className="kazanLabel">{t.kazanOf(names[opp])}</span>
+            <span className="kazanVal">{state.kazans[opp]}</span>
           </div>
           <div className="kazanLine" />
           <div className="kazan">
-            <span className="kazanLabel">{t.kazanOf(name1)}</span>
-            <span className="kazanVal">{state.kazans[0]}</span>
+            <span className="kazanLabel">{t.kazanOf(names[seat])}</span>
+            <span className="kazanVal">{state.kazans[seat]}</span>
           </div>
         </div>
-        <div className="pitRow">{top.map((idx) => renderPit(idx, 1))}</div>
+        <div className="pitRow">{rows.top.map(renderPit)}</div>
         <div className="boardDivider" />
-        <div className="pitRow">{bottom.map((idx) => renderPit(idx, 0))}</div>
+        <div className="pitRow">{rows.bottom.map(renderPit)}</div>
       </>
     );
   }
@@ -66,6 +69,7 @@ export default function createPitGame({ prefix, translations, logic, rulesVisual
         pitOwner={logic.pitOwner}
         totalStones={logic.TOTAL_STONES}
         isLegalMove={logic.isLegalMove}
+        getScores={(st) => st.kazans}
         rulesVisuals={rulesVisuals}
         renderBoard={(props) => <PitBoard {...props} />}
       />

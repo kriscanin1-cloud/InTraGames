@@ -56,7 +56,7 @@ export function sanitizeName(raw, max = NAME_MAX) {
 /* so each client re-plays every move and rejects impossible states.   */
 /* ------------------------------------------------------------------ */
 
-const SYNC_KEYS = ['seq', 'lastMove'];
+const SYNC_KEYS = ['seq', 'lastMove', 'updatedAt'];
 
 /** Drops sync metadata and null/undefined values (Realtime Database deletes null keys). */
 export function canonicalState(state) {

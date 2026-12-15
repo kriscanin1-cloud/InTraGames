@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+/**
+ * Deletes abandoned online rooms. Realtime Database has no TTL, and the browser rules deliberately do not allow listing rooms,
+ * so this runs with the Admin SDK (which bypasses rules) from a scheduled GitHub Action.
+ *
+ * Needs: FIREBASE_SERVICE_ACCOUNT (service account JSON) and FIREBASE_DATABASE_URL.
+ * Run with `--dry-run` to only print what would be removed.
+ */
+import { createRequire } from 'node:module';
+import { findStaleRooms } from '../src/roomCleanup.js';
+
+const require = createRequire(import.meta.url);
+const dryRun = process.argv.includes('--dry-run');
+const { FIREBASE_SERVICE_ACCOUNT, FIREBASE_DATABASE_URL } = process.env;
+if (!FIREBASE_SERVICE_ACCOUNT || !FIREBASE_DATABASE_URL) {
+  console.error('FIREBASE_SERVICE_ACCOUNT and FIREBASE_DATABASE_URL are required');
+  process.exit(1);
+}
+
+const admin = require('firebase-admin');
+admin.initializeApp({
+  credential: admin.credential.cert(JSON.parse(FIREBASE_SERVICE_ACCOUNT)),
+  databaseURL: FIREBASE_DATABASE_URL,
+});
+const db = admin.database();
+
+const snap = await db.ref('rooms').get();
+const stale = findStaleRooms(snap.val());
+console.log(`${stale.length} stale room(s) of ${Object.values(snap.val() || {}).reduce((n, g) => n + Object.keys(g).length, 0)}`);
+for (const p of stale) {
+  console.log(dryRun ? `would delete ${p}` : `deleting ${p}`);
+  if (!dryRun) await db.ref(p).remove();
+}
+await admin.app().delete();
