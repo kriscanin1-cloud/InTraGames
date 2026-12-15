@@ -65,9 +65,28 @@
 .activeLang { background: var(--indigo); color: var(--wool-white); }
 
 @media (max-width: 600px) {
-  .nav { padding: 0.7rem 1rem 0.5rem; flex-wrap: wrap; gap: 0.5rem; }
-  .logo { font-size: 1.3rem; }
-  .links { gap: 1rem; }
-  .link { font-size: 0.85rem; }
-  .langBar { margin-left: auto; }
+  .nav { padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.5rem; }
+  .logo { font-size: 1.35rem; }
+
+  /* bottom tab bar, like a native app */
+  .links {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 200;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    background: var(--wool-white);
+    border-top: 2px solid var(--ink);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .link {
+    text-align: center;
+    padding: 1rem 0;
+    font-size: 1rem;
+    border-bottom: none;
+    border-top: 4px solid transparent;
+  }
+  .link + .link { border-left: 2px solid var(--ink); }
+  .active { background: var(--indigo); color: var(--wool-white); border-top-color: var(--saffron); }
 }

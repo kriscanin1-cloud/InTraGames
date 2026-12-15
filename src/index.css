@@ -50,6 +50,11 @@ body {
   background-position: 0 0, 3px 5px;
 }
 
+html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
+body { -webkit-tap-highlight-color: transparent; }
+button, a, [role='button'] { touch-action: manipulation; -webkit-touch-callout: none; }
+button { user-select: none; -webkit-user-select: none; }
+
 #root { position: relative; z-index: 1; min-height: 100svh; }
 
 /* The one ornament: a band of ram's horns (koshkor muyuz), coloured by the element's own background */
@@ -64,4 +69,9 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+}
+
+/* App feel on phones: room for the bottom tab bar and the home indicator */
+@media (max-width: 600px) {
+  body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
 }
