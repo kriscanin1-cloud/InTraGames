@@ -34,13 +34,13 @@ function resolveWinner(kazans) {
   return 'draw';
 }
 
-function checkOver(pits, kazans) {
+function checkOver(pits, kazans, nextPlayer) {
   if (kazans[0] >= WIN_THRESHOLD) return true;
   if (kazans[1] >= WIN_THRESHOLD) return true;
   if (kazans[0] === 81 && kazans[1] === 81) return true;
-  const s0 = pits.slice(0, 9).reduce((a, b) => a + b, 0);
-  const s1 = pits.slice(9).reduce((a, b) => a + b, 0);
-  return s0 === 0 || s1 === 0;
+  // the player who is to move has nothing to play: game over, each side keeps its own stones
+  const side = nextPlayer === 0 ? pits.slice(0, 9) : pits.slice(9);
+  return side.reduce((a, b) => a + b, 0) === 0;
 }
 
 function finalizePits(pits, kazans) {
@@ -62,7 +62,8 @@ export function applyMove(state, pitIdx) {
 
   let stones = pits[pitIdx];
   pits[pitIdx] = 0;
-  let cur = pitIdx;
+  // The first stone is dropped back into the source pit; a lone stone moves to the next pit.
+  let cur = stones > 1 ? (pitIdx + 17) % 18 : pitIdx;
   const path = [];
 
   while (stones > 0) {
@@ -85,7 +86,8 @@ export function applyMove(state, pitIdx) {
 
   if (pitOwner(cur) !== currentPlayer && pits[cur] === 3 && tuz[currentPlayer] === -1) {
     const notLastPit = currentPlayer === 0 ? cur !== 17 : cur !== 8;
-    const notOpponentTuz = tuz[1 - currentPlayer] !== cur;
+    const oppTuz = tuz[1 - currentPlayer];
+    const notOpponentTuz = oppTuz === -1 || oppTuz % 9 !== cur % 9;
     if (notLastPit && notOpponentTuz) {
       tuz[currentPlayer] = cur;
       kazans[currentPlayer] += 3;
@@ -99,7 +101,7 @@ export function applyMove(state, pitIdx) {
   let gameOver = false;
   let winner = null;
 
-  if (checkOver(pits, kazans)) {
+  if (checkOver(pits, kazans, 1 - currentPlayer)) {
     const fin = finalizePits(pits, kazans);
     pits = fin.pits;
     kazans = fin.kazans;

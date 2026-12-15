@@ -23,6 +23,7 @@ export default function GameShell({
 
   // Game config
   minStonesForMove = 1,
+  isLegalMove,       // optional (state, idx) => boolean for rules beyond stone count (e.g. Oware must-feed)
 
   // Render props — игра рисует свою доску
   renderBoard,       // ({ state, onPitClick, isClickable, animatingPits, landedPits }) => JSX
@@ -129,12 +130,13 @@ export default function GameShell({
     }
     if (aiThinking || activeState.gameOver) return;
     if (pitOwner(pitIdx) !== activeState.currentPlayer) return;
+    if (!(activeState.pits[pitIdx] >= minStonesForMove) || (isLegalMove && !isLegalMove(activeState, pitIdx))) return;
 
     const newState = handleMove(pitIdx, activeState, name1, name2);
     if (newState && !newState.gameOver && mode === 'ai' && newState.currentPlayer === 1) {
       setAiThinking(true);
     }
-  }, [activeState, aiThinking, mode, handleMove, name1, name2, online, isOnline, pitOwner]);
+  }, [activeState, aiThinking, mode, handleMove, name1, name2, online, isOnline, pitOwner, minStonesForMove, isLegalMove]);
 
   // AI move
   useEffect(() => {
@@ -216,19 +218,22 @@ export default function GameShell({
   const p1pct = Math.round((activeState.kazans[0] / totalStones) * 100);
   const p2pct = Math.round((activeState.kazans[1] / totalStones) * 100);
 
+  const canPlay = (st, idx) =>
+    st.pits[idx] >= minStonesForMove && (!isLegalMove || isLegalMove(st, idx));
+
   const isClickable = (idx) => {
     if (isOnline) {
       return online.onlineStatus === 'playing' &&
         !online.gameState?.gameOver &&
         online.playerSeat === pitOwner(idx) &&
         online.gameState?.currentPlayer === online.playerSeat &&
-        activeState.pits[idx] > 0;
+        canPlay(activeState, idx);
     }
     return !activeState.gameOver &&
       !aiThinking &&
       activeState.currentPlayer === pitOwner(idx) &&
       (mode === 'pvp' || pitOwner(idx) === 0) &&
-      activeState.pits[idx] >= minStonesForMove;
+      canPlay(activeState, idx);
   };
 
   return (

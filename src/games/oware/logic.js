@@ -1,5 +1,6 @@
 export const TOTAL_STONES = 48;
 export const WIN_THRESHOLD = 25;
+export const QUIET_LIMIT = 60; // endless endgames: no capture for this many plies ends the game
 
 export function pitOwner(i) {
   return i < 6 ? 0 : 1;
@@ -12,77 +13,58 @@ export function initialState() {
     currentPlayer: 0,
     gameOver: false,
     winner: null,
+    quiet: 0, // plies since the last capture
   };
 }
 
-function canFeedOpponent(pits, player) {
-  const start = player === 0 ? 0 : 6;
-  for (let i = start; i < start + 6; i++) {
-    if (pits[i] === 0) continue;
-    // simulate sow and check if opponent gets stones
-    let stones = pits[i];
-    let cur = i;
-    while (stones > 0) {
-      cur = (cur + 1) % 12;
-      if (cur === i) continue;
-      stones--;
-    }
-    const opStart = player === 0 ? 6 : 0;
-    const opEnd = opStart + 6;
-    for (let j = opStart; j < opEnd; j++) {
-      if (pits[j] > 0) return true;
-    }
-    // at least one stone lands on opponent side
-    const tempPits = [...pits];
-    tempPits[i] = 0;
-    let s = pits[i];
-    let c = i;
-    while (s > 0) {
-      c = (c + 1) % 12;
-      if (c === i) continue;
-      tempPits[c]++;
-      s--;
-    }
-    for (let j = opStart; j < opEnd; j++) {
-      if (tempPits[j] > 0) return true;
-    }
-  }
-  return false;
-}
-
-function opponentHasStones(pits, player) {
-  const opStart = player === 0 ? 6 : 0;
-  for (let i = opStart; i < opStart + 6; i++) {
-    if (pits[i] > 0) return true;
-  }
-  return false;
-}
-
-function moveFeedsOpponent(pits, pitIdx, player) {
-  const tempPits = [...pits];
-  let stones = tempPits[pitIdx];
-  tempPits[pitIdx] = 0;
+function sow(pits, pitIdx) {
+  const p = [...pits];
+  let stones = p[pitIdx];
+  p[pitIdx] = 0;
   let cur = pitIdx;
+  const path = [];
   while (stones > 0) {
     cur = (cur + 1) % 12;
-    if (cur === pitIdx) continue;
-    tempPits[cur]++;
+    if (cur === pitIdx) continue; // 12+ stones: the source pit is skipped
+    p[cur]++;
+    path.push(cur);
     stones--;
   }
-  const opStart = player === 0 ? 6 : 0;
-  for (let i = opStart; i < opStart + 6; i++) {
-    if (tempPits[i] > 0) return true;
-  }
-  return false;
+  return { pits: p, last: cur, path };
 }
 
-function checkOver(pits, kazans) {
+function sideSum(pits, player) {
+  const start = player === 0 ? 0 : 6;
+  let t = 0;
+  for (let i = start; i < start + 6; i++) t += pits[i];
+  return t;
+}
+
+// Legal moves: any non-empty own pit; if the opponent has no stones the move must give them some.
+export function legalMoves(state) {
+  const { pits, currentPlayer } = state;
+  const start = currentPlayer === 0 ? 0 : 6;
+  const opponent = 1 - currentPlayer;
+  const moves = [];
+  for (let i = start; i < start + 6; i++) {
+    if (pits[i] === 0) continue;
+    if (sideSum(pits, opponent) === 0 && sideSum(sow(pits, i).pits, opponent) === 0) continue;
+    moves.push(i);
+  }
+  return moves;
+}
+
+export function isLegalMove(state, idx) {
+  return legalMoves(state).includes(idx);
+}
+
+function checkOver(pits, kazans, nextState, quiet) {
+  if (quiet >= QUIET_LIMIT) return true;
   if (kazans[0] >= WIN_THRESHOLD) return true;
   if (kazans[1] >= WIN_THRESHOLD) return true;
   if (kazans[0] === 24 && kazans[1] === 24) return true;
-  const s0 = pits.slice(0, 6).reduce((a, b) => a + b, 0);
-  const s1 = pits.slice(6).reduce((a, b) => a + b, 0);
-  return s0 === 0 || s1 === 0;
+  // the player to move has no legal move (no stones, or cannot feed an empty opponent)
+  return legalMoves(nextState).length === 0;
 }
 
 function finalizePits(pits, kazans) {
@@ -104,81 +86,48 @@ function resolveWinner(kazans) {
 
 export function applyMove(state, pitIdx) {
   const { currentPlayer } = state;
-  let pits = [...state.pits];
+  if (!isLegalMove(state, pitIdx)) {
+    // the UI never offers illegal moves; ignore the call
+    return {
+      newState: state,
+      meta: { pitIdx, player: currentPlayer, captured: 0, isGrandSlam: false, lastPit: pitIdx, path: [], captureChain: [], illegal: true },
+    };
+  }
+
+  const sown = sow(state.pits, pitIdx);
+  let pits = sown.pits;
+  const cur = sown.last;
   let kazans = [...state.kazans];
 
-  // Must feed opponent if they have no stones
-  if (!opponentHasStones(pits, currentPlayer)) {
-    if (!moveFeedsOpponent(pits, pitIdx, currentPlayer)) {
-      // invalid move - skip (shouldn't happen with valid AI/UI)
-    }
-  }
-
-  let stones = pits[pitIdx];
-  pits[pitIdx] = 0;
-  let cur = pitIdx;
-  const path = [];
-
-  while (stones > 0) {
-    cur = (cur + 1) % 12;
-    if (cur === pitIdx) continue; // skip source if > 12 stones
-    pits[cur]++;
-    path.push(cur);
-    stones--;
-  }
-
-  // Check grand slam — would capture ALL opponent stones
-  const opStart = currentPlayer === 0 ? 6 : 0;
-  let wouldCaptureAll = true;
-  for (let i = opStart; i < opStart + 6; i++) {
-    if (pits[i] > 0 && pits[i] !== 2 && pits[i] !== 3) {
-      wouldCaptureAll = false;
-      break;
-    }
-    if (pits[i] === 0) { wouldCaptureAll = false; break; }
-  }
-
-  // Chain capture backwards from last pit
+  // Chain capture backwards from the last pit while opponent pits hold 2 or 3
+  const chain = [];
   let captured = 0;
-  let captureChain = [];
-  let checkIdx = cur;
-
-  const isGrandSlam = wouldCaptureAll &&
-    (pits[cur] === 2 || pits[cur] === 3) &&
-    pitOwner(cur) !== currentPlayer;
-
-  if (!isGrandSlam) {
-    while (
-      pitOwner(checkIdx) !== currentPlayer &&
-      (pits[checkIdx] === 2 || pits[checkIdx] === 3)
-    ) {
-      captureChain.push(checkIdx);
-      captured += pits[checkIdx];
-      pits[checkIdx] = 0;
-      checkIdx = (checkIdx - 1 + 12) % 12;
-      if (pitOwner(checkIdx) === currentPlayer) break;
-    }
+  let idx = cur;
+  while (pitOwner(idx) !== currentPlayer && (pits[idx] === 2 || pits[idx] === 3)) {
+    chain.push(idx);
+    captured += pits[idx];
+    idx = (idx - 1 + 12) % 12;
   }
 
+  // Grand slam: a capture that would take every stone the opponent has captures nothing
+  const isGrandSlam = captured > 0 && captured === sideSum(pits, 1 - currentPlayer);
+  let captureChain = [];
+  if (isGrandSlam) {
+    captured = 0;
+  } else {
+    pits = [...pits];
+    for (const i of chain) pits[i] = 0;
+    captureChain = chain;
+  }
   kazans[currentPlayer] += captured;
 
-  // Next player — must feed opponent
-  let nextPlayer = 1 - currentPlayer;
-  const nextOpStart = nextPlayer === 0 ? 6 : 0;
-  const nextOpHasStones = pits.slice(nextOpStart, nextOpStart + 6).some(p => p > 0);
-  if (!nextOpHasStones) {
-    // next player can't feed — they take remaining stones
-    const nextStart = nextPlayer === 0 ? 0 : 6;
-    for (let i = nextStart; i < nextStart + 6; i++) {
-      kazans[nextPlayer] += pits[i];
-      pits[i] = 0;
-    }
-  }
+  const nextPlayer = 1 - currentPlayer;
+  const nextState = { pits, kazans, currentPlayer: nextPlayer };
+  const quiet = captured > 0 ? 0 : (state.quiet || 0) + 1;
 
   let gameOver = false;
   let winner = null;
-
-  if (checkOver(pits, kazans)) {
+  if (checkOver(pits, kazans, nextState, quiet)) {
     const fin = finalizePits(pits, kazans);
     pits = fin.pits;
     kazans = fin.kazans;
@@ -186,51 +135,18 @@ export function applyMove(state, pitIdx) {
     winner = resolveWinner(kazans);
   }
 
-  const finalNextPlayer = gameOver ? currentPlayer : nextPlayer;
-
   return {
-    newState: {
-      pits,
-      kazans,
-      currentPlayer: finalNextPlayer,
-      gameOver,
-      winner,
-    },
-    meta: {
-      pitIdx,
-      player: currentPlayer,
-      captured,
-      isGrandSlam,
-      lastPit: cur,
-      path: [...new Set(path)],
-      captureChain,
-    },
+    newState: { pits, kazans, currentPlayer: gameOver ? currentPlayer : nextPlayer, gameOver, winner, quiet },
+    meta: { pitIdx, player: currentPlayer, captured, isGrandSlam, lastPit: cur, path: [...new Set(sown.path)], captureChain },
   };
 }
 
 export function aiChooseMove(state) {
-  const { currentPlayer, pits } = state;
-  const start = currentPlayer === 0 ? 0 : 6;
-  const opStart = currentPlayer === 0 ? 6 : 0;
-  const opHasStones = pits.slice(opStart, opStart + 6).some(p => p > 0);
-
   let best = -1;
   let bestScore = -Infinity;
-
-  for (let i = start; i < start + 6; i++) {
-    if (pits[i] === 0) continue;
-    if (opHasStones && !moveFeedsOpponent(pits, i, currentPlayer)) continue;
-
+  for (const i of legalMoves(state)) {
     const { meta } = applyMove(state, i);
-    let score = meta.captured;
-    if (score > bestScore) { bestScore = score; best = i; }
+    if (meta.captured > bestScore) { bestScore = meta.captured; best = i; }
   }
-
-  if (best === -1) {
-    for (let i = start; i < start + 6; i++) {
-      if (pits[i] > 0) { best = i; break; }
-    }
-  }
-
   return best;
 }

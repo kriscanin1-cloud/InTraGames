@@ -19,12 +19,10 @@ function checkOver(pits, kazans) {
   if (kazans[0] >= WIN_THRESHOLD) return true;
   if (kazans[1] >= WIN_THRESHOLD) return true;
   if (kazans[0] === 24 && kazans[1] === 24) return true;
-  const s0 = pits.slice(0, 6).reduce((a, b) => a + b, 0);
-  const s1 = pits.slice(6).reduce((a, b) => a + b, 0);
-  // Also end if no player can move (all pits have 0 or 1 stone)
+  // The game ends when neither player can move (every pit holds 0 or 1 stone)
   const p0CanMove = pits.slice(0, 6).some(p => p > 1);
   const p1CanMove = pits.slice(6).some(p => p > 1);
-  return s0 === 0 || s1 === 0 || (!p0CanMove && !p1CanMove);
+  return !p0CanMove && !p1CanMove;
 }
 
 function finalizePits(pits, kazans) {

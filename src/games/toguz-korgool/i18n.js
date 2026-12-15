@@ -5,10 +5,10 @@ export const toguzTranslations = {
     rulesTitle: 'How to Play Toguz Korgool',
     rulesSteps: [
       { title: 'The Board', text: 'The board has 18 pits — 9 per player — plus a kazan (treasury) on each side. Each pit starts with 9 stones (korgools). 162 stones total.' },
-      { title: 'Making a Move', text: 'Pick any of your pits and take all stones from it. Distribute them one by one counter-clockwise — first into your own pits, then into your opponent\'s.' },
+      { title: 'Making a Move', text: 'Pick any of your pits and take all stones from it. Drop the first stone back into the same pit, then sow the rest one by one counter-clockwise — into your own pits first, then your opponent\'s. A single stone simply moves to the next pit.' },
       { title: 'Capture', text: 'If your last stone lands in an opponent\'s pit and makes the count even (2, 4, 6...) — you capture all stones from that pit into your kazan.' },
-      { title: 'Tuz — Special Rule', text: 'If your last stone makes an opponent\'s pit exactly 3 — you can declare it your Tuz. All future stones landing there go straight to your kazan. You can only declare one Tuz per game, and the 9th pit cannot become a Tuz.' },
-      { title: 'Winning', text: 'The game ends when one side runs out of stones. Each player collects remaining stones from their own side. Whoever has 82 or more stones wins. 81–81 is a draw.' },
+      { title: 'Tuz — Special Rule', text: 'If your last stone makes an opponent\'s pit exactly 3 — you can declare it your Tuz. All future stones landing there go straight to your kazan. You can only declare one Tuz per game. Your opponent\'s 9th pit can never become a Tuz, and neither can the pit with the same number as your opponent\'s Tuz.' },
+      { title: 'Winning', text: 'The game ends when the player whose turn it is has no stones left. Each player keeps the stones on their own side. Whoever has 82 or more stones wins. 81–81 is a draw.' },
     ],
     captions: [
       '18 pits · 9 stones each · 162 total',
@@ -26,10 +26,10 @@ export const toguzTranslations = {
     rulesTitle: 'Как играть в Тогуз Коргоол',
     rulesSteps: [
       { title: 'Поле', text: 'Доска — 18 лунок, по 9 у каждого игрока, и казан с каждой стороны. В начале в каждой лунке 9 камешков (коргоолов). Всего 162 камешка.' },
-      { title: 'Ход', text: 'Выбери любую свою лунку и возьми все камешки из неё. Раскладывай по одному против часовой стрелки — сначала в свои лунки, потом в лунки соперника.' },
+      { title: 'Ход', text: 'Выбери любую свою лунку и возьми все камешки из неё. Первый камешек положи обратно в ту же лунку, остальные раскладывай по одному против часовой стрелки — сначала в свои лунки, потом в лунки соперника. Единственный камешек просто переходит в следующую лунку.' },
       { title: 'Захват', text: 'Если последний камешек упал в лунку соперника и сделал количество чётным (2, 4, 6...) — забираешь все камешки из этой лунки в свой казан.' },
-      { title: 'Туз — особое правило', text: 'Если последний камешек сделал лунку соперника равной ровно 3 — можно объявить её своим тузом. Все камешки, которые попадут туда в будущем, уйдут в твой казан. Туз можно объявить только один раз. 9-ю лунку захватить нельзя.' },
-      { title: 'Победа', text: 'Игра заканчивается, когда у одного игрока заканчиваются камешки. Каждый забирает остаток со своей стороны. У кого 82 и больше — победа. 81:81 — ничья.' },
+      { title: 'Туз — особое правило', text: 'Если последний камешек сделал лунку соперника равной ровно 3 — можно объявить её своим тузом. Все камешки, которые попадут туда в будущем, уйдут в твой казан. Туз можно объявить только один раз. 9-я лунка соперника тузом стать не может, как и лунка с тем же номером, что и туз соперника.' },
+      { title: 'Победа', text: 'Игра заканчивается, когда у игрока, чья очередь ходить, не осталось камешков. Каждый забирает камешки со своей стороны. У кого 82 и больше — победа. 81:81 — ничья.' },
     ],
     captions: [
       '18 лунок · по 9 камешков · 162 всего',
@@ -47,10 +47,10 @@ export const toguzTranslations = {
     rulesTitle: 'Wie man Toguz Korgool spielt',
     rulesSteps: [
       { title: 'Das Spielfeld', text: 'Das Brett hat 18 Mulden — je 9 pro Spieler — plus einen Kazan auf jeder Seite. Jede Mulde beginnt mit 9 Steinen. Insgesamt 162 Steine.' },
-      { title: 'Ein Zug', text: 'Wähle eine deiner Mulden und nimm alle Steine heraus. Verteile sie einzeln gegen den Uhrzeigersinn — zuerst in deine eigenen Mulden, dann in die des Gegners.' },
+      { title: 'Ein Zug', text: 'Wähle eine deiner Mulden und nimm alle Steine heraus. Den ersten Stein legst du zurück in dieselbe Mulde, die übrigen verteilst du einzeln gegen den Uhrzeigersinn — zuerst in deine eigenen Mulden, dann in die des Gegners. Ein einzelner Stein wandert einfach in die nächste Mulde.' },
       { title: 'Capture', text: 'Wenn dein letzter Stein in einer Mulde des Gegners landet und die Anzahl gerade wird (2, 4, 6...) — nimmst du alle Steine aus dieser Mulde in deinen Kazan.' },
-      { title: 'Tuz — Sonderregel', text: 'Wenn dein letzter Stein eine Mulde des Gegners auf genau 3 bringt — kannst du sie als deinen Tuz erklären. Alle zukünftigen Steine dort gehen in deinen Kazan. Nur ein Tuz pro Spiel. Die 9. Mulde kann kein Tuz werden.' },
-      { title: 'Sieg', text: 'Das Spiel endet, wenn einem Spieler die Steine ausgehen. Jeder sammelt die verbleibenden Steine von seiner Seite. Wer 82 oder mehr hat, gewinnt. 81–81 ist Unentschieden.' },
+      { title: 'Tuz — Sonderregel', text: 'Wenn dein letzter Stein eine Mulde des Gegners auf genau 3 bringt — kannst du sie als deinen Tuz erklären. Alle zukünftigen Steine dort gehen in deinen Kazan. Nur ein Tuz pro Spiel. Die 9. Mulde des Gegners kann kein Tuz werden, ebenso wenig die Mulde mit derselben Nummer wie der Tuz des Gegners.' },
+      { title: 'Sieg', text: 'Das Spiel endet, wenn der Spieler, der am Zug ist, keine Steine mehr hat. Jeder behält die Steine auf seiner Seite. Wer 82 oder mehr hat, gewinnt. 81–81 ist Unentschieden.' },
     ],
     captions: [
       '18 Mulden · je 9 Steine · 162 insgesamt',

@@ -1,6 +1,6 @@
 import React from 'react';
 import GameShell from '../../components/GameShell';
-import { initialState, applyMove, aiChooseMove, pitOwner, TOTAL_STONES } from './logic';
+import { initialState, applyMove, aiChooseMove, pitOwner, isLegalMove, TOTAL_STONES } from './logic';
 import { owareTranslations } from './i18n';
 import Pit from '../../components/Pit';
 
@@ -59,6 +59,7 @@ export default function OwareGame({ lang = 'en' }) {
       totalStones={TOTAL_STONES}
       renderBoard={(props) => <OwareBoard {...props} />}
       minStonesForMove={1}
+      isLegalMove={isLegalMove}
     />
   );
 }
