@@ -1,13 +1,11 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode, Suspense, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import './index.css';
 import Navbar from './components/platform/Navbar';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
-import ToguzGame from './games/toguz-korgool/GamePage';
-import MangalaGame from './games/mangala/GamePage';
-import OwareGame from './games/oware/GamePage';
+import { playableGames } from './games/registry';
 
 function Platform() {
   const [lang, setLang] = useState('en');
@@ -18,9 +16,13 @@ function Platform() {
       <Routes>
         <Route path="/" element={<Home lang={lang} />} />
         <Route path="/games" element={<Catalog lang={lang} />} />
-        <Route path="/games/toguz-korgool" element={<ToguzGame lang={lang} />} />
-        <Route path="/games/mangala" element={<MangalaGame lang={lang} />} />
-        <Route path="/games/oware" element={<OwareGame lang={lang} />} />
+        {playableGames.map(({ slug, Page }) => (
+          <Route
+            key={slug}
+            path={`/games/${slug}`}
+            element={<Suspense fallback={<div style={{ padding: '3rem 1rem', textAlign: 'center' }}>…</div>}><Page lang={lang} /></Suspense>}
+          />
+        ))}
       </Routes>
     </BrowserRouter>
   );

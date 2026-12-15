@@ -23,6 +23,7 @@ export default function GameShell({
 
   // Game config
   minStonesForMove = 1,
+  rulesVisuals,      // data for the rules dialog illustrations (games/<slug>/rulesVisuals.js)
   isLegalMove,       // optional (state, idx) => boolean for rules beyond stone count (e.g. Oware must-feed)
 
   // Render props — игра рисует свою доску
@@ -98,11 +99,9 @@ export default function GameShell({
       setTimeout(() => soundEngine.playWin(), 300);
     }
 
-    const pitLabel = meta.player === 0
-      ? (pitIdx + 1)
-      : pitOwner
-        ? (pitOwner === 'function' ? (totalStones === 162 ? (18 - pitIdx) : (12 - pitIdx)) : pitIdx)
-        : pitIdx;
+    // players number their own pits 1..N from their left, so player 1's pit idx is shown as (pits - idx)
+    const pitCount = initialState().pits?.length ?? 0;
+    const pitLabel = meta.player === 0 || !pitCount ? pitIdx + 1 : pitCount - pitIdx;
 
     let capture = '';
     if (meta.newTuz) capture = t.tuzDeclared;
@@ -118,7 +117,7 @@ export default function GameShell({
 
     setState(newState);
     return newState;
-  }, [soundOn, t, applyMove, pitOwner, totalStones]);
+  }, [soundOn, t, applyMove, pitOwner, totalStones, initialState]);
 
   const handlePitClick = useCallback((pitIdx) => {
     if (isOnline) {
@@ -322,7 +321,7 @@ export default function GameShell({
       {showRules && (
         <RulesModal
           t={{ ...t, rulesTitle: gt.rulesTitle, rulesSteps: gt.rulesSteps, captions: gt.captions, captionCapture: gt.captionCapture, captionTuz: gt.captionTuz }}
-          game={gamePrefix}
+          visuals={rulesVisuals}
           onClose={() => setShowRules(false)}
         />
       )}

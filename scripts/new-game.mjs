@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+/**
+ * Scaffolds a playable pit-and-kazan game:  npm run new-game -- <slug> "<Title>"
+ * Example:                                  npm run new-game -- bao "Bao"
+ *
+ * The generated game already satisfies the contract (npm test passes) and shows up in the catalog and
+ * router by itself. Then edit logic.js to implement the real rules and fill in the translations.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const [slug, title] = process.argv.slice(2);
+if (!slug || !title || !/^[a-z0-9-]{2,24}$/.test(slug)) {
+  console.error('Usage: npm run new-game -- <slug> "<Title>"   (slug: a-z, 0-9, dash; 2-24 chars)');
+  process.exit(1);
+}
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'games', slug);
+if (fs.existsSync(root)) { console.error(`src/games/${slug} already exists`); process.exit(1); }
+fs.mkdirSync(root, { recursive: true });
+
+const ident = slug.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase()) + 'Translations';
+const files = {
+  'meta.js': `export default {
+  order: 50,
+  title: '${title}',
+  titleRu: '${title}',
+  titleDe: '${title}',
+  origin: 'TODO',
+  originRu: 'TODO',
+  originDe: 'TODO',
+  players: '2',
+  duration: '15–30 min',
+  difficulty: 2,
+  description: {
+    en: 'TODO: one sentence about ${title}.',
+    ru: 'TODO: одно предложение про ${title}.',
+    de: 'TODO: ein Satz über ${title}.',
+  },
+  tags: ['strategy', 'mancala'],
+};
+`,
+  'logic.js': `// Pure rules for ${title}. No randomness, no I/O, no mutation of the input state:
+// the same (state, move) must always give the same result, because online play re-plays every move to verify it.
+export const TOTAL_STONES = 48;
+export const WIN_THRESHOLD = 25;
+const PER_SIDE = 6;
+
+export const pitOwner = (i) => (i < PER_SIDE ? 0 : 1);
+
+export function initialState() {
+  return { pits: Array(PER_SIDE * 2).fill(4), kazans: [0, 0], currentPlayer: 0, gameOver: false, winner: null };
+}
+
+export function legalMoves(state) {
+  const start = state.currentPlayer === 0 ? 0 : PER_SIDE;
+  const out = [];
+  for (let i = start; i < start + PER_SIDE; i++) if (state.pits[i] > 0) out.push(i);
+  return out;
+}
+export const isLegalMove = (state, idx) => legalMoves(state).includes(idx);
+
+// TODO: replace with the real rules. This placeholder sows everything and captures even groups on the opponent side.
+export function applyMove(state, pitIdx) {
+  const player = state.currentPlayer;
+  const pits = [...state.pits];
+  const kazans = [...state.kazans];
+  let stones = pits[pitIdx];
+  pits[pitIdx] = 0;
+  let cur = pitIdx;
+  const path = [];
+  while (stones > 0) {
+    cur = (cur + 1) % pits.length;
+    if (cur === pitIdx) continue;
+    pits[cur]++;
+    path.push(cur);
+    stones--;
+  }
+  let captured = 0;
+  if (pitOwner(cur) !== player && pits[cur] % 2 === 0) { captured = pits[cur]; pits[cur] = 0; kazans[player] += captured; }
+
+  const next = 1 - player;
+  const nextHasStones = pits.slice(next * PER_SIDE, next * PER_SIDE + PER_SIDE).some((p) => p > 0);
+  let gameOver = !nextHasStones || kazans[0] >= WIN_THRESHOLD || kazans[1] >= WIN_THRESHOLD;
+  let winner = null;
+  if (gameOver) {
+    for (let i = 0; i < pits.length; i++) { kazans[pitOwner(i)] += pits[i]; pits[i] = 0; }
+    winner = kazans[0] === kazans[1] ? 'draw' : kazans[0] > kazans[1] ? 0 : 1;
+  }
+  return {
+    newState: { pits, kazans, currentPlayer: gameOver ? player : next, gameOver, winner },
+    meta: { pitIdx, player, captured, lastPit: cur, path: [...new Set(path)], captureChain: [] },
+  };
+}
+
+// TODO: a stronger AI. Must return one of legalMoves(state) for player 1.
+export function aiChooseMove(state) {
+  let best = -1;
+  let bestScore = -Infinity;
+  for (const i of legalMoves(state)) {
+    const score = applyMove(state, i).meta.captured;
+    if (score > bestScore) { bestScore = score; best = i; }
+  }
+  return best;
+}
+`,
+  'i18n.js': `const make = (lang) => ({
+  title: '${title}',
+  subtitle: 'TODO (' + lang + ')',
+  rulesTitle: 'How to Play ${title}',
+  rulesSteps: [
+    { title: 'The Board', text: 'TODO (' + lang + '): describe the board.' },
+    { title: 'Making a Move', text: 'TODO (' + lang + '): describe a move.' },
+    { title: 'Capture', text: 'TODO (' + lang + '): describe captures.' },
+    { title: 'Special Rule', text: 'TODO (' + lang + '): describe what makes ${title} different.' },
+    { title: 'Winning', text: 'TODO (' + lang + '): describe how the game ends.' },
+  ],
+  captions: ['TODO 1', 'TODO 2', 'TODO 3', 'TODO 4', 'TODO 5'],
+  captionCapture: '→ kazan!',
+  captionTuz: '',
+});
+
+export const ${ident} = { en: make('en'), ru: make('ru'), de: make('de') };
+`,
+  'rulesVisuals.js': `// One illustration per rules step (same count as rulesSteps in i18n.js). Rows are drawn left to right.
+// board: { values, source: [i], landed: [i], capture: [i], tuz: [i] }   score: { a, b }
+const four = Array(6).fill(4);
+export default [
+  { type: 'board', caption: 0, top: { values: four }, bottom: { values: four } },
+  { type: 'board', caption: 1, top: { values: four }, bottom: { values: [0, 5, 5, 5, 5, 4], source: [0], landed: [1, 2, 3, 4] } },
+  { type: 'board', caption: 2, top: { values: [4, 4, 4, 2, 4, 4], capture: [3] }, bottom: { values: four } },
+  { type: 'board', caption: 3, top: { values: four }, bottom: { values: four } },
+  { type: 'score', caption: 4, a: 27, b: 21 },
+];
+`,
+  'GamePage.jsx': `import createPitGame from '../../components/createPitGame';
+import * as logic from './logic';
+import { ${ident} } from './i18n';
+import rulesVisuals from './rulesVisuals';
+
+export default createPitGame({ prefix: '${slug}', translations: ${ident}, logic, rulesVisuals });
+`,
+};
+for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(root, name), body);
+console.log(`Created src/games/${slug}/  (${Object.keys(files).join(', ')})\nNext: edit logic.js, translations and meta.js, then run: npm test`);

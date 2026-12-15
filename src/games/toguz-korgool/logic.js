@@ -5,6 +5,17 @@ export function pitOwner(i) {
   return i < 9 ? 0 : 1;
 }
 
+// Legal moves: any non-empty pit of the player to move.
+export function legalMoves(state) {
+  const start = state.currentPlayer === 0 ? 0 : 9;
+  const out = [];
+  for (let i = start; i < start + 9; i++) if (state.pits[i] > 0) out.push(i);
+  return out;
+}
+export function isLegalMove(state, idx) {
+  return legalMoves(state).includes(idx);
+}
+
 export function initialState() {
   return {
     pits: Array(18).fill(9),

@@ -5,6 +5,17 @@ export function pitOwner(i) {
   return i < 6 ? 0 : 1;
 }
 
+// Legal moves: a pit needs at least 2 stones (one always stays behind).
+export function legalMoves(state) {
+  const start = state.currentPlayer === 0 ? 0 : 6;
+  const out = [];
+  for (let i = start; i < start + 6; i++) if (state.pits[i] > 1) out.push(i);
+  return out;
+}
+export function isLegalMove(state, idx) {
+  return legalMoves(state).includes(idx);
+}
+
 export function initialState() {
   return {
     pits: Array(12).fill(4),

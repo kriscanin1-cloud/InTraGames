@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
-    "test": "node --test src/games/games.test.js"
+    "test": "node --test \"src/**/*.test.js\"",
+    "new-game": "node scripts/new-game.mjs"
   },
   "dependencies": {
     "firebase": "^12.10.0",

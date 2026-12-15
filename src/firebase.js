@@ -13,3 +13,30 @@ const firebaseConfig = {
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 export const db = getDatabase(app);
+
+let authPromise = null;
+
+/**
+ * Anonymous sign-in. The database rules require `auth != null`, and every room stores the creator's uid,
+ * so only the two seated players can write moves. Loaded lazily: offline play never pays for it.
+ * Optional App Check (reCAPTCHA v3) is enabled when VITE_APPCHECK_SITE_KEY is set, which stops scripts
+ * that are not our site from creating rooms.
+ */
+export function ensureAuth() {
+  if (!authPromise) {
+    authPromise = (async () => {
+      const siteKey = import.meta.env.VITE_APPCHECK_SITE_KEY;
+      if (siteKey) {
+        const { initializeAppCheck, ReCaptchaV3Provider } = await import('firebase/app-check');
+        initializeAppCheck(app, { provider: new ReCaptchaV3Provider(siteKey), isTokenAutoRefreshEnabled: true });
+      }
+      const { getAuth, signInAnonymously } = await import('firebase/auth');
+      const auth = getAuth(app);
+      if (auth.currentUser) return auth.currentUser;
+      const cred = await signInAnonymously(auth);
+      return cred.user;
+    })();
+    authPromise.catch(() => { authPromise = null; }); // allow retry after a failure
+  }
+  return authPromise;
+}

@@ -24,6 +24,7 @@ export default function NameModal({ t, onStart }) {
               className={styles.input}
               placeholder={t.namePlaceholder1}
               value={name1}
+              maxLength={20}
               onChange={e => setName1(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handle()}
               autoFocus
@@ -35,6 +36,7 @@ export default function NameModal({ t, onStart }) {
               className={styles.input}
               placeholder={t.namePlaceholder2}
               value={name2}
+              maxLength={20}
               onChange={e => setName2(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handle()}
             />

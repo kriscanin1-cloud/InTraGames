@@ -1,34 +1,72 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
-  base: '/InTraGames/',
-  plugins: [
-    react(),
-    VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
-      manifest: {
-        name: 'InTraGames',
-        short_name: 'InTraGames',
-        description: 'Traditional strategy games of the world',
-        start_url: '/InTraGames/',
-        scope: '/InTraGames/',
-        display: 'standalone',
-        background_color: '#faf4eb',
-        theme_color: '#c4855a',
-        icons: [
-          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,mp3,wav,ogg}'],
-        navigateFallback: '/InTraGames/index.html',
-      },
-    }),
-  ],
+/**
+ * Content-Security-Policy via <meta>: GitHub Pages cannot send response headers.
+ * Production build only; in dev Vite injects inline scripts (React Refresh) which a strict CSP would block.
+ * Note: `frame-ancestors` is not supported in <meta>, so clickjacking protection needs a host that can set headers
+ * (see docs/SECURITY.md).
+ */
+function cspPlugin(env) {
+  const appCheck = Boolean(env.VITE_APPCHECK_SITE_KEY)
+  const policy = [
+    "default-src 'self'",
+    `script-src 'self'${appCheck ? ' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/' : ''}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com",
+    appCheck ? "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/" : "frame-src 'none'",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'none'",
+  ].join('; ')
+  return {
+    name: 'inject-csp',
+    apply: 'build',
+    transformIndexHtml() {
+      return [
+        { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' },
+        { tag: 'meta', attrs: { name: 'referrer', content: 'strict-origin-when-cross-origin' }, injectTo: 'head-prepend' },
+      ]
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+    base: '/InTraGames/',
+    plugins: [
+      react(),
+      cspPlugin(env),
+      VitePWA({
+        registerType: 'autoUpdate',
+        includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
+        manifest: {
+          name: 'InTraGames',
+          short_name: 'InTraGames',
+          description: 'Traditional strategy games of the world',
+          start_url: '/InTraGames/',
+          scope: '/InTraGames/',
+          display: 'standalone',
+          background_color: '#e3d6bc',
+          theme_color: '#9b2d20',
+          icons: [
+            { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+            { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,ico,mp3,wav,ogg}'],
+          navigateFallback: '/InTraGames/index.html',
+        },
+      }),
+    ],
+  }
 })

@@ -15,4 +15,13 @@ A small web app for playing traditional board games in the browser, including **
 npm install
 npm run dev
 ```
- 
+
+## Documentation
+
+- [Architecture and how to add a game](docs/ARCHITECTURE.md)
+- [Security audit and deployment checklist](SECURITY.md)
+
+```bash
+npm test        # rules, contract and security tests
+npm run new-game -- <slug> "<Title>"   # scaffold a new game
+```

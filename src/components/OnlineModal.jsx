@@ -12,9 +12,14 @@ export default function OnlineModal({ t, onClose, onCreate, onJoin }) {
   const handleCreate = async () => {
     if (!name.trim()) return;
     setLoading(true);
-    const code = await onCreate(name.trim());
-    setRoomCode(code);
-    setView('waiting');
+    setError('');
+    try {
+      const code = await onCreate(name.trim());
+      setRoomCode(code);
+      setView('waiting');
+    } catch {
+      setError('Could not create the room. Check your connection and try again.');
+    }
     setLoading(false);
   };
 
@@ -23,7 +28,7 @@ export default function OnlineModal({ t, onClose, onCreate, onJoin }) {
     setLoading(true);
     setError('');
     try {
-      await onJoin(code.trim().toUpperCase(), name.trim());
+      await onJoin(code, name.trim());
       onClose();
     } catch (e) {
       setError('Room not found or full');
@@ -55,10 +60,12 @@ export default function OnlineModal({ t, onClose, onCreate, onJoin }) {
               className={styles.input}
               placeholder="Your name"
               value={name}
+              maxLength={20}
               onChange={e => setName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleCreate()}
               autoFocus
             />
+            {error && <div className={styles.error}>{error}</div>}
             <button className={styles.btn} onClick={handleCreate} disabled={loading}>
               {loading ? '...' : 'Create Room'}
             </button>
@@ -72,6 +79,7 @@ export default function OnlineModal({ t, onClose, onCreate, onJoin }) {
               className={styles.input}
               placeholder="Your name"
               value={name}
+              maxLength={20}
               onChange={e => setName(e.target.value)}
               autoFocus
             />
@@ -79,7 +87,7 @@ export default function OnlineModal({ t, onClose, onCreate, onJoin }) {
               className={styles.input}
               placeholder="Room code (e.g. ABC123)"
               value={code}
-              onChange={e => setCode(e.target.value.toUpperCase())}
+              onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
               onKeyDown={e => e.key === 'Enter' && handleJoin()}
               maxLength={6}
             />

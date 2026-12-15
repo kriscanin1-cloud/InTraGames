@@ -1,0 +1,48 @@
+# Security
+
+InTraGames is a static site (GitHub Pages) plus Firebase Realtime Database for online rooms. There is no server of our own,
+which shapes everything below: the browser is untrusted, and the database rules are the only server-side enforcement.
+
+Report a vulnerability privately via GitHub: **Security → Report a vulnerability**. Please do not open a public issue.
+
+## Audit summary (OWASP Top 10, 2021)
+
+| # | Category | What we found | What was done | Residual risk |
+|---|----------|---------------|---------------|---------------|
+| A01 | Broken access control | Rooms were world-writable: anyone could overwrite game state or take a seat. A room code containing `/` could address other parts of the database. | Anonymous Firebase Auth; rules in `database.rules.json` (only the two seated players write, only on their turn, `seq` must grow by exactly 1, seats can only be taken when empty). `roomPath()` rejects any id that is not `[a-z0-9-]` / the code alphabet. | Rules cannot run game logic, so a seated player can still write a *wrong but well-formed* state. Mitigated by A04. |
+| A02 | Cryptographic failures | Room codes came from `Math.random()` (predictable). | `crypto.getRandomValues`, 32-symbol alphabet, no modulo bias. Everything is served over HTTPS (GitHub Pages enforces it). The Firebase web key is public by design: restrict it (see checklist). | 6-symbol codes are a capability, not a secret: unguessable in practice, but treat rooms as private-by-obscurity, not confidential. |
+| A03 | Injection | React escapes output; no `dangerouslySetInnerHTML`, `eval` or `innerHTML` anywhere (grep-verified). Names were shown unfiltered (bidi/zero-width spoofing, huge names). | `sanitizeName()` strips control/format characters and limits length; inputs have `maxLength`; database rules also cap name length. CSP blocks inline and third-party script. | None known. |
+| A04 | Insecure design | The client decided the game state and the other client trusted it. | **Peer verification**: every client re-plays each incoming move with the game's own `applyMove` and stops the game if the new state differs (`verifyRemoteMove`). Endless Oware endgames end after 60 quiet plies. Rooms are rejected by rules unless well-formed. | A cheater can still refuse to move or leave (griefing). Room spam needs App Check (optional, below). |
+| A05 | Security misconfiguration | No CSP, no referrer policy, broad workflow token. | CSP + referrer policy injected at build (`vite.config.js`); default-deny database rules; workflows use least-privilege `permissions`; `persist-credentials: false`; debug `console.log` of room data removed. | `frame-ancestors` cannot be set from `<meta>`, so clickjacking protection is not possible on GitHub Pages (needs a host with response headers, e.g. Cloudflare/Netlify/Firebase Hosting). |
+| A06 | Vulnerable components | 21 advisories (3 critical) in the dependency tree. | `npm audit fix` applied; Dependabot (npm + Actions); CI fails on critical advisories in production dependencies; CodeQL weekly and on PRs. | 4 *high* advisories remain in Firebase's transitive `@grpc/grpc-js` (server-side gRPC). That code is **not in the browser bundle** (verified). Revisit when Firebase publishes a fix. |
+| A07 | Identification and authentication failures | No identity at all. | Anonymous auth; the uid is bound to the seat in the room and checked by rules. No passwords, no sessions to steal. | Anonymous identity lives in the browser: clearing site data loses your seat in a running game. |
+| A08 | Software and data integrity failures | `npm install` (can drift), actions referenced by movable tags. | `npm ci` against the lockfile; actions pinned to commit SHAs (Dependabot keeps them current); no third-party scripts (only Google Fonts CSS); tests run before every deploy. | Fonts are loaded from Google (CSS only; allowed by CSP). Self-hosting removes this dependency and improves privacy. |
+| A09 | Logging and monitoring failures | Room contents were logged to the browser console; nothing watched for abuse. | Logging removed. Invalid peer moves surface to the player. | No server-side logs exist. Use Firebase usage alerts and (optionally) App Check metrics to notice abuse. |
+| A10 | SSRF | Not applicable: no server-side requests. | – | – |
+
+Additional checks: Git history was searched for the Firebase key (clean since the history reset); `.env*` are git-ignored;
+no secrets in the repository or the bundle other than the public Firebase web config; the service worker only caches same-origin assets.
+
+## Trust model for online play
+
+1. **Database rules** (`database.rules.json`): authenticated users only; a room can be created only by its creator; a second player can only fill the empty seat;
+   `state` can only be written by the player whose turn it is, when the game is not over, with `seq = previous + 1`.
+2. **Peer verification** (`src/security.js`): the receiving client re-plays the move and compares states. Because every game's `applyMove` is pure and deterministic
+   (enforced by `src/games/contract.test.js`), a tampered client cannot make an impossible position look legitimate.
+3. **Not covered**: timing (nothing stops a player from never moving) and collusion. A real authoritative server (Cloud Functions on the Blaze plan) would close these.
+
+## Deployment checklist (manual steps)
+
+Do these in order. The new code uses `rooms/<game>/<code>` and anonymous auth, so **publish the new rules right after the site deploys**
+(until then online play is unavailable; offline and AI modes are unaffected).
+
+1. **Firebase console → Authentication → Sign-in method → Anonymous → Enable.**
+2. **Realtime Database → Rules**: paste `database.rules.json` → *Rules Playground* → publish. The rules are written carefully but have **not been run against the emulator** in this repository; please check these cases in the Playground first:
+   - unauthenticated read of `/rooms/toguz/ABCDEF` → denied
+   - authenticated create of a room with `player0/uid` = your uid → allowed; with another uid → denied
+   - authenticated write of `state` when `currentPlayer` is the other seat → denied
+   - second `player1` write when the seat is taken → denied; `seq` skipping a number → denied
+3. **Google Cloud Console → APIs & Services → Credentials → the Firebase browser key**: Application restriction *HTTP referrers* = `https://kriscanin1-cloud.github.io/*` (and `http://localhost:*/*` for development); API restriction = *Identity Toolkit API*, *Token Service API*, *Firebase Realtime Database API* (plus *Firebase App Check API* if enabled).
+4. **Optional, recommended once public – App Check**: Firebase console → App Check → register the web app with reCAPTCHA v3, add the site key as GitHub secret `VITE_APPCHECK_SITE_KEY`, redeploy, watch the metrics, then switch enforcement on for Realtime Database.
+5. **GitHub → Settings**: enable Dependabot alerts, secret scanning with push protection, branch protection on `main` (require the CI check), two-factor authentication on your account.
+6. **Housekeeping**: Realtime Database has no TTL. Rooms are removed when the creator leaves; abandoned ones stay. Delete `rooms/*` occasionally, or add a scheduled Cloud Function.

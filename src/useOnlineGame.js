@@ -1,11 +1,19 @@
-import { useState, useCallback } from 'react';
-import { ref, set, onValue, off } from 'firebase/database';
-import { db } from './firebase';
+import { useState, useCallback, useRef, useEffect } from 'react';
+import { ref, set, get, remove, onValue } from 'firebase/database';
+import { db, ensureAuth } from './firebase';
+import { generateRoomCode, normalizeRoomCode, roomPath, sanitizeName, verifyRemoteMove } from './security';
 
-export function generateRoomCode() {
-  return Math.random().toString(36).substring(2, 8).toUpperCase();
-}
+export { generateRoomCode };
 
+/**
+ * Online play on Firebase Realtime Database.
+ * Trust model (there is no game server):
+ *  1. Database rules (database.rules.json) let only the seated players write, only on their turn,
+ *     with seq incremented by exactly 1.
+ *  2. Every client re-plays each incoming move with the game's own applyMove and rejects the game if the
+ *     resulting state differs (see verifyRemoteMove). A tampered client cannot make the other side accept
+ *     an impossible position.
+ */
 export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz') {
   const [roomCode, setRoomCode] = useState('');
   const [playerSeat, setPlayerSeat] = useState(null);
@@ -15,76 +23,131 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
   const [myName, setMyName] = useState('');
   const [error, setError] = useState('');
 
-  const createRoom = useCallback(async (name) => {
-    const code = generateRoomCode();
-    setMyName(name);
-    setRoomCode(code);
-    setPlayerSeat(0);
-    setOnlineStatus('waiting');
-    setGameState(initialStateFn());
+  const unsubRef = useRef(null);
+  const stateRef = useRef(null); // last accepted state, used for verification
 
-    await set(ref(db, `${gamePrefix}-rooms/${code}`), {
-      state: initialStateFn(),
-      player0: { name, ready: true },
-      player1: null,
+  const stopListening = useCallback(() => {
+    if (unsubRef.current) { unsubRef.current(); unsubRef.current = null; }
+  }, []);
+
+  useEffect(() => stopListening, [stopListening]);
+
+  const listen = useCallback((path) => {
+    stopListening();
+    unsubRef.current = onValue(ref(db, path), (snap) => {
+      const data = snap.val();
+      if (!data) {
+        setError('Opponent left the room');
+        setOnlineStatus('error');
+        return;
+      }
+      if (data.player1?.name) {
+        setOpponentName((prev) => prev || data.player0?.name || '');
+      }
+      if (data.player0?.name && data.player1?.name) {
+        setOnlineStatus((s) => (s === 'error' ? s : 'playing'));
+      }
+      const next = data.state;
+      if (!next) return;
+      const prev = stateRef.current;
+      if (prev && next.seq === prev.seq) return; // our own echo or no change
+
+      if (prev && next.seq === (prev.seq ?? 0) + 1) {
+        const check = verifyRemoteMove(prev, next, applyMoveFn);
+        if (!check.ok) {
+          setError(`Invalid move received (${check.reason}). Game stopped.`);
+          setOnlineStatus('error');
+          return;
+        }
+      }
+      stateRef.current = next;
+      setGameState(next);
+    });
+  }, [applyMoveFn, stopListening]);
+
+  const createRoom = useCallback(async (rawName) => {
+    const name = sanitizeName(rawName);
+    if (!name) throw new Error('Name required');
+    setError('');
+    const user = await ensureAuth();
+    const code = generateRoomCode();
+    const path = roomPath(gamePrefix, code);
+    const state = { ...initialStateFn(), seq: 0 };
+
+    await set(ref(db, path), {
+      state,
+      player0: { name, uid: user.uid, ready: true },
       createdAt: Date.now(),
     });
 
-    onValue(ref(db, `${gamePrefix}-rooms/${code}`), (snap) => {
-      const data = snap.val();
-      if (!data) return;
-      if (data.player1 && data.player1.name) {
-        setOpponentName(data.player1.name);
-        setOnlineStatus('playing');
-      }
-      if (data.state) setGameState(data.state);
-    });
-
+    stateRef.current = state;
+    setMyName(name);
+    setRoomCode(code);
+    setPlayerSeat(0);
+    setGameState(state);
+    setOnlineStatus('waiting');
+    listen(path);
     return code;
-  }, [initialStateFn, gamePrefix]);
+  }, [initialStateFn, gamePrefix, listen]);
 
-  const joinRoom = useCallback(async (code, name) => {
-    const upper = code.toUpperCase();
-    const prefix = gamePrefix;
+  const joinRoom = useCallback(async (rawCode, rawName) => {
+    const name = sanitizeName(rawName);
+    const code = normalizeRoomCode(rawCode);
+    if (!name) throw new Error('Name required');
+    if (!code) throw new Error('Room not found');
+    setError('');
+    const user = await ensureAuth();
+    const path = roomPath(gamePrefix, code);
 
-    return new Promise((resolve, reject) => {
-      onValue(ref(db, `${prefix}-rooms/${upper}`), async (snap) => {
-        const data = snap.val();
-        console.log('joinRoom prefix:', prefix, 'upper:', upper, 'data:', data);
+    const snap = await get(ref(db, path));
+    const data = snap.val();
+    if (!data) throw new Error('Room not found');
+    if (data.player1?.name) throw new Error('Room is full');
 
-        if (!data) { reject(new Error('Room not found')); return; }
-        if (data.player1 && data.player1.name) { reject(new Error('Room is full')); return; }
+    try {
+      await set(ref(db, `${path}/player1`), { name, uid: user.uid, ready: true });
+    } catch {
+      // the rules only allow filling an empty seat, so a lost race lands here
+      throw new Error('Room is full');
+    }
 
-        setMyName(name);
-        setRoomCode(upper);
-        setPlayerSeat(1);
-        setOpponentName(data.player0?.name || '');
-        setOnlineStatus('playing');
-        if (data.state) setGameState(data.state);
-
-        await set(ref(db, `${prefix}-rooms/${upper}/player1`), { name, ready: true });
-
-        onValue(ref(db, `${prefix}-rooms/${upper}/state`), (stateSnap) => {
-          const s = stateSnap.val();
-          if (s) setGameState(s);
-        });
-        
-        console.log('joinRoom resolved, status: playing, seat: 1');
-        resolve();
-      }, { onlyOnce: true });
-    });
-  }, [gamePrefix]);
+    stateRef.current = data.state;
+    setMyName(name);
+    setRoomCode(code);
+    setPlayerSeat(1);
+    setOpponentName(sanitizeName(data.player0?.name));
+    setGameState(data.state);
+    setOnlineStatus('playing');
+    listen(path);
+  }, [gamePrefix, listen]);
 
   const makeOnlineMove = useCallback(async (pitIdx) => {
-    if (!gameState || !roomCode) return;
-    if (gameState.currentPlayer !== playerSeat) return;
+    const current = stateRef.current;
+    if (!current || !roomCode || playerSeat === null) return;
+    if (current.currentPlayer !== playerSeat) return;
 
-    const { newState } = applyMoveFn(gameState, pitIdx);
-    await set(ref(db, `${gamePrefix}-rooms/${roomCode}/state`), newState);
-  }, [gameState, roomCode, playerSeat, applyMoveFn, gamePrefix]);
+    const { newState, meta } = applyMoveFn(current, pitIdx);
+    if (meta?.illegal) return;
+    const synced = {
+      ...newState,
+      seq: (current.seq ?? 0) + 1,
+      lastMove: { by: playerSeat, pit: pitIdx },
+    };
+    try {
+      await set(ref(db, `${roomPath(gamePrefix, roomCode)}/state`), synced);
+    } catch {
+      setError('Move was rejected');
+    }
+  }, [roomCode, playerSeat, applyMoveFn, gamePrefix]);
 
   const leaveRoom = useCallback(() => {
-    if (roomCode) off(ref(db, `${gamePrefix}-rooms/${roomCode}`));
+    stopListening();
+    if (roomCode && playerSeat !== null) {
+      const path = roomPath(gamePrefix, roomCode);
+      // best effort; the rules only let a player remove their own seat (the creator may remove the room)
+      remove(ref(db, playerSeat === 0 ? path : `${path}/player1`)).catch(() => {});
+    }
+    stateRef.current = null;
     setRoomCode('');
     setPlayerSeat(null);
     setGameState(null);
@@ -92,7 +155,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
     setOpponentName('');
     setMyName('');
     setError('');
-  }, [roomCode, gamePrefix]);
+  }, [roomCode, playerSeat, gamePrefix, stopListening]);
 
   return {
     roomCode, playerSeat, gameState, onlineStatus,
