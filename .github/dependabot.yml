@@ -4,9 +4,20 @@ updates:
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    # Major versions (eslint 10, firebase 13, ...) can break peer dependencies or the API: upgrade them by hand.
+    ignore:
+      - dependency-name: '*'
+        update-types: [ 'version-update:semver-major' ]
     groups:
       minor-and-patch:
         update-types: [ minor, patch ]
   - package-ecosystem: github-actions   # keeps the pinned commit SHAs current
     directory: /
     schedule: { interval: weekly }
+    groups:
+      # all steps of github/codeql-action must be on the same version
+      codeql:
+        patterns: [ 'github/codeql-action*' ]
+      actions:
+        patterns: [ '*' ]
+        exclude-patterns: [ 'github/codeql-action*' ]
