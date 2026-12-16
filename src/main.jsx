@@ -7,6 +7,7 @@ import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import { playableGames } from './games/registry';
 import { prefs } from './prefs';
+import './online'; // picks the online backend (Firebase)
 
 function Platform() {
   // saved choice first, then the browser's language, then English

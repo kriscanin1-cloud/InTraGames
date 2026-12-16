@@ -54,14 +54,15 @@ Why strict purity: the online layer does not trust the other player. It re-plays
 ```
 registry.js (import.meta.glob)  ->  Catalog / Home (meta)      main.jsx routes (lazy GamePage per game)
                                                 |
-createPitGame(config)  ->  GameShell  ->  useOnlineGame  ->  security.js  (+ database.rules.json)
-   board from rules          modes, score,    Firebase RTDB     sanitising, room ids, move verification
+createPitGame(config)  ->  GameShell  ->  useOnlineGame  ->  OnlineTransport  ->  Firebase RTDB (+ database.rules.json)
+   board from rules          modes, score,    game flow         src/online/          security.js: sanitising, room ids, move verification
                              history, sound
 ```
 
 - **`GameShell`** owns everything that is the same across games: modes (two players, AI, online), score, history, sound, dialogs.
 - **`createPitGame`** renders the two-row board from the rules module (pits per side from `initialState()`, tuz markers if the state has `tuz`).
 - **Grid or custom boards** (Seega, Hnefatafl, Fanorona): write a `GamePage.jsx` that renders `GameShell` with its own `renderBoard`. The shell needs only the contract above; `legalMoves`/`applyMove` take an action instead of a pit index if you pass objects, and the online layer treats the move as opaque.
+- **OnlineTransport** (`src/online/transport.js`): the only thing `useOnlineGame` knows about the backend (sign in, create/join/get room, push state, subscribe, presence, lobby cleanup, leave). `firebaseTransport.js` is the current implementation; `memoryTransport.js` is an in-memory one for tests. A new backend (for example Supabase) is one more file that passes `runTransportContract` (`transport.contract.js`), plus one line in `src/online/index.js`. Games and `GameShell` do not change.
 - **Online**: rooms live at `rooms/<prefix>/<code>`. The prefix is the game's `prefix`; the database rules are generic, so a new game needs no rules change.
 
 ## Preferences and resilience

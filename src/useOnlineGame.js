@@ -1,23 +1,23 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { ref, set, get, remove, onValue, onDisconnect } from 'firebase/database';
-import { db, ensureAuth } from './firebase';
+import { getTransport } from './online/transport';
 import { generateRoomCode, normalizeRoomCode, roomPath, sanitizeName, verifyRemoteMove } from './security';
 import { prefs } from './prefs';
 
 export { generateRoomCode };
 
 /**
- * Online play on Firebase Realtime Database.
+ * Online play, independent of the backend: every call goes through the OnlineTransport (src/online/transport.js).
+ * Today that is Firebase Realtime Database (src/online/firebaseTransport.js).
  *
  * Trust model (there is no game server):
- *  1. Database rules (database.rules.json) let only the seated players write, only on their turn, with seq + 1.
+ *  1. The backend rules (database.rules.json for Firebase) let only the seated players write, only on their turn, with seq + 1.
  *  2. Every client re-plays each incoming move with the game's own applyMove and stops the game on a mismatch
  *     (verifyRemoteMove), so a tampered client cannot make an impossible position look legitimate.
  *
  * Resilience:
  *  - The seat is remembered in localStorage; `resume()` re-joins after a reload (the anonymous uid persists in the browser).
  *  - The SDK reconnects by itself after a network drop; `connected` shows it, and presence flags tell each side if the other is online.
- *  - A lobby nobody joined is deleted by the server the moment its creator disconnects (onDisconnect); abandoned games are
+ *  - A lobby nobody joined is deleted by the server the moment its creator disconnects (armLobbyCleanup); abandoned games are
  *    removed by the scheduled cleanup (scripts/cleanup-rooms.mjs).
  *
  * `error` is a code ('opponentLeft' | 'invalidMove' | 'moveRejected'); the UI translates it.
@@ -35,7 +35,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
 
   const unsubs = useRef([]);
   const stateRef = useRef(null);   // last accepted state, used for verification
-  const session = useRef(null);    // { path, seat }
+  const session = useRef(null);    // { room: {game, code}, seat }
 
   const teardown = useCallback(() => {
     unsubs.current.forEach((u) => u());
@@ -52,41 +52,38 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
   const registerPresence = useCallback(() => {
     const s = session.current;
     if (!s) return;
-    const me = ref(db, `${s.path}/player${s.seat}/online`);
-    onDisconnect(me).set(false).then(() => set(me, true)).catch(() => {});
+    getTransport().setPresence({ ...s.room, seat: s.seat });
   }, []);
 
-  const attach = useCallback((path, seat, { waiting }) => {
+  const attach = useCallback((room, seat, { waiting }) => {
     teardown();
-    session.current = { path, seat };
-    prefs.setSession(gamePrefix, { code: path.split('/').pop(), seat });
+    const transport = getTransport();
+    session.current = { room, seat };
+    prefs.setSession(gamePrefix, { code: room.code, seat });
 
-    const roomRef = ref(db, path);
     // a lobby that nobody joined disappears when its creator drops off; presence is added once the game starts
-    if (waiting) onDisconnect(roomRef).remove().catch(() => {});
+    if (waiting) transport.armLobbyCleanup(room);
     let presenceOn = !waiting;
 
-    unsubs.current.push(onValue(ref(db, '.info/connected'), (snap) => {
-      const on = snap.val() === true;
-      setConnected(on);
-      if (on && presenceOn) registerPresence();
-    }));
-
-    unsubs.current.push(onValue(roomRef, (snap) => {
-      const data = snap.val();
+    unsubs.current.push(transport.subscribe(room, {
+      onConnection: (on) => {
+        setConnected(on);
+        if (on && presenceOn) registerPresence();
+      },
+      onRoom: (data) => {
       if (!data) {
         prefs.setSession(gamePrefix, null);
         fail('opponentLeft');
         return;
       }
-      const other = data[`player${1 - seat}`];
-      if (other?.name) {
+      const other = data.players[1 - seat];
+      if (other) {
         setOpponentName(sanitizeName(other.name));
-        setOpponentOnline(other.online !== false);
+        setOpponentOnline(other.online);
         setOnlineStatus((s) => (s === 'error' ? s : 'playing'));
         if (!presenceOn) {
           presenceOn = true;
-          if (seat === 0) onDisconnect(roomRef).cancel().catch(() => {}).finally(registerPresence);
+          if (seat === 0) transport.disarmLobbyCleanup(room).finally(registerPresence);
           else registerPresence();
         }
       } else if (presenceOn && seat === 0) {
@@ -106,6 +103,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
       }
       stateRef.current = next;
       setGameState(next);
+      },
     }));
   }, [applyMoveFn, fail, gamePrefix, registerPresence, teardown]);
 
@@ -113,16 +111,12 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
     const name = sanitizeName(rawName);
     if (!name) throw new Error('Name required');
     setError('');
-    const user = await ensureAuth();
     const code = generateRoomCode();
-    const path = roomPath(gamePrefix, code);
+    roomPath(gamePrefix, code); // validates the game id and code before they reach a backend
+    const room = { game: gamePrefix, code };
     const state = { ...initialStateFn(), seq: 0, updatedAt: Date.now() };
 
-    await set(ref(db, path), {
-      state,
-      player0: { name, uid: user.uid },
-      createdAt: Date.now(),
-    });
+    await getTransport().createRoom({ ...room, name, state });
 
     stateRef.current = state;
     setMyName(name);
@@ -131,7 +125,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
     setGameState(state);
     setOpponentName('');
     setOnlineStatus('waiting');
-    attach(path, 0, { waiting: true });
+    attach(room, 0, { waiting: true });
     return code;
   }, [initialStateFn, gamePrefix, attach]);
 
@@ -141,51 +135,53 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
     if (!name) throw new Error('Name required');
     if (!code) throw new Error('Room not found');
     setError('');
-    const user = await ensureAuth();
-    const path = roomPath(gamePrefix, code);
+    roomPath(gamePrefix, code);
+    const room = { game: gamePrefix, code };
+    const transport = getTransport();
 
-    const data = (await get(ref(db, path))).val();
+    const data = await transport.getRoom(room);
     if (!data) throw new Error('Room not found');
-    if (data.player1?.name) throw new Error('Room is full');
+    if (data.players[1]) throw new Error('Room is full');
 
     try {
-      await set(ref(db, `${path}/player1`), { name, uid: user.uid });
-    } catch {
-      throw new Error('Room is full'); // the rules only allow filling an empty seat, so a lost race lands here
+      await transport.joinRoom({ ...room, name });
+    } catch (e) {
+      throw new Error(e?.code === 'not-found' ? 'Room not found' : 'Room is full'); // a lost race lands here
     }
 
     stateRef.current = data.state;
     setMyName(name);
     setRoomCode(code);
     setPlayerSeat(1);
-    setOpponentName(sanitizeName(data.player0?.name));
+    setOpponentName(sanitizeName(data.players[0]?.name));
     setGameState(data.state);
     setOnlineStatus('playing');
-    attach(path, 1, { waiting: false });
+    attach(room, 1, { waiting: false });
   }, [gamePrefix, attach]);
 
   /** Re-enters the room this browser was seated in (after a reload). Resolves true if resumed. */
   const resume = useCallback(async () => {
     const saved = prefs.getSession(gamePrefix);
     if (!saved) return false;
-    let path;
-    try { path = roomPath(gamePrefix, saved.code); } catch { prefs.setSession(gamePrefix, null); return false; }
+    try { roomPath(gamePrefix, saved.code); } catch { prefs.setSession(gamePrefix, null); return false; }
+    const room = { game: gamePrefix, code: saved.code };
     try {
-      const user = await ensureAuth();
-      const data = (await get(ref(db, path))).val();
-      const me = data?.[`player${saved.seat}`];
+      const transport = getTransport();
+      const user = await transport.signIn();
+      const data = await transport.getRoom(room);
+      const me = data?.players[saved.seat];
       if (!data || !me || me.uid !== user.uid) { prefs.setSession(gamePrefix, null); return false; }
 
-      const other = data[`player${1 - saved.seat}`];
+      const other = data.players[1 - saved.seat];
       stateRef.current = data.state;
       setMyName(sanitizeName(me.name));
       setRoomCode(saved.code);
       setPlayerSeat(saved.seat);
       setOpponentName(sanitizeName(other?.name));
       setGameState(data.state);
-      setOnlineStatus(other?.name ? 'playing' : 'waiting');
+      setOnlineStatus(other ? 'playing' : 'waiting');
       setError('');
-      attach(path, saved.seat, { waiting: !other?.name });
+      attach(room, saved.seat, { waiting: !other });
       return true;
     } catch {
       return false; // offline right now: keep the saved seat for the next attempt
@@ -207,7 +203,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
       updatedAt: Date.now(),
     };
     try {
-      await set(ref(db, `${s.path}/state`), synced);
+      await getTransport().pushState(s.room, synced);
     } catch {
       setError('moveRejected');
     }
@@ -216,11 +212,8 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
   const leaveRoom = useCallback(() => {
     const s = session.current;
     teardown();
-    if (s) {
-      onDisconnect(ref(db, s.path)).cancel().catch(() => {});
-      // best effort; the rules let the creator remove the room and a guest remove their own seat
-      remove(ref(db, s.seat === 0 ? s.path : `${s.path}/player1`)).catch(() => {});
-    }
+    // best effort; the creator removes the room, a guest frees their own seat
+    if (s) getTransport().leaveRoom({ ...s.room, seat: s.seat }).catch(() => {});
     session.current = null;
     stateRef.current = null;
     prefs.setSession(gamePrefix, null);
