@@ -68,7 +68,13 @@ export function canonicalState(state) {
   return out;
 }
 
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Realtime Database returns keys in alphabetical order, our logic builds them in another one: compare without regard to key order.
+const stable = (v) => {
+  if (Array.isArray(v)) return v.map(stable);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map((k) => [k, stable(v[k])]));
+  return v;
+};
+const same = (a, b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
 
 /**
  * @param prev  previous synced state (with seq)
