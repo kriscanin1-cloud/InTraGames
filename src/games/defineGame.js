@@ -15,7 +15,7 @@
 export const LANGS = ['en', 'ru', 'de'];
 
 /** Every game, whatever its board: a move is a non-negative integer (a pit, or an encoded from/to pair). */
-export const REQUIRED_LOGIC = ['initialState', 'applyMove', 'aiChooseMove', 'legalMoves', 'isLegalMove'];
+export const REQUIRED_LOGIC = ['initialState', 'applyMove', 'aiChooseMove', 'legalMoves', 'isLegalMove', 'evaluate'];
 /** Extra exports of the "pits" family (Toguz Korgool, Mangala, Oware, ...): two rows of pits and a kazan each. */
 export const PIT_LOGIC = ['pitOwner', 'TOTAL_STONES'];
 export const FAMILIES = ['pits', 'board'];

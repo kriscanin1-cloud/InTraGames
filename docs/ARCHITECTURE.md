@@ -37,7 +37,8 @@ A **move is one integer** (0 to 99999). For a pit game it is the pit index; for 
 | `initialState()` | plain JSON; `currentPlayer: 0, gameOver: false, winner: null` plus whatever the game needs |
 | `applyMove(state, move)` | returns `{ newState, meta }`; `meta` drives sound and animation (`captured`, `path`, `newTuz`, ...); for an illegal move return `{ newState: state, meta: { illegal: true } }` |
 | `legalMoves(state)` / `isLegalMove(state, move)` | the single source of truth for what the player may do; also used by the AI, the shell and the tests |
-| `aiChooseMove(state)` | a legal move for player 1 |
+| `evaluate(state)` | how good a position is for player 0 (bigger = better for player 0); the only game-specific part of the computer player |
+| `aiChooseMove(state, level, rng)` | one line: `chooseMove({ legalMoves, applyMove, evaluate }, state, level, rng)` from `src/ai/search.js` |
 | `pitOwner(idx)`, `TOTAL_STONES` | pit family only (`meta.family` omitted or `'pits'`): owner of a pit, and the stone total that is checked for conservation |
 
 A board game sets `family: 'board'` in `meta.js` and exports only the first five. The Firebase Realtime Database drops `null`, empty arrays and empty objects, and turns arrays with holes into objects; state must survive that (use `0`/`-1` for empty cells, never `null`, and never an empty array). The contract test checks this with `findStateHazards` / `firebaseNormalize` from `security.js`.
@@ -70,6 +71,10 @@ createPitGame(config)  ->  GameShell  ->  useOnlineGame  ->  OnlineTransport  ->
 - **Grid or custom boards** (Seega, Hnefatafl, Fanorona): write a `GamePage.jsx` that renders `GameShell` with its own `renderBoard({ state, seat, legalMoves, onMove, animating, landed, names, t })`. The board turns a click into one move number and calls `onMove`; the shell checks it against `legalMoves` and handles AI, online and history. History entries are plain data from the game's `describeMove`, drawn through `formatEntry`, so a language switch updates old lines.
 - **OnlineTransport** (`src/online/transport.js`): the only thing `useOnlineGame` knows about the backend (sign in, create/join/get room, push state, subscribe, presence, lobby cleanup, leave). `firebaseTransport.js` is the current implementation; `memoryTransport.js` is an in-memory one for tests. A new backend (for example Supabase) is one more file that passes `runTransportContract` (`transport.contract.js`), plus one line in `src/online/index.js`. Games and `GameShell` do not change.
 - **Online**: rooms live at `rooms/<prefix>/<code>`. The prefix is the game's `prefix`; the database rules are generic, so a new game needs no rules change.
+
+## The computer player (`src/ai/search.js`)
+
+One engine for every game: iterative-deepening minimax with alpha-beta pruning and a wall-clock budget. It runs in the browser, costs nothing and works offline. A game contributes only `evaluate(state)`. Levels: `easy` (depth 2, sometimes plays the 2nd or 3rd best move), `medium` (depth 5, 0.3 s), `hard` (up to depth 14, 0.7 s). The choice is saved in `prefs` and shown in `GameShell` only against the computer. `npm test` checks that the engine finds forced wins and respects the time budget, and that it beats a random player in every game; measured: hard beats medium beats easy.
 
 ## Preferences and resilience
 

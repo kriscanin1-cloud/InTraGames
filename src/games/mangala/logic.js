@@ -1,3 +1,4 @@
+import { chooseMove, DEFAULT_LEVEL } from '../../ai/search.js';
 export const TOTAL_STONES = 48;
 export const WIN_THRESHOLD = 25;
 
@@ -134,22 +135,14 @@ let nextPlayer;
   };
 }
 
-export function aiChooseMove(state) {
-  let best = -1;
-  let bestScore = -Infinity;
+// How good a position is for player 0. Stones left on your own side count for you when the game ends, but can still be captured: half weight.
+export function evaluate(state) {
+  const side0 = state.pits.slice(0, 6).reduce((a, b) => a + b, 0);
+  const side1 = state.pits.slice(6).reduce((a, b) => a + b, 0);
+  return state.kazans[0] - state.kazans[1] + 0.5 * (side0 - side1);
+}
 
-  for (let i = 6; i < 12; i++) {
-    if (state.pits[i] <= 1) continue;
-    const { meta } = applyMove(state, i);
-    let score = meta.captured;
-    if (score > bestScore) { bestScore = score; best = i; }
-  }
-
-  if (best === -1) {
-    for (let i = 6; i < 12; i++) {
-      if (state.pits[i] > 1) { best = i; break; }
-    }
-  }
-
-  return best;
+// The computer player: shared search (src/ai/search.js) + this game's evaluate(). level: 'easy' | 'medium' | 'hard'.
+export function aiChooseMove(state, level = DEFAULT_LEVEL, rng = Math.random) {
+  return chooseMove({ legalMoves, applyMove, evaluate }, state, level, rng);
 }

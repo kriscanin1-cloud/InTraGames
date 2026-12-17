@@ -119,7 +119,7 @@ for (const slug of slugs) {
 
         // the AI must always pick a legal move for the side it plays
         if (newState.currentPlayer === 1 && !newState.gameOver) {
-          const ai = logic.aiChooseMove(newState);
+          const ai = logic.aiChooseMove(newState, { depth: 2, timeMs: 20, blunder: 0 });
           assert.ok(logic.isLegalMove(newState, ai), `AI chose an illegal move ${ai} (seed ${seed})`);
         }
         s = next;

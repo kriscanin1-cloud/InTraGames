@@ -39,6 +39,10 @@ export function createPrefs(storage) {
     getName: () => sanitizeName(read('name')),
     setName: (name) => write('name', sanitizeName(name) || null),
 
+    /** Computer player strength: 'easy' | 'medium' | 'hard' (medium until the person picks one). */
+    getLevel: () => (['easy', 'medium', 'hard'].includes(read('level')) ? read('level') : 'medium'),
+    setLevel: (level) => ['easy', 'medium', 'hard'].includes(level) && write('level', level),
+
     getSound: () => read('sound') !== false, // on unless explicitly switched off
     setSound: (on) => write('sound', Boolean(on)),
 

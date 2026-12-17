@@ -1,3 +1,4 @@
+import { chooseMove, DEFAULT_LEVEL } from '../../ai/search.js';
 export const TOTAL_STONES = 162;
 export const WIN_THRESHOLD = 82;
 
@@ -128,23 +129,14 @@ export function applyMove(state, pitIdx) {
   };
 }
 
-export function aiChooseMove(state) {
-  let best = -1;
-  let bestScore = -Infinity;
+// How good a position is for player 0 (player 1 is the negative). Kazan stones are won; a tuz keeps paying for the rest of the game.
+const TUZ_VALUE = 9;
+export function evaluate(state) {
+  const tuz = (state.tuz[0] !== -1 ? TUZ_VALUE : 0) - (state.tuz[1] !== -1 ? TUZ_VALUE : 0);
+  return state.kazans[0] - state.kazans[1] + tuz;
+}
 
-  for (let i = 9; i < 18; i++) {
-    if (state.pits[i] === 0) continue;
-    const { newState: s1, meta: m1 } = applyMove(state, i);
-    let score = m1.captured;
-    if (m1.newTuz) score += 25;
-    for (let j = 0; j < 9; j++) {
-      if (s1.pits[j] === 0) continue;
-      const { meta: m2 } = applyMove(s1, j);
-      score -= m2.captured * 0.6;
-      if (m2.newTuz) score -= 15;
-    }
-    if (score > bestScore) { bestScore = score; best = i; }
-  }
-
-  return best;
+// The computer player: shared search (src/ai/search.js) + this game's evaluate(). level: 'easy' | 'medium' | 'hard'.
+export function aiChooseMove(state, level = DEFAULT_LEVEL, rng = Math.random) {
+  return chooseMove({ legalMoves, applyMove, evaluate }, state, level, rng);
 }

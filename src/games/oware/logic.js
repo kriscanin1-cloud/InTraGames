@@ -1,3 +1,4 @@
+import { chooseMove, DEFAULT_LEVEL } from '../../ai/search.js';
 export const TOTAL_STONES = 48;
 export const WIN_THRESHOLD = 25;
 export const QUIET_LIMIT = 60; // endless endgames: no capture for this many plies ends the game
@@ -141,12 +142,14 @@ export function applyMove(state, pitIdx) {
   };
 }
 
-export function aiChooseMove(state) {
-  let best = -1;
-  let bestScore = -Infinity;
-  for (const i of legalMoves(state)) {
-    const { meta } = applyMove(state, i);
-    if (meta.captured > bestScore) { bestScore = meta.captured; best = i; }
-  }
-  return best;
+// How good a position is for player 0: seeds captured, plus a little for seeds kept at home (they give choices and may be collected at the end).
+export function evaluate(state) {
+  const side0 = state.pits.slice(0, 6).reduce((a, b) => a + b, 0);
+  const side1 = state.pits.slice(6).reduce((a, b) => a + b, 0);
+  return state.kazans[0] - state.kazans[1] + 0.25 * (side0 - side1);
+}
+
+// The computer player: shared search (src/ai/search.js) + this game's evaluate(). level: 'easy' | 'medium' | 'hard'.
+export function aiChooseMove(state, level = DEFAULT_LEVEL, rng = Math.random) {
+  return chooseMove({ legalMoves, applyMove, evaluate }, state, level, rng);
 }

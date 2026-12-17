@@ -29,6 +29,18 @@
   background: transparent; color: var(--ink);
 }
 .modeBtn:hover { border-color: var(--clay-dark); color: var(--clay-dark); }
+.levelBar { display: flex; justify-content: center; align-items: center; margin: 0.7rem auto 0; width: fit-content; max-width: 100%; flex-wrap: wrap; row-gap: 0.4rem; }
+.levelLabel { font-family: 'Golos Text', sans-serif; font-size: 0.78rem; color: var(--ink); opacity: 0.75; margin-right: 0.7rem; }
+.levelBtn {
+  font-family: 'Golos Text', sans-serif; font-size: 0.78rem;
+  padding: 0.38rem 1rem; cursor: pointer; transition: all 0.2s;
+  background: transparent; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 0; margin-left: -1.5px;
+}
+.levelBtn:first-of-type { border-radius: 2px 0 0 2px; margin-left: 0; }
+.levelBtn:last-of-type { border-radius: 0 2px 2px 0; }
+.levelBtn:hover { color: var(--clay-dark); border-color: var(--clay-dark); z-index: 1; position: relative; }
+.levelBtn.active { background: var(--indigo); border-color: var(--indigo); color: var(--wool-white); font-weight: 500; position: relative; z-index: 2; }
+.levelBtn:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; z-index: 3; position: relative; }
 .modeBtn.active { background: var(--indigo); border-color: var(--indigo); color: var(--wool-white); font-weight: 500; }
 .soundBtn {
   width: 34px; height: 34px; border-radius: 50%;

@@ -43,6 +43,8 @@ export default function GameShell({
   const [state, setState] = useState(initialState);
   const [mode, setMode] = useState('ai');
   const [aiThinking, setAiThinking] = useState(false);
+  const [level, setLevelState] = useState(() => prefs.getLevel());
+  const setLevel = (l) => { setLevelState(l); prefs.setLevel(l); };
   const [animating, setAnimating] = useState([]);
   const [landed, setLanded] = useState([]);
   const [history, setHistory] = useState([]);
@@ -175,13 +177,13 @@ export default function GameShell({
   useEffect(() => {
     if (!aiThinking || activeState.currentPlayer !== 1 || activeState.gameOver) return;
     const timer = setTimeout(() => {
-      const best = aiChooseMove(activeState);
+      const best = aiChooseMove(activeState, level);
       if (best === -1) { setAiThinking(false); return; }
       handleMove(best, activeState);
       setAiThinking(false);
-    }, 700);
+    }, 350);
     return () => clearTimeout(timer);
-  }, [aiThinking, activeState, handleMove, aiChooseMove]);
+  }, [aiThinking, activeState, handleMove, aiChooseMove, level]);
 
   // Online: describe the move that just arrived by re-playing it (the state carries lastMove), instead of diffing
   // pits and kazans. This keeps the shell independent of how a game stores its score.
@@ -257,6 +259,17 @@ export default function GameShell({
           </button>
         </div>
       </div>
+
+      {mode === 'ai' && (
+        <div className="levelBar" role="radiogroup" aria-label={t.level.label}>
+          <span className="levelLabel">{t.level.label}</span>
+          {['easy', 'medium', 'hard'].map((id) => (
+            <button key={id} role="radio" aria-checked={level === id} className={`levelBtn ${level === id ? 'active' : ''}`} onClick={() => setLevel(id)}>
+              {t.level[id]}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="scorePanel">
         {scoreBox(oppPlayer)}

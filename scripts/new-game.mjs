@@ -40,7 +40,9 @@ const files = {
   tags: ['strategy', 'mancala'],
 };
 `,
-  'logic.js': `// Pure rules for ${title}. No randomness, no I/O, no mutation of the input state:
+  'logic.js': `import { chooseMove, DEFAULT_LEVEL } from '../../ai/search.js';
+
+// Pure rules for ${title}. No randomness, no I/O, no mutation of the input state:
 // the same (state, move) must always give the same result, because online play re-plays every move to verify it.
 export const TOTAL_STONES = 48;
 export const WIN_THRESHOLD = 25;
@@ -93,15 +95,15 @@ export function applyMove(state, pitIdx) {
   };
 }
 
-// TODO: a stronger AI. Must return one of legalMoves(state) for player 1.
-export function aiChooseMove(state) {
-  let best = -1;
-  let bestScore = -Infinity;
-  for (const i of legalMoves(state)) {
-    const score = applyMove(state, i).meta.captured;
-    if (score > bestScore) { bestScore = score; best = i; }
-  }
-  return best;
+// How good a position is for player 0 (bigger = better for player 0, player 1 is the negative). Finished games are scored by the search itself.
+// TODO: refine for ${title}: what matters besides captured stones?
+export function evaluate(state) {
+  return state.kazans[0] - state.kazans[1];
+}
+
+// The computer player is shared: iterative-deepening minimax (src/ai/search.js). level: 'easy' | 'medium' | 'hard'.
+export function aiChooseMove(state, level = DEFAULT_LEVEL, rng = Math.random) {
+  return chooseMove({ legalMoves, applyMove, evaluate }, state, level, rng);
 }
 `,
   'i18n.js': `const make = (lang) => ({
