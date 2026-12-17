@@ -8,6 +8,7 @@
  */
 import { createRequire } from 'node:module';
 import { findStaleRooms } from '../src/roomCleanup.js';
+import { isValidGameId } from '../src/security.js';
 
 const require = createRequire(import.meta.url);
 const dryRun = process.argv.includes('--dry-run');
@@ -26,7 +27,8 @@ const db = admin.database();
 
 const snap = await db.ref('rooms').get();
 const stale = findStaleRooms(snap.val());
-console.log(`${stale.length} stale room(s) of ${Object.values(snap.val() || {}).reduce((n, g) => n + Object.keys(g).length, 0)}`);
+const countRooms = (rooms) => Object.entries(rooms || {}).reduce((n, [game, v]) => n + (isValidGameId(game) ? Object.keys(v || {}).length : 1), 0);
+console.log(`${stale.length} stale room(s) of ${countRooms(snap.val())}`);
 for (const p of stale) {
   console.log(dryRun ? `would delete ${p}` : `deleting ${p}`);
   if (!dryRun) await db.ref(p).remove();

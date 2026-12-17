@@ -28,3 +28,12 @@ test('findStaleRooms copes with an empty database', () => {
   assert.deepEqual(findStaleRooms(null, now), []);
   assert.deepEqual(findStaleRooms({}, now), []);
 });
+
+test('findStaleRooms removes a stale room of the older /rooms/<code> layout as one path, and keeps a fresh one', () => {
+  const rooms = {
+    OLD123: { createdAt: now - 5 * H, player0: { name: 'a' }, state: {} },
+    NEW123: { createdAt: now - 0.5 * H, player0: { name: 'a' }, state: {} },
+    toguz: { KEEP01: { createdAt: now - 0.5 * H, player0: {} } },
+  };
+  assert.deepEqual(findStaleRooms(rooms, now), ['rooms/OLD123']);
+});
