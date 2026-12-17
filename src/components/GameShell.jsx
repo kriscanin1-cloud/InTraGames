@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useOnlineGame } from '../useOnlineGame';
 import { translations } from '../i18n';
 import { prefs } from '../prefs';
-import { canonicalState } from '../security';
+import { canonicalState, normalizeRoomCode } from '../security';
 import { pitLabelOf } from '../games/boardLayout';
 import History from './History';
 import NameModal from './NameModal';
@@ -46,6 +46,8 @@ export default function GameShell({
   const [showModal, setShowModal] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [showOnline, setShowOnline] = useState(false);
+  // a link like ...?room=K7M2 opens the join dialog with the code filled in (unless this browser already has a seat here)
+  const [invite, setInvite] = useState(() => (prefs.getSession(gamePrefix) ? '' : normalizeRoomCode(new URLSearchParams(window.location.search).get('room'))));
 
   const t = translations[lang];
   const gt = gameTranslations[lang];
@@ -70,6 +72,19 @@ export default function GameShell({
   const oppPlayer = 1 - seat;
 
   useEffect(() => { prefs.setSound(soundOn); }, [soundOn]);
+
+  const closeOnline = useCallback(() => { setShowOnline(false); setInvite(''); }, []);
+
+  useEffect(() => {
+    if (!invite) return;
+    setShowOnline(true);
+    window.history.replaceState(null, '', window.location.pathname); // the code is consumed; a reload must not reopen it
+  }, [invite]);
+
+  // the creator's dialog closes by itself as soon as the opponent has joined
+  useEffect(() => {
+    if (showOnline && online.onlineStatus === 'playing') closeOnline();
+  }, [showOnline, online.onlineStatus, closeOnline]);
 
   // resume a seat after a reload or a dropped connection
   useEffect(() => {
@@ -318,19 +333,21 @@ export default function GameShell({
         <OnlineModal
           t={t}
           initialName={savedName}
-          onClose={() => setShowOnline(false)}
+          initialView={invite ? 'join' : 'menu'}
+          initialCode={invite}
+          onClose={closeOnline}
+          onCancel={() => { online.leaveRoom(); setMode('ai'); closeOnline(); }}
           onCreate={async (name) => {
             const code = await online.createRoom(name);
             prefs.setName(name);
-            setMode('online');
-            setShowOnline(false);
+            setMode('online'); // the dialog stays open on the waiting view until the opponent joins
             return code;
           }}
           onJoin={async (code, name) => {
             await online.joinRoom(code, name);
             prefs.setName(name);
             setMode('online');
-            setShowOnline(false);
+            closeOnline();
           }}
         />
       )}

@@ -111,12 +111,20 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
     const name = sanitizeName(rawName);
     if (!name) throw new Error('Name required');
     setError('');
-    const code = generateRoomCode();
-    roomPath(gamePrefix, code); // validates the game id and code before they reach a backend
-    const room = { game: gamePrefix, code };
+    const transport = getTransport();
+    // short codes can collide with a room that already exists: pick another one instead of failing
+    let code = '';
+    let room = null;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      code = generateRoomCode();
+      roomPath(gamePrefix, code); // validates the game id and code before they reach a backend
+      room = { game: gamePrefix, code };
+      if (!(await transport.getRoom(room))) break;
+      if (attempt === 7) throw new Error('No free room code');
+    }
     const state = { ...initialStateFn(), seq: 0, updatedAt: Date.now() };
 
-    await getTransport().createRoom({ ...room, name, state });
+    await transport.createRoom({ ...room, name, state });
 
     stateRef.current = state;
     setMyName(name);

@@ -5,10 +5,12 @@
 
 // 32 symbols, no look-alikes (0/O, 1/I). 256 % 32 === 0, so random bytes map without modulo bias.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const ROOM_CODE_LENGTH = 6;
+/** New rooms get this many symbols. Longer codes from earlier versions are still accepted (see CODE_RE). */
+export const ROOM_CODE_LENGTH = 4;
+const ROOM_CODE_MAX = 6;
 export const NAME_MAX = 20;
 
-const CODE_RE = new RegExp(`^[${ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
+const CODE_RE = new RegExp(`^[${ALPHABET}]{${ROOM_CODE_LENGTH},${ROOM_CODE_MAX}}$`);
 const GAME_RE = /^[a-z0-9-]{2,24}$/;
 
 /** Cryptographically random room code (Math.random is predictable and must not be used for this). */

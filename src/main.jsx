@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import './index.css';
 import Navbar from './components/platform/Navbar';
+import UpdateBanner from './components/platform/UpdateBanner';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import { playableGames } from './games/registry';
@@ -29,6 +30,7 @@ function Platform() {
           />
         ))}
       </Routes>
+      <UpdateBanner lang={lang} />
     </BrowserRouter>
   );
 }

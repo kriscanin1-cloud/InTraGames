@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  generateRoomCode, normalizeRoomCode, roomPath, sanitizeName, verifyRemoteMove, canonicalState,
+  generateRoomCode, normalizeRoomCode, isValidRoomCode, roomPath, sanitizeName, verifyRemoteMove, canonicalState,
 } from './security.js';
 import * as mangala from './games/mangala/logic.js';
 import * as toguz from './games/toguz-korgool/logic.js';
 
-test('room codes are 6 symbols from the safe alphabet and do not repeat', () => {
+test('new room codes are 4 symbols from the safe alphabet and do not repeat', () => {
   const seen = new Set();
   for (let i = 0; i < 500; i++) {
     const c = generateRoomCode();
-    assert.match(c, /^[A-HJ-NP-Z2-9]{6}$/);
+    assert.match(c, /^[A-HJ-NP-Z2-9]{4}$/);
     seen.add(c);
   }
   assert.ok(seen.size > 495);
@@ -79,4 +79,11 @@ test('verifyRemoteMove rejects forged states', () => {
 
 test('canonicalState ignores sync metadata and null values', () => {
   assert.deepEqual(canonicalState({ a: 1, seq: 3, updatedAt: 99, lastMove: { by: 0, pit: 1 }, winner: null }), { a: 1 });
+});
+
+test('codes of 4 to 6 symbols are accepted (older rooms have 6), anything else is not', () => {
+  for (const ok of ['ABCD', 'ABCDE', 'ABCDEF']) assert.equal(isValidRoomCode(ok), true, ok);
+  for (const bad of ['ABC', 'ABCDEFG', 'ABC0', 'abcd', 'AB CD', '']) assert.equal(isValidRoomCode(bad), false, bad);
+  assert.equal(normalizeRoomCode(' ab-cd '), 'ABCD');
+  assert.equal(normalizeRoomCode('ab1'), '');
 });

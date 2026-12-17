@@ -1,0 +1,46 @@
+/* sits above the mobile tab bar and the safe area */
+.banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.6rem 0.9rem;
+  background: #231e1a;
+  color: #e3d6bc;
+  border-left: 4px solid #d49a1f;
+  border-radius: 4px;
+  box-shadow: 0 4px 18px rgba(35, 30, 26, 0.35);
+  font-size: 0.95rem;
+}
+
+.primary,
+.secondary {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 0.3rem 0.7rem;
+}
+
+.primary {
+  background: #d49a1f;
+  color: #231e1a;
+  border: 1px solid #d49a1f;
+  font-weight: 600;
+}
+
+.secondary {
+  background: transparent;
+  color: #e3d6bc;
+  border: 1px solid rgba(227, 214, 188, 0.4);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid #e3d6bc;
+  outline-offset: 2px;
+}

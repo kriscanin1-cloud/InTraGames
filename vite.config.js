@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => {
       react(),
       cspPlugin(env),
       VitePWA({
-        registerType: 'autoUpdate',
+        registerType: 'prompt', // a new version waits until the person taps "Update" (see UpdateBanner), so a game is never reloaded under their hands
         includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
         manifest: {
           name: 'InTraGames',

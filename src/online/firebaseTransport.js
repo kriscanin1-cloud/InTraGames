@@ -37,6 +37,7 @@ export function createFirebaseTransport() {
     },
 
     async getRoom(r) {
+      await ensureAuth(); // the rules only let signed-in users read; a first-time visitor may not be signed in yet
       return toRoom((await get(roomRef(r))).val());
     },
 

@@ -1,24 +1,49 @@
 import { useState } from 'react';
+import { describeOnlineError } from '../online/errors';
+import { normalizeRoomCode } from '../security';
 import styles from './OnlineModal.module.css';
 
-export default function OnlineModal({ t, initialName = '', onClose, onCreate, onJoin }) {
-  const [view, setView] = useState('menu'); // menu | create | join | waiting
+/**
+ * Create / join / waiting dialog for online play.
+ * onCreate(name) -> code, onJoin(code, name): the parent talks to the backend; this dialog only shows what happened.
+ * onCancel: leave the room that was just created (the dialog's close button only hides the dialog).
+ */
+export default function OnlineModal({ t, initialName = '', initialView = 'menu', initialCode = '', onClose, onCancel, onCreate, onJoin }) {
+  const m = t.onlineModal;
+  const [view, setView] = useState(initialView); // menu | create | join | waiting
   const [name, setName] = useState(initialName);
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(initialCode);
   const [roomCode, setRoomCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const showError = (err) => {
+    const { kind, detail } = describeOnlineError(err);
+    setError(detail ? `${m.errors[kind]} (${detail})` : m.errors[kind]);
+  };
+
+  const inviteLink = () => `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt(m.copyLink, inviteLink()); // clipboard blocked: let the person copy it by hand
+    }
+  };
 
   const handleCreate = async () => {
     if (!name.trim()) return;
     setLoading(true);
     setError('');
     try {
-      const code = await onCreate(name.trim());
-      setRoomCode(code);
+      setRoomCode(await onCreate(name.trim()));
       setView('waiting');
-    } catch {
-      setError('Could not create the room. Check your connection and try again.');
+    } catch (e) {
+      showError(e);
     }
     setLoading(false);
   };
@@ -28,29 +53,25 @@ export default function OnlineModal({ t, initialName = '', onClose, onCreate, on
     setLoading(true);
     setError('');
     try {
+      if (!normalizeRoomCode(code)) throw new Error('Room not found');
       await onJoin(code, name.trim());
-      onClose();
     } catch (e) {
-      setError('Room not found or full');
+      showError(e);
     }
     setLoading(false);
   };
 
   return (
     <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={e => e.stopPropagation()}>
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <button className={styles.closeBtn} onClick={onClose}>✕</button>
         <div className={styles.ornament}>— ✦ —</div>
-        <h2 className={styles.title}>Online Game</h2>
+        <h2 className={styles.title}>{m.title}</h2>
 
         {view === 'menu' && (
           <div className={styles.menu}>
-            <button className={styles.menuBtn} onClick={() => setView('create')}>
-              Create Room
-            </button>
-            <button className={styles.menuBtn} onClick={() => setView('join')}>
-              Join Room
-            </button>
+            <button className={styles.menuBtn} onClick={() => setView('create')}>{m.create}</button>
+            <button className={styles.menuBtn} onClick={() => setView('join')}>{m.join}</button>
           </div>
         )}
 
@@ -58,18 +79,16 @@ export default function OnlineModal({ t, initialName = '', onClose, onCreate, on
           <div className={styles.form}>
             <input
               className={styles.input}
-              placeholder="Your name"
+              placeholder={m.yourName}
               value={name}
               maxLength={20}
-              onChange={e => setName(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleCreate()}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
               autoFocus
             />
             {error && <div className={styles.error}>{error}</div>}
-            <button className={styles.btn} onClick={handleCreate} disabled={loading}>
-              {loading ? '...' : 'Create Room'}
-            </button>
-            <button className={styles.back} onClick={() => setView('menu')}>← Back</button>
+            <button className={styles.btn} onClick={handleCreate} disabled={loading}>{loading ? '...' : m.create}</button>
+            <button className={styles.back} onClick={() => { setError(''); setView('menu'); }}>{m.back}</button>
           </div>
         )}
 
@@ -77,34 +96,34 @@ export default function OnlineModal({ t, initialName = '', onClose, onCreate, on
           <div className={styles.form}>
             <input
               className={styles.input}
-              placeholder="Your name"
+              placeholder={m.yourName}
               value={name}
               maxLength={20}
-              onChange={e => setName(e.target.value)}
-              autoFocus
+              onChange={(e) => setName(e.target.value)}
+              autoFocus={!initialCode}
             />
             <input
               className={styles.input}
-              placeholder="Room code (e.g. ABC123)"
+              placeholder={m.codePlaceholder}
               value={code}
-              onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-              onKeyDown={e => e.key === 'Enter' && handleJoin()}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+              onKeyDown={(e) => e.key === 'Enter' && handleJoin()}
               maxLength={6}
+              autoFocus={Boolean(initialCode)}
             />
             {error && <div className={styles.error}>{error}</div>}
-            <button className={styles.btn} onClick={handleJoin} disabled={loading}>
-              {loading ? '...' : 'Join Room'}
-            </button>
-            <button className={styles.back} onClick={() => setView('menu')}>← Back</button>
+            <button className={styles.btn} onClick={handleJoin} disabled={loading}>{loading ? '...' : m.join}</button>
+            <button className={styles.back} onClick={() => { setError(''); setView('menu'); }}>{m.back}</button>
           </div>
         )}
 
         {view === 'waiting' && (
           <div className={styles.waiting}>
-            <div className={styles.waitingText}>Share this code with your opponent:</div>
+            <div className={styles.waitingText}>{m.shareCode}</div>
             <div className={styles.roomCode}>{roomCode}</div>
-            <div className={styles.waitingDots}>Waiting for opponent<span className={styles.dots}>...</span></div>
-            <button className={styles.back} onClick={() => { onClose(); }}>Cancel</button>
+            <button className={styles.btn} onClick={copyLink}>{copied ? m.copied : m.copyLink}</button>
+            <div className={styles.waitingDots}>{m.waiting}<span className={styles.dots}>...</span></div>
+            <button className={styles.back} onClick={onCancel}>{m.cancel}</button>
           </div>
         )}
       </div>
