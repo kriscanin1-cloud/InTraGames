@@ -19,7 +19,10 @@ const sum = (a) => a.reduce((x, y) => x + y, 0);
 function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; }
 function deepFreeze(o) { Object.values(o).forEach((v) => typeof v === 'object' && v && deepFreeze(v)); return Object.freeze(o); }
 // what Realtime Database does to a state: JSON round trip, null keys disappear
-const viaDb = (o) => JSON.parse(JSON.stringify(o, (k, v) => (v === null ? undefined : v)));
+// Realtime Database also hands keys back in alphabetical order, whatever order they were written in
+const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])])) : v);
+const viaDb = (o) => sortKeys(JSON.parse(JSON.stringify(o, (k, v) => (v === null ? undefined : v))));
 
 test('there is at least one game folder', () => assert.ok(slugs.length > 0));
 
