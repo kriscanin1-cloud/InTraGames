@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '17 3 * * *'   # daily
   workflow_dispatch:       # and on demand from the Actions tab
+    inputs:
+      dry_run:
+        description: 'Only list what would be deleted'
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -20,7 +25,7 @@ jobs:
           node-version: 22
       # installed here only: the Admin SDK is a server tool and must never end up in the browser bundle or the lockfile
       - run: npm install --no-save --no-package-lock firebase-admin@13
-      - run: node scripts/cleanup-rooms.mjs
+      - run: node scripts/cleanup-rooms.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FIREBASE_DATABASE_URL: ${{ secrets.VITE_FIREBASE_DATABASE_URL }}
