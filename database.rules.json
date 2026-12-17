@@ -52,7 +52,7 @@
             }
           },
           "state": {
-            ".write": "auth != null && root.child('rooms').child($game).child($code).child('player1').exists() && data.child('gameOver').val() !== true && ((data.child('currentPlayer').val() === 0 && root.child('rooms').child($game).child($code).child('player0/uid').val() === auth.uid) || (data.child('currentPlayer').val() === 1 && root.child('rooms').child($game).child($code).child('player1/uid').val() === auth.uid))",
+            ".write": "auth != null && newData.exists() && root.child('rooms').child($game).child($code).child('player1').exists() && data.child('gameOver').val() !== true && ((data.child('currentPlayer').val() === 0 && root.child('rooms').child($game).child($code).child('player0/uid').val() === auth.uid) || (data.child('currentPlayer').val() === 1 && root.child('rooms').child($game).child($code).child('player1/uid').val() === auth.uid))",
             ".validate": "newData.hasChildren(['currentPlayer', 'gameOver', 'seq'])",
             "currentPlayer": {
               ".validate": "newData.val() === 0 || newData.val() === 1"
@@ -90,6 +90,15 @@
             },
             "updatedAt": {
               ".validate": "newData.isNumber()"
+            },
+            "$a": {
+              ".validate": "$a.matches(/^[A-Za-z0-9]{1,16}$/) && (newData.isNumber() ? (newData.val() >= -1000000 && newData.val() <= 1000000) : (newData.isBoolean() || (newData.isString() && newData.val().length <= 12) || newData.hasChildren()))",
+              "$b": {
+                ".validate": "$b.matches(/^[A-Za-z0-9]{1,16}$/) && (newData.isNumber() ? (newData.val() >= -1000000 && newData.val() <= 1000000) : (newData.isBoolean() || (newData.isString() && newData.val().length <= 12) || newData.hasChildren()))",
+                "$c": {
+                  ".validate": "$c.matches(/^[A-Za-z0-9]{1,16}$/) && !newData.hasChildren() && (newData.isNumber() ? (newData.val() >= -1000000 && newData.val() <= 1000000) : (newData.isBoolean() || (newData.isString() && newData.val().length <= 12)))"
+                }
+              }
             }
           },
           "$other": {

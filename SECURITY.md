@@ -48,3 +48,23 @@ Do these in order. The new code uses `rooms/<game>/<code>` and anonymous auth, s
 6. **Old rooms (automatic cleanup)**: Realtime Database has no TTL. A lobby nobody joined is removed by the server the moment its creator disconnects, a guest or creator who presses *Leave room* removes their seat/room, and everything else is swept daily by `.github/workflows/cleanup-rooms.yml` (lobby 2 h, finished game 1 h, idle game 24 h). To enable the sweep: Firebase console → Project settings → *Service accounts* → *Generate new private key*, then add the file's full JSON as GitHub secret `FIREBASE_SERVICE_ACCOUNT` (the workflow also needs the existing `VITE_FIREBASE_DATABASE_URL`). Run it once from the Actions tab (*Run workflow*) and check the log. Keep the key out of the repository; the Admin SDK is installed only inside that workflow.
 
 **After updating from an older version**, re-publish `database.rules.json`: it gained a per-player `online` flag (presence) and `state.updatedAt`.
+
+
+## Security checks (repeat after every big change)
+
+Run `npm run security` (dependency audit, then the rules attacks in `src/rules.test.js`, the trust-model tests, and the game contract). Then go through this list:
+
+1. **Rules**: `database.rules.json` changed? Re-publish it in the Firebase console (Realtime Database, Rules, Publish). `src/rules.test.js` replays attacks in the rules simulator: out-of-turn moves, stolen seats, forged uids, bad room codes, state used as free storage, deleting state, writes after the game ended, and that every game's first move is accepted.
+2. **New game**: the contract test covers its state and moves. Its state may use at most 3 nesting levels (`state.board[row][col]`), key names of letters and digits (up to 16), short strings (up to 12) and numbers within +-1,000,000. Anything else is refused by the rules on purpose.
+3. **Dependencies**: `npm audit --omit=dev`. Review whether a finding is in code that ships to the browser (`dist/`) before deciding urgency.
+4. **Secrets**: nothing secret in the repo (the Firebase web config is public by design; the service-account key lives only in the GitHub secret `FIREBASE_SERVICE_ACCOUNT`).
+5. **Browser side**: CSP in `vite.config.js` still minimal; no `innerHTML`/`eval`; names from the other player go through `sanitizeName`; saved preferences are validated on read.
+6. **Workflows**: least-privilege `permissions`, actions pinned to commit SHAs.
+
+### Log
+
+**2026-12-17 (after the shell generalisation and the shared AI)**
+- Found and fixed: the player on turn could delete `state` (or parts of it) and wreck the room; `state` accepted arbitrary extra data (free storage: long strings, deep nesting, odd keys, huge numbers). Rules now require the state to exist and bound everything a game keeps in it.
+- Found and fixed: a Content-Security-Policy that blocked the database's long-polling fallback (not a weakness, but it broke online play on some networks); now only the database host itself is allowed as a script source.
+- `npm audit --omit=dev` reports 4 high findings, all in `firebase` -> Firestore -> `@grpc/grpc-js`. Firestore is not used and `grpc` is not in the browser bundle (checked in `dist/`), so there is no exposure; they go away with the next Firebase major (13.x), to be upgraded and tested separately.
+- Open, by design or by plan: moves cannot be validated server-side (clients verify each other, see above); no App Check yet (anyone with the public config can create rooms; limited by the Spark plan's hard caps and the nightly cleanup); Dependabot alerts are switched off in the repository settings (turn them on: Settings, Code security).
