@@ -81,6 +81,7 @@ export function validateTranslations(tr, slug, visuals) {
  * `step` is the index in rulesSteps that the example illustrates. `expect` may hold:
  *   pits: { index: value }   kazans: [a, b]   tuz: [a, b]   currentPlayer   gameOver   winner      (checked on the new state)
  *   captured   isGrandSlam   newTuz                                                                   (checked on applyMove's meta)
+ *   state: { key: value }   meta: { key: value }   (any other fields of the new state / of applyMove's meta)
  *   legalMoves: [..]                                                                                  (checked on the position before the move)
  * If a rule is changed in the text but not in the code (or the other way round), a scenario fails.
  */

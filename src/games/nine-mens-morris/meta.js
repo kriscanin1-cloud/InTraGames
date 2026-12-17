@@ -1,0 +1,20 @@
+// Catalog entry. Everything the home page and catalog need, without loading the game itself.
+export default {
+  order: 7,
+  family: 'board',
+  title: "Nine Men's Morris",
+  titleRu: 'Мельница',
+  titleDe: 'Mühle',
+  origin: 'Europe',
+  originRu: 'Европа',
+  originDe: 'Europa',
+  players: '2',
+  duration: '10–25 min',
+  difficulty: 2,
+  description: {
+    en: 'Place nine pieces, then slide them to line up three in a row. Every mill takes one of your opponent\'s pieces.',
+    ru: 'Расставьте девять фигур, затем двигайте их, чтобы выстроить три в ряд. Каждая «мельница» забирает фигуру соперника.',
+    de: 'Setze neun Steine, dann schiebe sie, bis drei in einer Reihe stehen. Jede Mühle nimmt dem Gegner einen Stein.',
+  },
+  tags: ['strategy', 'mills', 'europe'],
+};

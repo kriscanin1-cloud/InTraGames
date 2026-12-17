@@ -14,6 +14,7 @@ import GraphBoard from './board/GraphBoard';
  * @param {Array}  cfg.rulesVisuals  data from rulesVisuals.js
  */
 export default function createBoardGame({ prefix, translations, logic, layout, rulesVisuals }) {
+  // `removed`: a piece taken after a mill; `mill`: this move closed a mill. Both are plain data, the marks need no translation.
   const labelOf = (i) => layout.nodes[i]?.label ?? String(i + 1);
   const hasScores = typeof logic.scores === 'function';
 
@@ -27,17 +28,17 @@ export default function createBoardGame({ prefix, translations, logic, layout, r
         onMove={onMove}
         flip={seat === 1}
         marks={{ landed }}
-        showLabels
+        showLabels={layout.pointLabels !== false}
         ariaLabel={t.boardLabel}
       />
     );
   }
 
   // History entries are plain data (point indices); wording and names are produced when drawn.
-  const describeMove = (meta) => ({ player: meta.player, from: meta.from ?? null, to: meta.to, captured: meta.captured ?? 0 });
+  const describeMove = (meta) => ({ player: meta.player, from: meta.from ?? null, to: meta.to, captured: meta.captured ?? 0, removed: !!meta.removed, mill: !!meta.mill });
   const formatEntry = (e, { names }) => ({
-    title: `${names[e.player]} · ${e.from === null ? '' : `${labelOf(e.from)} → `}${labelOf(e.to)}`,
-    note: e.captured > 0 ? `+${e.captured}` : '',
+    title: `${names[e.player]} · ${e.removed ? '× ' : e.from === null ? '' : `${labelOf(e.from)} → `}${labelOf(e.to)}`,
+    note: e.mill ? '✦' : e.captured > 0 && !e.removed ? `+${e.captured}` : '',
   });
 
   return function BoardGame({ lang = 'en' }) {

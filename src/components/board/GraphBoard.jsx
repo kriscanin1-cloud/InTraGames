@@ -8,7 +8,8 @@ import styles from './GraphBoard.module.css';
  *
  *   layout   { size: [w, h], nodes: [{ x, y, label? }], edges: [[a, b], ...], shape?: 'point' | 'square' }
  *   pieces   one number per node: 0 empty, 1 = player 0, 2 = player 1
- *   moves    legal moves of the viewer right now: [{ from, to, move }]  (from === null: a piece is placed on `to`)
+ *   moves    legal moves of the viewer right now: [{ from, to, move, remove? }]  (from === null: a piece is placed on `to`;
+ *            remove: true means `to` is an enemy piece that may be taken, so the piece itself is highlighted)
  *   onMove   (move) => void   called when the viewer picks a piece and then a target (or taps a target of a placement)
  *   flip     draw the board turned by 180 degrees (player 1 sees their own side at the bottom)
  *   marks    for illustrations and highlights: { from: [], to: [], captured: [], arrows: [[a, b]], landed: [] }
@@ -24,6 +25,7 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
 
   const sources = useMemo(() => new Set(moves.filter((m) => m.from !== null).map((m) => m.from)), [moves]);
   const placements = useMemo(() => new Map(moves.filter((m) => m.from === null).map((m) => [m.to, m.move])), [moves]);
+  const removals = useMemo(() => new Set(moves.filter((m) => m.remove).map((m) => m.to)), [moves]);
   const targets = useMemo(() => new Map(moves.filter((m) => m.from === selected).map((m) => [m.to, m.move])), [moves, selected]);
 
   const at = (i) => {
@@ -58,7 +60,7 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
 
       {layout.nodes.map((_, i) => {
         const { x, y } = at(i);
-        const isTarget = targets.has(i) || placements.has(i);
+        const isTarget = (targets.has(i) || placements.has(i)) && !removals.has(i);
         const cls = [styles.point, isTarget && styles.target, to.includes(i) && styles.markTo].filter(Boolean).join(' ');
         return (
           <g key={i}>
@@ -74,6 +76,11 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
             })()}
           </g>
         );
+      })}
+
+      {(layout.texts ?? []).map((t, k) => {
+        const x = flip ? w - t.x : t.x, y = flip ? h - t.y + 2.4 : t.y;
+        return <text key={k} className={styles.axis} x={x} y={y}>{t.text}</text>;
       })}
 
       {arrows.map(([a, b], k) => {
@@ -95,10 +102,11 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
           from.includes(i) && styles.markFrom,
           captured.includes(i) && styles.captured,
           landed.includes(i) && styles.landed,
+          removals.has(i) && styles.removable,
         ].filter(Boolean).join(' ');
         return (
           <g key={i} className={cls} transform={`translate(${x} ${y})`}
-            {...(mine ? { role: 'button', tabIndex: 0, 'aria-label': layout.nodes[i].label ?? String(i + 1), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) } : {})}>
+            {...(mine || removals.has(i) ? { role: 'button', tabIndex: 0, 'aria-label': layout.nodes[i].label ?? String(i + 1), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) } : {})}>
             <circle className={styles.halo} r={r + 1.6} />
             <circle className={styles.stone} r={r} />
             <circle className={styles.shine} cx={-r * 0.28} cy={-r * 0.3} r={r * 0.32} />

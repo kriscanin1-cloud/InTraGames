@@ -70,6 +70,8 @@ for (const slug of slugs) {
       for (const k of ['captured', 'isGrandSlam', 'newTuz']) {
         if (ex[k] !== undefined) assert.equal(meta[k], ex[k], `${label}: ${k}`);
       }
+      for (const [k, v] of Object.entries(ex.state ?? {})) assert.deepEqual(newState[k], v, `${label}: state.${k}`);
+      for (const [k, v] of Object.entries(ex.meta ?? {})) assert.deepEqual(meta[k], v, `${label}: meta.${k}`);
     }
   });
 

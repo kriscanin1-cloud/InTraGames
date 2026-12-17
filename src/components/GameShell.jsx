@@ -15,7 +15,7 @@ import '../styles/game.css';
  * The shell knows nothing about boards. A game supplies pure rules and a board; a move is one integer.
  *
  *   rules:    initialState(), applyMove(state, move) -> { newState, meta }, legalMoves(state), isLegalMove(state, move), aiChooseMove(state)
- *             meta.captured / meta.special / meta.path drive sound and animation
+ *             meta.captured / meta.special (or meta.mill) / meta.path drive sound and animation
  *   score:    getScores(state) -> [score0, score1]; scoreMax (optional) shows the progress bars
  *   history:  describeMove(meta, state) -> entry (plain data, language free); formatEntry(entry, { names, t }) -> { title, note }
  *   board:    renderBoard({ state, seat, legalMoves, onMove, animating, landed, name1, name2, t }) -> JSX
@@ -137,7 +137,7 @@ export default function GameShell({
     setTimeout(() => setAnimating([]), 500);
 
     if (soundOn) {
-      if (meta.special || meta.newTuz) soundEngine.playTuz();
+      if (meta.special || meta.newTuz || meta.mill) soundEngine.playTuz();
       else if (meta.captured > 0) soundEngine.playCapture();
       else soundEngine.playDrop();
       if (newState.gameOver) setTimeout(() => soundEngine.playWin(), 300);
@@ -180,8 +180,9 @@ export default function GameShell({
     const timer = setTimeout(() => {
       const best = aiChooseMove(activeState, level);
       if (best === -1) { setAiThinking(false); return; }
-      handleMove(best, activeState);
-      setAiThinking(false);
+      const next = handleMove(best, activeState);
+      // the computer may have to move again (it closed a mill and must now remove a piece, or the human has no move)
+      setAiThinking(Boolean(next && !next.gameOver && next.currentPlayer === 1));
     }, 350);
     return () => clearTimeout(timer);
   }, [aiThinking, activeState, handleMove, aiChooseMove, level]);
