@@ -60,6 +60,9 @@ export function sanitizeName(raw, max = NAME_MAX) {
 
 const SYNC_KEYS = ['seq', 'lastMove', 'updatedAt'];
 
+/** The move number inside lastMove. Older clients wrote it as `pit`; new ones write `move` (and also `pit` while it is < 100). */
+export const moveOf = (lastMove) => (typeof lastMove?.move === 'number' ? lastMove.move : lastMove?.pit);
+
 /** Drops sync metadata and null/undefined values (Realtime Database deletes null keys). */
 export function canonicalState(state) {
   const out = {};
@@ -88,12 +91,12 @@ export function verifyRemoteMove(prev, next, applyMove) {
   if (!prev || !next) return { ok: false, reason: 'missing-state' };
   if (next.seq !== (prev.seq ?? 0) + 1) return { ok: false, reason: 'bad-sequence' };
   const move = next.lastMove;
-  if (!move || typeof move.pit !== 'number' || move.by !== prev.currentPlayer) {
+  if (!move || typeof moveOf(move) !== 'number' || move.by !== prev.currentPlayer) {
     return { ok: false, reason: 'wrong-player' };
   }
   let result;
   try {
-    result = applyMove(canonicalState(prev), move.pit);
+    result = applyMove(canonicalState(prev), moveOf(move));
   } catch {
     return { ok: false, reason: 'illegal-move' };
   }
@@ -102,4 +105,60 @@ export function verifyRemoteMove(prev, next, applyMove) {
     return { ok: false, reason: 'state-mismatch' };
   }
   return { ok: true };
+}
+
+/**
+ * What Realtime Database does to JSON, so tests can reproduce it:
+ *  - null / undefined values disappear, empty arrays and objects disappear;
+ *  - an array with a hole becomes an object, and an object with keys 0..n (mostly dense) comes back as an array with nulls;
+ *  - keys come back sorted.
+ * A game state must survive this unchanged (apart from top-level nulls, which canonicalState drops on both sides).
+ */
+export function firebaseNormalize(value) {
+  if (value === null || value === undefined) return undefined;
+  if (Array.isArray(value)) {
+    const obj = {};
+    value.forEach((v, i) => { const n = firebaseNormalize(v); if (n !== undefined) obj[i] = n; });
+    return firebaseNormalize(obj);
+  }
+  if (typeof value === 'object') {
+    const keys = Object.keys(value).sort();
+    const out = {};
+    for (const k of keys) {
+      const n = firebaseNormalize(value[k]);
+      if (n !== undefined) out[k] = n;
+    }
+    const present = Object.keys(out);
+    if (present.length === 0) return undefined;
+    const ints = present.every((k) => /^(0|[1-9]\d*)$/.test(k));
+    if (ints) {
+      const max = Math.max(...present.map(Number));
+      if (max < 2 * present.length) return Array.from({ length: max + 1 }, (_, i) => (out[i] === undefined ? null : out[i]));
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Paths inside a state that Realtime Database would damage. Empty cells must be 0 (or '' / false), never null,
+ * and a container must never be empty. Top-level null/undefined is allowed (canonicalState drops it).
+ */
+export function findStateHazards(state) {
+  const out = [];
+  const walk = (v, path, top) => {
+    if (v === null || v === undefined) { if (!top) out.push(`${path}: ${v}`); return; }
+    if (typeof v === 'number' && !Number.isFinite(v)) { out.push(`${path}: ${v}`); return; }
+    if (typeof v === 'function') { out.push(`${path}: function`); return; }
+    if (Array.isArray(v)) {
+      if (v.length === 0) out.push(`${path}: empty array`);
+      v.forEach((x, i) => walk(x, `${path}[${i}]`, false));
+    } else if (typeof v === 'object') {
+      const keys = Object.keys(v);
+      if (keys.length === 0 && !top) out.push(`${path}: empty object`);
+      keys.forEach((k) => walk(v[k], path ? `${path}.${k}` : k, top && path === ''));
+    }
+  };
+  walk(state, '', true);
+  return out;
 }

@@ -196,18 +196,19 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
     }
   }, [gamePrefix, attach]);
 
-  const makeOnlineMove = useCallback(async (pitIdx) => {
+  const makeOnlineMove = useCallback(async (move) => {
     const current = stateRef.current;
     const s = session.current;
     if (!current || !s) return;
     if (current.currentPlayer !== s.seat) return;
 
-    const { newState, meta } = applyMoveFn(current, pitIdx);
+    const { newState, meta } = applyMoveFn(current, move);
     if (meta?.illegal) return;
     const synced = {
       ...newState,
       seq: (current.seq ?? 0) + 1,
-      lastMove: { by: s.seat, pit: pitIdx },
+      // `pit` is also written while the number is small, so a browser still running the previous version keeps working
+      lastMove: move < 100 ? { by: s.seat, move, pit: move } : { by: s.seat, move },
       updatedAt: Date.now(),
     };
     try {

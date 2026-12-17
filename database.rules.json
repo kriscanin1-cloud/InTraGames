@@ -73,6 +73,9 @@
               },
               "$other": {
                 ".validate": false
+              },
+              "move": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000"
               }
             },
             "pits": {

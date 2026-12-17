@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  generateRoomCode, normalizeRoomCode, isValidRoomCode, roomPath, sanitizeName, verifyRemoteMove, canonicalState,
+  generateRoomCode, normalizeRoomCode, isValidRoomCode, roomPath, sanitizeName, verifyRemoteMove, canonicalState, moveOf, firebaseNormalize, findStateHazards,
 } from './security.js';
 import * as mangala from './games/mangala/logic.js';
 import * as toguz from './games/toguz-korgool/logic.js';
@@ -86,4 +86,39 @@ test('codes of 4 to 6 symbols are accepted (older rooms have 6), anything else i
   for (const bad of ['ABC', 'ABCDEFG', 'ABC0', 'abcd', 'AB CD', '']) assert.equal(isValidRoomCode(bad), false, bad);
   assert.equal(normalizeRoomCode(' ab-cd '), 'ABCD');
   assert.equal(normalizeRoomCode('ab1'), '');
+});
+
+test('moveOf reads the new `move` key and the older `pit` key', () => {
+  assert.equal(moveOf({ by: 0, move: 305 }), 305);
+  assert.equal(moveOf({ by: 0, move: 5, pit: 5 }), 5);
+  assert.equal(moveOf({ by: 0, pit: 7 }), 7);
+  assert.equal(moveOf(undefined), undefined);
+});
+
+test('verifyRemoteMove accepts lastMove with `move` (board games, moves above 99)', () => {
+  const applyMove = (state, move) => ({ newState: { ...state, cells: state.cells.map((c, i) => (i === move % 10 ? 1 : c)), currentPlayer: 1 - state.currentPlayer }, meta: {} });
+  const prev = { cells: [0, 0, 0], currentPlayer: 0, gameOver: false, seq: 4 };
+  const { newState } = applyMove(prev, 102);
+  assert.equal(verifyRemoteMove(prev, { ...newState, seq: 5, lastMove: { by: 0, move: 102 } }, applyMove).ok, true);
+});
+
+test('firebaseNormalize reproduces what Realtime Database does to a state', () => {
+  // nulls and empty containers vanish
+  assert.deepEqual(firebaseNormalize({ a: 1, b: null, c: [], d: {} }), { a: 1 });
+  // a dense array survives as an array
+  assert.deepEqual(firebaseNormalize({ pits: [0, 3, 0] }), { pits: [0, 3, 0] });
+  // an array with a null cell loses the cell: that is the board-game trap
+  assert.deepEqual(firebaseNormalize({ cells: [1, null, 2] }), { cells: [1, null, 2] }); // mostly dense: comes back with a hole
+  assert.notDeepEqual(firebaseNormalize({ cells: [null, null, null, 1] }), { cells: [null, null, null, 1] });
+  // keys come back sorted
+  assert.deepEqual(Object.keys(firebaseNormalize({ z: 1, a: 2 })), ['a', 'z']);
+});
+
+test('findStateHazards flags what a board-game state must not contain', () => {
+  assert.deepEqual(findStateHazards({ pits: [0, 1], winner: null, currentPlayer: 0 }), []); // top-level null is fine
+  assert.deepEqual(findStateHazards({ board: [[0, 1], [2, 0]] }), []);
+  assert.equal(findStateHazards({ board: [null, 1] }).length, 1);       // empty cell written as null
+  assert.equal(findStateHazards({ captured: [] }).length, 1);            // empty list
+  assert.equal(findStateHazards({ meta: { x: undefined } }).length, 1);
+  assert.equal(findStateHazards({ n: NaN }).length, 1);
 });

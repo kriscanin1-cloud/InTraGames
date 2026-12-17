@@ -23,7 +23,14 @@ export default function OnlineModal({ t, initialName = '', initialView = 'menu',
     setError(detail ? `${m.errors[kind]} (${detail})` : m.errors[kind]);
   };
 
-  const inviteLink = () => `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+  // In the web app the link is this page. A native build has no public address of its own, so it sets VITE_PUBLIC_URL
+  // (for example https://kriscanin1-cloud.github.io/InTraGames) and the link points at the web version of the same game.
+  const inviteLink = () => {
+    const pub = import.meta.env.VITE_PUBLIC_URL;
+    if (!pub) return `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+    const inApp = window.location.pathname.slice(import.meta.env.BASE_URL.length - 1);
+    return `${pub.replace(/\/$/, '')}${inApp}?room=${roomCode}`;
+  };
 
   const copyLink = async () => {
     try {

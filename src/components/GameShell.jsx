@@ -2,8 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useOnlineGame } from '../useOnlineGame';
 import { translations } from '../i18n';
 import { prefs } from '../prefs';
-import { canonicalState, normalizeRoomCode } from '../security';
-import { pitLabelOf } from '../games/boardLayout';
+import { canonicalState, normalizeRoomCode, moveOf } from '../security';
 import History from './History';
 import NameModal from './NameModal';
 import OnlineModal from './OnlineModal';
@@ -13,10 +12,14 @@ import '../styles/game.css';
 
 /**
  * Everything that is the same for every game: modes (two players, AI, online), score, history, sound, dialogs.
- * A game supplies pure rules + a board; the shell never looks inside the state except through these hooks:
- *   getScores(state) -> [score0, score1]    (default: state.kazans)
- *   isLegalMove(state, idx)                 (single source of truth for clickable moves)
- *   applyMove(state, idx) -> { newState, meta }  where meta.path/captured/newTuz drive sound, animation and history
+ * The shell knows nothing about boards. A game supplies pure rules and a board; a move is one integer.
+ *
+ *   rules:    initialState(), applyMove(state, move) -> { newState, meta }, legalMoves(state), isLegalMove(state, move), aiChooseMove(state)
+ *             meta.captured / meta.special / meta.path drive sound and animation
+ *   score:    getScores(state) -> [score0, score1]; scoreMax (optional) shows the progress bars
+ *   history:  describeMove(meta, state) -> entry (plain data, language free); formatEntry(entry, { names, t }) -> { title, note }
+ *   board:    renderBoard({ state, seat, legalMoves, onMove, animating, landed, name1, name2, t }) -> JSX
+ *             legalMoves is empty unless the viewer may move right now; the board turns clicks into one move number and calls onMove
  */
 export default function GameShell({
   lang,
@@ -26,20 +29,22 @@ export default function GameShell({
   // pure rules
   initialState,
   applyMove,
+  legalMoves,
+  isLegalMove,
   aiChooseMove,
-  pitOwner,
-  totalStones,
-  isLegalMove = (state, idx) => state.pits[idx] > 0,
   getScores = (state) => state.kazans,
+  scoreMax,          // optional: total that scores are measured against (shows the progress bars)
+  describeMove = (meta) => ({ player: meta.player, label: String(meta.move ?? ''), captured: meta.captured ?? 0 }),
+  formatEntry = (entry, { names }) => ({ title: `${names[entry.player]} · ${entry.label}`, note: '' }),
 
   rulesVisuals,      // data for the rules dialog (games/<slug>/rulesVisuals.js)
-  renderBoard,       // ({ state, seat, onPitClick, isClickable, animatingPits, landedPits, name1, name2, t }) => JSX
+  renderBoard,
 }) {
   const [state, setState] = useState(initialState);
   const [mode, setMode] = useState('ai');
   const [aiThinking, setAiThinking] = useState(false);
-  const [animatingPits, setAnimatingPits] = useState([]);
-  const [landedPits, setLandedPits] = useState([]);
+  const [animating, setAnimating] = useState([]);
+  const [landed, setLanded] = useState([]);
   const [history, setHistory] = useState([]);
   const [soundOn, setSoundOn] = useState(() => prefs.getSound());
   const [names, setNames] = useState(['Player 1', 'Player 2']);
@@ -97,8 +102,8 @@ export default function GameShell({
   const resetGame = useCallback((newNames) => {
     setState(initialState());
     setAiThinking(false);
-    setAnimatingPits([]);
-    setLandedPits([]);
+    setAnimating([]);
+    setLanded([]);
     setHistory([]);
     if (newNames) setNames(newNames);
   }, [initialState]);
@@ -124,50 +129,47 @@ export default function GameShell({
 
   // One place that turns a finished move into sound, animation and a history line. Used by local and online play.
   const recordMove = useCallback((meta, newState) => {
-    setAnimatingPits(meta.path || []);
-    setLandedPits(meta.path || []);
-    setTimeout(() => setAnimatingPits([]), 500);
+    setAnimating(meta.path || []);
+    setLanded(meta.path || []);
+    setTimeout(() => setAnimating([]), 500);
 
     if (soundOn) {
-      if (meta.newTuz) soundEngine.playTuz();
+      if (meta.special || meta.newTuz) soundEngine.playTuz();
       else if (meta.captured > 0) soundEngine.playCapture();
       else soundEngine.playDrop();
       if (newState.gameOver) setTimeout(() => soundEngine.playWin(), 300);
     }
 
-    const pitLabel = pitLabelOf(meta.pitIdx, (initialState().pits?.length ?? 0) / 2);
-
     // Only data goes into the history; names and wording are produced when it is drawn, so a language switch updates old lines too.
-    setHistory((h) => [...h, { player: meta.player, pitLabel, captured: meta.captured ?? 0, tuz: !!meta.newTuz }]);
-  }, [soundOn, initialState]);
+    setHistory((h) => [...h, describeMove(meta, newState)]);
+  }, [soundOn, describeMove]);
 
-  const handleMove = useCallback((pitIdx, currentState) => {
+  const handleMove = useCallback((move, currentState) => {
     if (currentState.gameOver) return null;
-    const { newState, meta } = applyMove(currentState, pitIdx);
+    const { newState, meta } = applyMove(currentState, move);
     if (meta.illegal) return null;
     recordMove(meta, newState);
     setState(newState);
     return newState;
   }, [applyMove, recordMove]);
 
-  const handlePitClick = useCallback((pitIdx) => {
+  // Who may move right now, and which moves they have. Online: only the seat whose turn it is. Against the AI: only player 0.
+  const canAct = !activeState.gameOver && (isOnline
+    ? online.onlineStatus === 'playing' && online.playerSeat !== null && activeState.currentPlayer === online.playerSeat
+    : !aiThinking && (mode === 'pvp' || activeState.currentPlayer === 0));
+  const viewerMoves = useMemo(() => (canAct ? legalMoves(activeState) : []), [canAct, activeState, legalMoves]);
+
+  const handleMoveRequest = useCallback((move) => {
+    if (!viewerMoves.includes(move) || !isLegalMove(activeState, move)) return;
     if (isOnline) {
-      if (online.playerSeat === null) return;
-      if (pitOwner(pitIdx) !== online.playerSeat) return;
-      if (online.gameState?.currentPlayer !== online.playerSeat) return;
-      if (!isLegalMove(online.gameState, pitIdx)) return;
-      online.makeOnlineMove(pitIdx);
+      online.makeOnlineMove(move);
       return;
     }
-    if (aiThinking || activeState.gameOver) return;
-    if (pitOwner(pitIdx) !== activeState.currentPlayer) return;
-    if (!isLegalMove(activeState, pitIdx)) return;
-
-    const newState = handleMove(pitIdx, activeState);
+    const newState = handleMove(move, activeState);
     if (newState && !newState.gameOver && mode === 'ai' && newState.currentPlayer === 1) {
       setAiThinking(true);
     }
-  }, [activeState, aiThinking, mode, handleMove, online, isOnline, pitOwner, isLegalMove]);
+  }, [viewerMoves, activeState, mode, handleMove, online, isOnline, isLegalMove]);
 
   // AI move
   useEffect(() => {
@@ -184,12 +186,13 @@ export default function GameShell({
   // Online: describe the move that just arrived by re-playing it (the state carries lastMove), instead of diffing
   // pits and kazans. This keeps the shell independent of how a game stores its score.
   useEffect(() => {
-    if (!isOnline || !online.gameState) return;
-    const prev = prevOnlineState.current;
     const curr = online.gameState;
-    prevOnlineState.current = curr;
+    const prev = prevOnlineState.current;
+    // Remember every state, even while the host is still waiting for a guest, so the very first move has a predecessor.
+    prevOnlineState.current = curr ?? null;
+    if (!isOnline || !curr) return;
     if (!prev || !curr.lastMove || curr.seq !== (prev.seq ?? 0) + 1) return;
-    const { meta } = applyMove(canonicalState(prev), curr.lastMove.pit);
+    const { meta } = applyMove(canonicalState(prev), moveOf(curr.lastMove));
     if (meta.illegal) return;
     recordMove(meta, curr);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -219,23 +222,8 @@ export default function GameShell({
     statusText = who === 0 ? t.turn1(playerNames[0]) : t.turn2(playerNames[1]);
   }
 
-  const pct = (n) => Math.round((n / totalStones) * 100);
+  const pct = (n) => Math.round((n / scoreMax) * 100);
   const scores = [score0, score1];
-
-  const isClickable = (idx) => {
-    if (isOnline) {
-      return online.onlineStatus === 'playing' &&
-        !activeState.gameOver &&
-        online.playerSeat === pitOwner(idx) &&
-        activeState.currentPlayer === online.playerSeat &&
-        isLegalMove(activeState, idx);
-    }
-    return !activeState.gameOver &&
-      !aiThinking &&
-      activeState.currentPlayer === pitOwner(idx) &&
-      (mode === 'pvp' || pitOwner(idx) === 0) &&
-      isLegalMove(activeState, idx);
-  };
 
   const scoreBox = (player) => (
     <div className={`playerScore ${activeState.currentPlayer === player && !activeState.gameOver ? 'active' : ''} ${activeState.gameOver && activeState.winner === player ? 'winner' : ''}`}>
@@ -276,6 +264,7 @@ export default function GameShell({
         {scoreBox(mePlayer)}
       </div>
 
+      {scoreMax ? (
       <div className="progressRow">
         <span className="progressLabel p2label">{pct(scores[oppPlayer])}%</span>
         <div className="progressTrack">
@@ -287,6 +276,7 @@ export default function GameShell({
         </div>
         <span className="progressLabel p1label">{pct(scores[mePlayer])}%</span>
       </div>
+      ) : null}
 
       <div className={`statusBar ${statusClass}`} role="status" aria-live="polite">{statusText}</div>
 
@@ -296,17 +286,17 @@ export default function GameShell({
             {renderBoard({
               state: activeState,
               seat,
-              onPitClick: handlePitClick,
-              isClickable,
-              animatingPits,
-              landedPits,
+              legalMoves: viewerMoves,
+              onMove: handleMoveRequest,
+              animating,
+              landed,
               name1: playerNames[0],
               name2: playerNames[1],
               t,
             })}
           </div>
         </div>
-        <History moves={history} names={playerNames} t={t} />
+        <History moves={history} format={(e) => formatEntry(e, { names: playerNames, t })} t={t} />
       </div>
 
       <div className="bottomBar">

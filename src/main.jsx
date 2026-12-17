@@ -17,7 +17,7 @@ function Platform() {
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
   return (
-    <BrowserRouter basename="/InTraGames">
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <Navbar lang={lang} setLang={setLang} />
       <Routes>
         <Route path="/" element={<Home lang={lang} />} />

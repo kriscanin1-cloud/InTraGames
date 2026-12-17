@@ -15,7 +15,7 @@ import { boardRows, pitLabelOf } from '../games/boardLayout';
 export default function createPitGame({ prefix, translations, logic, rulesVisuals }) {
   const perSide = logic.initialState().pits.length / 2;
 
-  function PitBoard({ state, seat = 0, onPitClick, isClickable, animatingPits, landedPits, name1, name2, t }) {
+  function PitBoard({ state, seat = 0, legalMoves, onMove, animating, landed, name1, name2, t }) {
     const tuz = state.tuz || [];
     const names = [name1, name2];
     const labelOf = (idx) => pitLabelOf(idx, perSide);
@@ -26,13 +26,13 @@ export default function createPitGame({ prefix, translations, logic, rulesVisual
         index={idx}
         label={labelOf(idx)}
         playerOwner={idx < perSide ? 0 : 1}
-        clickable={isClickable(idx)}
+        clickable={legalMoves.includes(idx)}
         tuz={tuz.includes(idx)}
         tuzOwner={tuz[0] === idx ? 0 : 1}
         tuzLabel={tuz[0] === idx ? 'T1' : 'T2'}
-        animating={animatingPits.includes(idx)}
-        landed={landedPits.includes(idx)}
-        onClick={() => onPitClick(idx)}
+        animating={animating.includes(idx)}
+        landed={landed.includes(idx)}
+        onClick={() => onMove(idx)}
       />
     );
     const rows = boardRows(perSide, seat); // your row is at the bottom
@@ -57,6 +57,13 @@ export default function createPitGame({ prefix, translations, logic, rulesVisual
     );
   }
 
+  // History entries are plain data (pit as its owner counts it, stones taken, tuz); the words come from the language at draw time.
+  const describeMove = (meta) => ({ player: meta.player, label: pitLabelOf(meta.pitIdx, perSide), captured: meta.captured ?? 0, tuz: !!meta.newTuz });
+  const formatEntry = (e, { names, t }) => ({
+    title: `${names[e.player]} · ${e.label}`,
+    note: e.tuz ? t.tuzDeclared : e.captured > 0 ? `+${e.captured} ${t.toKazan}` : '',
+  });
+
   return function PitGame({ lang = 'en' }) {
     return (
       <GameShell
@@ -66,10 +73,12 @@ export default function createPitGame({ prefix, translations, logic, rulesVisual
         initialState={logic.initialState}
         applyMove={logic.applyMove}
         aiChooseMove={logic.aiChooseMove}
-        pitOwner={logic.pitOwner}
-        totalStones={logic.TOTAL_STONES}
+        legalMoves={logic.legalMoves}
         isLegalMove={logic.isLegalMove}
         getScores={(st) => st.kazans}
+        scoreMax={logic.TOTAL_STONES}
+        describeMove={describeMove}
+        formatEntry={formatEntry}
         rulesVisuals={rulesVisuals}
         renderBoard={(props) => <PitBoard {...props} />}
       />

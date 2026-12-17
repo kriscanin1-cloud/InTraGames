@@ -133,6 +133,22 @@ export default [
   { type: 'score', caption: 4, a: 27, b: 21 },
 ];
 `,
+  'rulesScenarios.js': `// Worked examples of the rules text (rulesSteps in i18n.js): every rule you describe is replayed against logic.js by npm test,
+// so the text, the illustrations and the real rules cannot drift apart. \`step\` is the index of the rules step it proves.
+// state: overrides on top of initialState(); move: the move to play; expect: what must hold afterwards (pits, kazans, captured, gameOver, winner, legalMoves, ...).
+const pits = (changes) => Array.from({ length: 12 }, (_, i) => changes[i] ?? 4);
+
+export default [
+  { step: 0, name: 'the board starts with 4 stones in each pit', state: {}, expect: { legalMoves: [0, 1, 2, 3, 4, 5] } },
+  { step: 1, name: 'all stones of the chosen pit are sown one by one', state: {}, move: 0,
+    expect: { pits: { 0: 0, 1: 5, 2: 5, 3: 5, 4: 5, 5: 4 }, captured: 0 } },
+  { step: 2, name: 'an even group on the opponent side is captured', state: { pits: pits({ 5: 1, 6: 3 }) }, move: 5,
+    expect: { pits: { 5: 0, 6: 0 }, kazans: [4, 0], captured: 4 } },
+  { step: 3, name: 'TODO: a worked example of the rule that makes this game different', state: {}, expect: { legalMoves: [0, 1, 2, 3, 4, 5] } },
+  { step: 4, name: 'the game ends when the opponent has no stones', state: { pits: pits({ 0: 1, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0 }) }, move: 0,
+    expect: { gameOver: true, winner: 0, kazans: [1, 0] } },
+];
+`,
   'GamePage.jsx': `import createPitGame from '../../components/createPitGame';
 import * as logic from './logic';
 import { ${ident} } from './i18n';

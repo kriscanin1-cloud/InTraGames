@@ -8,8 +8,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { validateMeta, validateLogic, validateTranslations } from './defineGame.js';
-import { verifyRemoteMove } from '../security.js';
+import { validateMeta, validateLogic, validateTranslations, validateScenarios, familyOf } from './defineGame.js';
+import { verifyRemoteMove, firebaseNormalize, findStateHazards } from '../security.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const slugs = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
@@ -18,11 +18,8 @@ const load = (slug, file) => (fs.existsSync(path.join(dir, slug, file)) ? import
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; }
 function deepFreeze(o) { Object.values(o).forEach((v) => typeof v === 'object' && v && deepFreeze(v)); return Object.freeze(o); }
-// what Realtime Database does to a state: JSON round trip, null keys disappear
-// Realtime Database also hands keys back in alphabetical order, whatever order they were written in
-const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object'
-  ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])])) : v);
-const viaDb = (o) => sortKeys(JSON.parse(JSON.stringify(o, (k, v) => (v === null ? undefined : v))));
+// what Realtime Database does to a state: see firebaseNormalize in src/security.js
+const viaDb = (o) => firebaseNormalize(o);
 
 test('there is at least one game folder', () => assert.ok(slugs.length > 0));
 
@@ -31,6 +28,8 @@ for (const slug of slugs) {
   const logic = await load(slug, 'logic.js');
   const i18n = await load(slug, 'i18n.js');
   const visualsMod = await load(slug, 'rulesVisuals.js');
+  const scenariosMod = await load(slug, 'rulesScenarios.js');
+  const family = familyOf(metaMod?.default);
 
   test(`${slug}: meta.js is a complete catalog entry`, () => {
     assert.ok(metaMod, `${slug}/meta.js is required`);
@@ -40,21 +39,48 @@ for (const slug of slugs) {
   if (!logic) continue; // meta-only folder = "coming soon"
 
   test(`${slug}: logic exports the full contract`, () => {
-    assert.deepEqual(validateLogic(logic, slug), []);
+    assert.deepEqual(validateLogic(logic, slug, family), []);
   });
+
+  const tr = i18n && Object.values(i18n).find((v) => v && v.en);
 
   test(`${slug}: translations are complete in en/ru/de and match the rules illustrations`, () => {
     assert.ok(i18n, `${slug}/i18n.js is required for playable games`);
-    const tr = Object.values(i18n).find((v) => v && v.en);
     assert.deepEqual(validateTranslations(tr, slug, visualsMod?.default), []);
   });
 
-  test(`${slug}: initial state is well formed`, () => {
+  test(`${slug}: rules examples (rulesScenarios.js) are valid and agree with the logic`, () => {
+    assert.ok(scenariosMod, `${slug}/rulesScenarios.js is required for playable games`);
+    const scenarios = scenariosMod.default;
+    assert.deepEqual(validateScenarios(scenarios, slug, tr.en.rulesSteps.length), []);
+    for (const sc of scenarios) {
+      const label = `${slug} rules step ${sc.step} "${sc.name}"`;
+      const state = { ...logic.initialState(), ...sc.state };
+      const ex = sc.expect;
+      if (ex.legalMoves) assert.deepEqual([...logic.legalMoves(state)].sort((a, b) => a - b), ex.legalMoves, `${label}: legal moves`);
+      if (sc.move === undefined) continue;
+      assert.ok(logic.isLegalMove(state, sc.move), `${label}: the example move is not legal`);
+      const { newState, meta } = logic.applyMove(state, sc.move);
+      for (const k of ['kazans', 'tuz', 'currentPlayer', 'gameOver', 'winner']) {
+        if (ex[k] !== undefined) assert.deepEqual(newState[k], ex[k], `${label}: ${k}`);
+      }
+      for (const [i, v] of Object.entries(ex.pits ?? {})) assert.equal(newState.pits[i], v, `${label}: pit ${i}`);
+      for (const k of ['captured', 'isGrandSlam', 'newTuz']) {
+        if (ex[k] !== undefined) assert.equal(meta[k], ex[k], `${label}: ${k}`);
+      }
+    }
+  });
+
+  test(`${slug}: initial state is well formed and safe for Realtime Database`, () => {
     const s = logic.initialState();
     assert.equal(s.currentPlayer, 0);
     assert.equal(s.gameOver, false);
-    assert.equal(s.kazans.length, 2);
-    assert.equal(sum(s.pits) + sum(s.kazans), logic.TOTAL_STONES);
+    assert.deepEqual(findStateHazards(s), []);
+    if (family === 'pits') {
+      assert.equal(s.kazans.length, 2);
+      assert.equal(sum(s.pits) + sum(s.kazans), logic.TOTAL_STONES);
+    }
+    if (logic.checkInvariants) assert.deepEqual(logic.checkInvariants(s), []);
   });
 
   test(`${slug}: applyMove is pure, deterministic and JSON-safe`, () => {
@@ -67,7 +93,7 @@ for (const slug of slugs) {
     assert.ok(a.meta && typeof a.meta.captured === 'number');
   });
 
-  test(`${slug}: 150 random games finish, conserve stones and verify as online moves`, () => {
+  test(`${slug}: 150 random games finish, keep their invariants and verify as online moves`, () => {
     for (let seed = 1; seed <= 150; seed++) {
       const r = rng(seed);
       let s = { ...logic.initialState(), seq: 0 };
@@ -75,14 +101,19 @@ for (const slug of slugs) {
       while (!s.gameOver && n < 4000) {
         const moves = logic.legalMoves(s);
         assert.ok(moves.length > 0, `${slug}: no legal moves while the game is not over (seed ${seed})`);
+        assert.ok(moves.every((m) => Number.isInteger(m) && m >= 0 && m < 100000), 'a move must be an integer in 0..99999');
         assert.ok(moves.every((m) => logic.isLegalMove(s, m)), 'isLegalMove disagrees with legalMoves');
-        const pit = moves[Math.floor(r() * moves.length)];
-        assert.equal(logic.pitOwner(pit), s.currentPlayer, 'a legal move must be on the mover\'s side');
-        const { newState } = logic.applyMove(s, pit);
-        assert.equal(sum(newState.pits) + sum(newState.kazans), logic.TOTAL_STONES, `stones not conserved (seed ${seed})`);
-        assert.ok(newState.pits.every((p) => Number.isInteger(p) && p >= 0), 'invalid pit value');
+        const move = moves[Math.floor(r() * moves.length)];
+        if (family === 'pits') assert.equal(logic.pitOwner(move), s.currentPlayer, 'a legal move must be on the mover\'s side');
+        const { newState } = logic.applyMove(s, move);
+        assert.deepEqual(findStateHazards(newState), [], `state would be damaged by Realtime Database (seed ${seed}, move ${n})`);
+        if (family === 'pits') {
+          assert.equal(sum(newState.pits) + sum(newState.kazans), logic.TOTAL_STONES, `stones not conserved (seed ${seed})`);
+          assert.ok(newState.pits.every((p) => Number.isInteger(p) && p >= 0), 'invalid pit value');
+        }
+        if (logic.checkInvariants) assert.deepEqual(logic.checkInvariants(newState), [], `invariant broken (seed ${seed})`);
 
-        const next = { ...newState, seq: s.seq + 1, lastMove: { by: s.currentPlayer, pit } };
+        const next = { ...newState, seq: s.seq + 1, lastMove: { by: s.currentPlayer, move } };
         const verdict = verifyRemoteMove(viaDb(s), viaDb(next), logic.applyMove);
         assert.ok(verdict.ok, `online verification failed: ${verdict.reason} (seed ${seed}, move ${n})`);
 

@@ -7,13 +7,19 @@
  *   logic.js     pure rules (required for playable games)
  *   i18n.js      translations: { en, ru, de } with rulesSteps + captions
  *   rulesVisuals.js  data-driven illustrations for the rules dialog
+ *   rulesScenarios.js  worked examples of the rules, run against logic.js by the tests (see below)
  *   GamePage.jsx the page (for pit games: createPitGame(...), ~10 lines)
  * A folder with only meta.js shows up in the catalog as "coming soon".
  */
 
 export const LANGS = ['en', 'ru', 'de'];
 
-export const REQUIRED_LOGIC = ['initialState', 'applyMove', 'aiChooseMove', 'pitOwner', 'legalMoves', 'isLegalMove', 'TOTAL_STONES'];
+/** Every game, whatever its board: a move is a non-negative integer (a pit, or an encoded from/to pair). */
+export const REQUIRED_LOGIC = ['initialState', 'applyMove', 'aiChooseMove', 'legalMoves', 'isLegalMove'];
+/** Extra exports of the "pits" family (Toguz Korgool, Mangala, Oware, ...): two rows of pits and a kazan each. */
+export const PIT_LOGIC = ['pitOwner', 'TOTAL_STONES'];
+export const FAMILIES = ['pits', 'board'];
+export const familyOf = (meta) => meta?.family ?? 'pits';
 
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 
@@ -23,6 +29,7 @@ export function validateMeta(meta, slug) {
   for (const k of ['title', 'titleRu', 'titleDe', 'origin', 'originRu', 'originDe', 'players', 'duration']) {
     if (!isStr(meta[k])) errors.push(`${slug}/meta.js: "${k}" is required (non-empty string)`);
   }
+  if (meta.family !== undefined && !FAMILIES.includes(meta.family)) errors.push(`${slug}/meta.js: "family" must be one of ${FAMILIES.join(', ')}`);
   if (![1, 2, 3].includes(meta.difficulty)) errors.push(`${slug}/meta.js: "difficulty" must be 1, 2 or 3`);
   for (const l of LANGS) {
     if (!isStr(meta.description?.[l])) errors.push(`${slug}/meta.js: description.${l} is required`);
@@ -32,9 +39,9 @@ export function validateMeta(meta, slug) {
   return errors;
 }
 
-export function validateLogic(logic, slug) {
+export function validateLogic(logic, slug, family = 'pits') {
   const errors = [];
-  for (const k of REQUIRED_LOGIC) {
+  for (const k of [...REQUIRED_LOGIC, ...(family === 'pits' ? PIT_LOGIC : [])]) {
     if (logic[k] === undefined) errors.push(`${slug}/logic.js: missing export "${k}"`);
   }
   return errors;
@@ -63,5 +70,26 @@ export function validateTranslations(tr, slug, visuals) {
   if (visuals && visuals.length !== base?.rulesSteps?.length) {
     errors.push(`${slug}/rulesVisuals.js: ${visuals.length} visuals for ${base?.rulesSteps?.length} rule steps`);
   }
+  return errors;
+}
+
+/**
+ * rulesScenarios.js: every game proves what its rules text says. A scenario is a position, a move and what must happen:
+ *   { step, name, state: {overrides of initialState()}, move?, expect: {...} }
+ * `step` is the index in rulesSteps that the example illustrates. `expect` may hold:
+ *   pits: { index: value }   kazans: [a, b]   tuz: [a, b]   currentPlayer   gameOver   winner      (checked on the new state)
+ *   captured   isGrandSlam   newTuz                                                                   (checked on applyMove's meta)
+ *   legalMoves: [..]                                                                                  (checked on the position before the move)
+ * If a rule is changed in the text but not in the code (or the other way round), a scenario fails.
+ */
+export function validateScenarios(scenarios, slug, stepCount) {
+  const errors = [];
+  if (!Array.isArray(scenarios) || scenarios.length === 0) return [`${slug}/rulesScenarios.js: needs at least one scenario`];
+  scenarios.forEach((sc, i) => {
+    const where = `${slug}/rulesScenarios.js[${i}]`;
+    if (!isStr(sc.name)) errors.push(`${where}: "name" is required`);
+    if (!Number.isInteger(sc.step) || sc.step < 0 || sc.step >= stepCount) errors.push(`${where}: "step" must be an index of rulesSteps (0..${stepCount - 1})`);
+    if (!sc.expect || typeof sc.expect !== 'object') errors.push(`${where}: "expect" is required`);
+  });
   return errors;
 }

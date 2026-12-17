@@ -36,10 +36,13 @@ function cspPlugin(env) {
   }
 }
 
+// Where the app is served from. GitHub Pages: /InTraGames/. A native (Capacitor) build sets VITE_BASE=/ .
+const base = process.env.VITE_BASE || '/InTraGames/'
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    base: '/InTraGames/',
+    base,
     plugins: [
       react(),
       cspPlugin(env),
@@ -50,8 +53,8 @@ export default defineConfig(({ mode }) => {
           name: 'InTraGames',
           short_name: 'InTraGames',
           description: 'Traditional strategy games of the world',
-          start_url: '/InTraGames/',
-          scope: '/InTraGames/',
+          start_url: base,
+          scope: base,
           display: 'standalone',
           background_color: '#e3d6bc',
           theme_color: '#9b2d20',
@@ -64,7 +67,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,mp3,wav,ogg}'],
-          navigateFallback: '/InTraGames/index.html',
+          navigateFallback: `${base}index.html`,
         },
       }),
     ],

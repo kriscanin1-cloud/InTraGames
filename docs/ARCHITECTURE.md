@@ -21,22 +21,26 @@ A folder that has only `meta.js` appears in the catalog as "coming soon".
 npm run new-game -- bao "Bao"      # scaffolds a working placeholder game; npm test already passes
 ```
 
-1. Edit `logic.js` and implement the real rules. Keep `applyMove(state, pit) -> { newState, meta }` pure (no randomness, no mutation).
+1. Edit `logic.js` and implement the real rules. Keep `applyMove(state, move) -> { newState, meta }` pure (no randomness, no mutation).
 2. Fill in `meta.js`, `i18n.js` (en/ru/de) and `rulesVisuals.js` (one illustration per rules step).
-3. `npm test`. The contract tests tell you precisely what is wrong. Play it with `npm run dev`.
+3. Fill in `rulesScenarios.js`: a worked example for each rule you describe (a start position, a move, what must happen). `npm test` replays them against `logic.js`, so the rules text, the illustrations and the real rules cannot drift apart.
+4. `npm test`. The contract tests tell you precisely what is wrong. Play it with `npm run dev`.
 
 No edits to the router, the registry, the shell, the database rules, or the online code are needed.
 
 ## The logic contract (`src/games/defineGame.js`)
 
+A **move is one integer** (0 to 99999). For a pit game it is the pit index; for a board game the game encodes "from" and "to" in one number (for example `from * 100 + to`). The shell, the online layer and the database rules know nothing else about moves.
+
 | Export | Meaning |
 |--------|---------|
-| `initialState()` | `{ pits, kazans: [a, b], currentPlayer: 0, gameOver: false, winner: null, ... }` |
-| `applyMove(state, pitIdx)` | returns `{ newState, meta: { pitIdx, player, captured, lastPit, path, ... } }`; for an illegal move return `{ newState: state, meta: { illegal: true, ... } }` |
-| `legalMoves(state)` / `isLegalMove(state, idx)` | the single source of truth for what the player may click; also used by the AI and the tests |
+| `initialState()` | plain JSON; `currentPlayer: 0, gameOver: false, winner: null` plus whatever the game needs |
+| `applyMove(state, move)` | returns `{ newState, meta }`; `meta` drives sound and animation (`captured`, `path`, `newTuz`, ...); for an illegal move return `{ newState: state, meta: { illegal: true } }` |
+| `legalMoves(state)` / `isLegalMove(state, move)` | the single source of truth for what the player may do; also used by the AI, the shell and the tests |
 | `aiChooseMove(state)` | a legal move for player 1 |
-| `pitOwner(idx)` | 0 or 1 |
-| `TOTAL_STONES` | constant, checked for conservation after every move |
+| `pitOwner(idx)`, `TOTAL_STONES` | pit family only (`meta.family` omitted or `'pits'`): owner of a pit, and the stone total that is checked for conservation |
+
+A board game sets `family: 'board'` in `meta.js` and exports only the first five. The Firebase Realtime Database drops `null`, empty arrays and empty objects, and turns arrays with holes into objects; state must survive that (use `0`/`-1` for empty cells, never `null`, and never an empty array). The contract test checks this with `findStateHazards` / `firebaseNormalize` from `security.js`.
 
 Why strict purity: the online layer does not trust the other player. It re-plays each move locally (`verifyRemoteMove`) and stops the game if the result differs.
 
@@ -44,9 +48,11 @@ Why strict purity: the online layer does not trust the other player. It re-plays
 
 - the catalog entry is complete (titles, origin, three descriptions, difficulty, tags)
 - translations exist in en/ru/de with identical structure, and there is one illustration per rules step
-- initial state is well formed and conserves stones
+- initial state is well formed, safe for Firebase, and (pit family) conserves stones
+- every rules scenario in `rulesScenarios.js` gives exactly the result it claims
 - `applyMove` does not mutate its input (the state is deep-frozen), is deterministic, and is JSON-safe
 - 150 random games per game finish, never leave the player without a legal move, conserve stones, and every move passes online verification after a JSON round trip (the way Firebase stores it)
+- moves are integers in range, and `lastMove` survives a Firebase round trip
 - the AI always chooses a legal move
 
 ## Layers
@@ -61,7 +67,7 @@ createPitGame(config)  ->  GameShell  ->  useOnlineGame  ->  OnlineTransport  ->
 
 - **`GameShell`** owns everything that is the same across games: modes (two players, AI, online), score, history, sound, dialogs.
 - **`createPitGame`** renders the two-row board from the rules module (pits per side from `initialState()`, tuz markers if the state has `tuz`).
-- **Grid or custom boards** (Seega, Hnefatafl, Fanorona): write a `GamePage.jsx` that renders `GameShell` with its own `renderBoard`. The shell needs only the contract above; `legalMoves`/`applyMove` take an action instead of a pit index if you pass objects, and the online layer treats the move as opaque.
+- **Grid or custom boards** (Seega, Hnefatafl, Fanorona): write a `GamePage.jsx` that renders `GameShell` with its own `renderBoard({ state, seat, legalMoves, onMove, animating, landed, names, t })`. The board turns a click into one move number and calls `onMove`; the shell checks it against `legalMoves` and handles AI, online and history. History entries are plain data from the game's `describeMove`, drawn through `formatEntry`, so a language switch updates old lines.
 - **OnlineTransport** (`src/online/transport.js`): the only thing `useOnlineGame` knows about the backend (sign in, create/join/get room, push state, subscribe, presence, lobby cleanup, leave). `firebaseTransport.js` is the current implementation; `memoryTransport.js` is an in-memory one for tests. A new backend (for example Supabase) is one more file that passes `runTransportContract` (`transport.contract.js`), plus one line in `src/online/index.js`. Games and `GameShell` do not change.
 - **Online**: rooms live at `rooms/<prefix>/<code>`. The prefix is the game's `prefix`; the database rules are generic, so a new game needs no rules change.
 
@@ -70,7 +76,7 @@ createPitGame(config)  ->  GameShell  ->  useOnlineGame  ->  OnlineTransport  ->
 - `src/prefs.js`: language (saved choice, else the browser's, else English), player name, sound, and the running online seat, all in `localStorage` behind a safe wrapper (storage can be blocked) and validated on read.
 - Online resume: the seat `{code, seat}` is stored; after a reload `resume()` checks that the stored seat's uid is still yours (the anonymous uid persists in the browser) and re-attaches. Connection loss is shown from `.info/connected`; the SDK reconnects by itself.
 - Presence: each player has an `online` flag that the server flips to `false` on disconnect (`onDisconnect`), so the other side sees "opponent is offline".
-- `GameShell` is independent of how a game scores: it uses `getScores(state)` and `isLegalMove`, and describes online moves by re-playing `state.lastMove` instead of diffing pits and kazans.
+- `GameShell` is independent of how a game scores: it uses `getScores(state)`, `legalMoves` and `isLegalMove`, and describes online moves by re-playing `state.lastMove` instead of diffing pits and kazans.
 - The board is drawn from the viewer's seat (`games/boardLayout.js`): your own row is always at the bottom and numbered 1..N from your left, on the board and in the history.
 
 ## Performance
@@ -82,3 +88,7 @@ Each game is a separate lazy chunk (about 6-8 kB); the shared board code and Fir
 - Rules live in plain JS with no React or Firebase imports, so they run under `node --test` and could later run in a Cloud Function as the authoritative server without changes.
 - Metadata is split from rules so the catalog does not download every game.
 - Rules illustrations are data so a new game does not need a new React component, and a missing illustration is a failing test rather than a wrong picture.
+
+## Building for the App Store (Capacitor)
+
+The web base path is not hard-coded: `VITE_BASE` (default `/InTraGames/`) feeds Vite, the router, the PWA manifest and `index.html`. A native build uses `VITE_BASE=/` and `VITE_PUBLIC_URL=https://kriscanin1-cloud.github.io/InTraGames`, so invite links still point at the web version.
