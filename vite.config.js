@@ -10,9 +10,13 @@ import { VitePWA } from 'vite-plugin-pwa'
  */
 function cspPlugin(env) {
   const appCheck = Boolean(env.VITE_APPCHECK_SITE_KEY)
+  // When a WebSocket cannot be opened (some networks and proxies), the Realtime Database SDK falls back to long polling,
+  // which loads each reply as a <script> from the database host. Allow exactly that host, nothing wider.
+  let dbHost = ''
+  try { dbHost = new URL(env.VITE_FIREBASE_DATABASE_URL).origin } catch { /* no database configured */ }
   const policy = [
     "default-src 'self'",
-    `script-src 'self'${appCheck ? ' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/' : ''}`,
+    `script-src 'self'${dbHost ? ` ${dbHost}` : ''}${appCheck ? ' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/' : ''}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data:",
