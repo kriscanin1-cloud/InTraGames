@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import styles from './History.module.css';
 
-export default function History({ moves, label, noMovesLabel }) {
+/** moves: [{ player, pitLabel, captured, tuz }]. Wording and names come from the current language, not from the time of the move. */
+export default function History({ moves, names, t }) {
   const listRef = useRef(null);
 
   useEffect(() => {
@@ -10,20 +11,26 @@ export default function History({ moves, label, noMovesLabel }) {
     }
   }, [moves]);
 
+  const captureText = (m) => {
+    if (m.tuz) return t.tuzDeclared;
+    if (m.captured > 0) return `+${m.captured} ${t.toKazan}`;
+    return '';
+  };
+
   return (
     <div className={styles.panel}>
-      <div className={styles.header}>{label}</div>
+      <div className={styles.header}>{t.moveHistory}</div>
       <div className={styles.list} ref={listRef}>
         {moves.length === 0 ? (
-          <div className={styles.empty}>{noMovesLabel}</div>
+          <div className={styles.empty}>{t.noMoves}</div>
         ) : (
           moves.map((m, i) => (
             <div key={i} className={styles.item}>
-              <span className={styles.num}>{m.num}</span>
+              <span className={styles.num}>{i + 1}</span>
               <div className={`${styles.dot} ${m.player === 0 ? styles.p1 : styles.p2}`} />
               <div className={styles.text}>
-                <div>{m.playerName} · {m.pitLabel}</div>
-                {m.capture && <div className={styles.capture}>{m.capture}</div>}
+                <div>{names[m.player]} · {m.pitLabel}</div>
+                {captureText(m) && <div className={styles.capture}>{captureText(m)}</div>}
               </div>
             </div>
           ))

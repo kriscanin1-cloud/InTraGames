@@ -108,7 +108,7 @@ export default function GameShell({
   }, [resetGame]);
 
   // One place that turns a finished move into sound, animation and a history line. Used by local and online play.
-  const recordMove = useCallback((meta, newState, moverName) => {
+  const recordMove = useCallback((meta, newState) => {
     setAnimatingPits(meta.path || []);
     setLandedPits(meta.path || []);
     setTimeout(() => setAnimatingPits([]), 500);
@@ -122,18 +122,15 @@ export default function GameShell({
 
     const pitLabel = pitLabelOf(meta.pitIdx, (initialState().pits?.length ?? 0) / 2);
 
-    let capture = '';
-    if (meta.newTuz) capture = t.tuzDeclared;
-    else if (meta.captured > 0) capture = `+${meta.captured} ${t.toKazan}`;
+    // Only data goes into the history; names and wording are produced when it is drawn, so a language switch updates old lines too.
+    setHistory((h) => [...h, { player: meta.player, pitLabel, captured: meta.captured ?? 0, tuz: !!meta.newTuz }]);
+  }, [soundOn, initialState]);
 
-    setHistory((h) => [...h, { num: h.length + 1, player: meta.player, playerName: moverName, pitLabel, capture }]);
-  }, [soundOn, t, initialState]);
-
-  const handleMove = useCallback((pitIdx, currentState, nm) => {
+  const handleMove = useCallback((pitIdx, currentState) => {
     if (currentState.gameOver) return null;
     const { newState, meta } = applyMove(currentState, pitIdx);
     if (meta.illegal) return null;
-    recordMove(meta, newState, nm[meta.player]);
+    recordMove(meta, newState);
     setState(newState);
     return newState;
   }, [applyMove, recordMove]);
@@ -151,11 +148,11 @@ export default function GameShell({
     if (pitOwner(pitIdx) !== activeState.currentPlayer) return;
     if (!isLegalMove(activeState, pitIdx)) return;
 
-    const newState = handleMove(pitIdx, activeState, playerNames);
+    const newState = handleMove(pitIdx, activeState);
     if (newState && !newState.gameOver && mode === 'ai' && newState.currentPlayer === 1) {
       setAiThinking(true);
     }
-  }, [activeState, aiThinking, mode, handleMove, playerNames, online, isOnline, pitOwner, isLegalMove]);
+  }, [activeState, aiThinking, mode, handleMove, online, isOnline, pitOwner, isLegalMove]);
 
   // AI move
   useEffect(() => {
@@ -163,11 +160,11 @@ export default function GameShell({
     const timer = setTimeout(() => {
       const best = aiChooseMove(activeState);
       if (best === -1) { setAiThinking(false); return; }
-      handleMove(best, activeState, playerNames);
+      handleMove(best, activeState);
       setAiThinking(false);
     }, 700);
     return () => clearTimeout(timer);
-  }, [aiThinking, activeState, handleMove, playerNames, aiChooseMove]);
+  }, [aiThinking, activeState, handleMove, aiChooseMove]);
 
   // Online: describe the move that just arrived by re-playing it (the state carries lastMove), instead of diffing
   // pits and kazans. This keeps the shell independent of how a game stores its score.
@@ -179,7 +176,7 @@ export default function GameShell({
     if (!prev || !curr.lastMove || curr.seq !== (prev.seq ?? 0) + 1) return;
     const { meta } = applyMove(canonicalState(prev), curr.lastMove.pit);
     if (meta.illegal) return;
-    recordMove(meta, curr, playerNames[meta.player]);
+    recordMove(meta, curr);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online.gameState]);
 
@@ -294,7 +291,7 @@ export default function GameShell({
             })}
           </div>
         </div>
-        <History moves={history} label={t.moveHistory} noMovesLabel={t.noMoves} />
+        <History moves={history} names={playerNames} t={t} />
       </div>
 
       <div className="bottomBar">
