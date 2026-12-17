@@ -18,6 +18,8 @@ export const LANGS = ['en', 'ru', 'de'];
 export const REQUIRED_LOGIC = ['initialState', 'applyMove', 'aiChooseMove', 'legalMoves', 'isLegalMove', 'evaluate'];
 /** Extra exports of the "pits" family (Toguz Korgool, Mangala, Oware, ...): two rows of pits and a kazan each. */
 export const PIT_LOGIC = ['pitOwner', 'TOTAL_STONES'];
+/** Extra exports of the "board" family (graph boards drawn by GraphBoard): the pieces per point, and what a move means. */
+export const BOARD_LOGIC = ['pieces', 'decodeMove'];
 export const FAMILIES = ['pits', 'board'];
 export const familyOf = (meta) => meta?.family ?? 'pits';
 
@@ -41,7 +43,7 @@ export function validateMeta(meta, slug) {
 
 export function validateLogic(logic, slug, family = 'pits') {
   const errors = [];
-  for (const k of [...REQUIRED_LOGIC, ...(family === 'pits' ? PIT_LOGIC : [])]) {
+  for (const k of [...REQUIRED_LOGIC, ...(family === 'pits' ? PIT_LOGIC : BOARD_LOGIC)]) {
     if (logic[k] === undefined) errors.push(`${slug}/logic.js: missing export "${k}"`);
   }
   return errors;
@@ -91,5 +93,20 @@ export function validateScenarios(scenarios, slug, stepCount) {
     if (!Number.isInteger(sc.step) || sc.step < 0 || sc.step >= stepCount) errors.push(`${where}: "step" must be an index of rulesSteps (0..${stepCount - 1})`);
     if (!sc.expect || typeof sc.expect !== 'object') errors.push(`${where}: "expect" is required`);
   });
+  return errors;
+}
+
+/** layout.js of a board game: points with positions inside `size`, and edges between existing points. */
+export function validateLayout(layout, slug) {
+  const errors = [];
+  const where = `${slug}/layout.js`;
+  if (!layout || !Array.isArray(layout.size) || layout.size.length !== 2) return [`${where}: "size" must be [width, height]`];
+  const [w, h] = layout.size;
+  if (!Array.isArray(layout.nodes) || layout.nodes.length === 0) return [`${where}: "nodes" is required`];
+  layout.nodes.forEach((n, i) => {
+    if (!(n.x >= 0 && n.x <= w && n.y >= 0 && n.y <= h)) errors.push(`${where}: node ${i} lies outside the board`);
+  });
+  const ok = (i) => Number.isInteger(i) && i >= 0 && i < layout.nodes.length;
+  (layout.edges ?? []).forEach(([a, b], i) => { if (!ok(a) || !ok(b) || a === b) errors.push(`${where}: edge ${i} joins unknown points`); });
   return errors;
 }

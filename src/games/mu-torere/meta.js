@@ -1,0 +1,20 @@
+// Catalog entry. Everything the home page and catalog need, without loading the game itself.
+export default {
+  order: 6,
+  family: 'board',
+  title: 'Mū Tōrere',
+  titleRu: 'Му торере',
+  titleDe: 'Mū Tōrere',
+  origin: 'Oceania',
+  originRu: 'Океания',
+  originDe: 'Ozeanien',
+  players: '2',
+  duration: '5–15 min',
+  difficulty: 1,
+  description: {
+    en: 'Eight points around a star and a free centre. Nothing is captured: you win by leaving your opponent with no move.',
+    ru: 'Восемь лучей звезды и свободный центр. Фигуры не бьют друг друга: побеждает тот, кто лишит соперника хода.',
+    de: 'Acht Spitzen eines Sterns und ein freies Zentrum. Nichts wird geschlagen: Wer dem Gegner den Zug nimmt, gewinnt.',
+  },
+  tags: ['strategy', 'blocking', 'oceania'],
+};

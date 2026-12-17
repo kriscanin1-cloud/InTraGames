@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { validateMeta, validateLogic, validateTranslations, validateScenarios, familyOf } from './defineGame.js';
+import { validateMeta, validateLogic, validateTranslations, validateScenarios, validateLayout, familyOf } from './defineGame.js';
 import { verifyRemoteMove, firebaseNormalize, findStateHazards } from '../security.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +29,7 @@ for (const slug of slugs) {
   const i18n = await load(slug, 'i18n.js');
   const visualsMod = await load(slug, 'rulesVisuals.js');
   const scenariosMod = await load(slug, 'rulesScenarios.js');
+  const layoutMod = await load(slug, 'layout.js');
   const family = familyOf(metaMod?.default);
 
   test(`${slug}: meta.js is a complete catalog entry`, () => {
@@ -65,11 +66,35 @@ for (const slug of slugs) {
         if (ex[k] !== undefined) assert.deepEqual(newState[k], ex[k], `${label}: ${k}`);
       }
       for (const [i, v] of Object.entries(ex.pits ?? {})) assert.equal(newState.pits[i], v, `${label}: pit ${i}`);
+      for (const [i, v] of Object.entries(ex.pieces ?? {})) assert.equal(logic.pieces(newState)[i], v, `${label}: point ${i}`);
       for (const k of ['captured', 'isGrandSlam', 'newTuz']) {
         if (ex[k] !== undefined) assert.equal(meta[k], ex[k], `${label}: ${k}`);
       }
     }
   });
+
+  if (family === 'board') {
+    test(`${slug}: layout.js is a valid board and matches the pieces of the rules`, () => {
+      assert.ok(layoutMod, `${slug}/layout.js is required for board games`);
+      assert.deepEqual(validateLayout(layoutMod.default, slug), []);
+      const n = layoutMod.default.nodes.length;
+      const p = logic.pieces(logic.initialState());
+      assert.equal(p.length, n, 'pieces() must have one entry per point');
+      assert.ok(p.every((v) => v === 0 || v === 1 || v === 2), 'pieces are 0 (empty), 1 or 2');
+      // every legal move of the opening, and a random game, must decode to points that exist
+      let s = logic.initialState();
+      for (let i = 0; i < 40 && !s.gameOver; i++) {
+        const moves = logic.legalMoves(s);
+        for (const m of moves) {
+          const { from, to } = logic.decodeMove(m);
+          assert.ok(from === null || (from >= 0 && from < n), `move ${m}: unknown "from" ${from}`);
+          assert.ok(to >= 0 && to < n, `move ${m}: unknown "to" ${to}`);
+        }
+        s = logic.applyMove(s, moves[i % moves.length]).newState;
+        assert.equal(logic.pieces(s).length, n);
+      }
+    });
+  }
 
   test(`${slug}: initial state is well formed and safe for Realtime Database`, () => {
     const s = logic.initialState();

@@ -33,6 +33,7 @@ export default function GameShell({
   isLegalMove,
   aiChooseMove,
   getScores = (state) => state.kazans,
+  hasScores = true,  // false for games without a score (blocking games): only names are shown
   scoreMax,          // optional: total that scores are measured against (shows the progress bars)
   describeMove = (meta) => ({ player: meta.player, label: String(meta.move ?? ''), captured: meta.captured ?? 0 }),
   formatEntry = (entry, { names }) => ({ title: `${names[entry.player]} · ${entry.label}`, note: '' }),
@@ -201,8 +202,8 @@ export default function GameShell({
   }, [online.gameState]);
 
   // Status line
-  const [score0, score1] = getScores(activeState);
-  const winnerText = (winner) => (winner === 'draw' ? t.draw : t.winPlayer(playerNames[winner], score0, score1));
+  const [score0, score1] = hasScores ? getScores(activeState) : [null, null];
+  const winnerText = (winner) => (winner === 'draw' ? t.draw : hasScores ? t.winPlayer(playerNames[winner], score0, score1) : t.winName(playerNames[winner]));
   let statusText;
   let statusClass = '';
   if (isOnline && online.onlineStatus === 'error') {
@@ -221,7 +222,7 @@ export default function GameShell({
     statusText = t.turnAI;
   } else {
     const who = activeState.currentPlayer;
-    statusText = who === 0 ? t.turn1(playerNames[0]) : t.turn2(playerNames[1]);
+    statusText = playerNames[who] === t.you ? t.yourTurn : who === 0 ? t.turn1(playerNames[0]) : t.turn2(playerNames[1]);
   }
 
   const pct = (n) => Math.round((n / scoreMax) * 100);
@@ -230,7 +231,7 @@ export default function GameShell({
   const scoreBox = (player) => (
     <div className={`playerScore ${activeState.currentPlayer === player && !activeState.gameOver ? 'active' : ''} ${activeState.gameOver && activeState.winner === player ? 'winner' : ''}`}>
       <div className="playerName">{playerNames[player]}</div>
-      <div className="scoreVal">{scores[player]}</div>
+      {hasScores && <div className="scoreVal">{scores[player]}</div>}
     </div>
   );
 

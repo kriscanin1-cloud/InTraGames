@@ -1,4 +1,5 @@
 import styles from './RulesModal.module.css';
+import GraphBoard from './board/GraphBoard';
 
 function Row({ row = {}, t }) {
   const { values = [], source = [], landed = [], capture = [], tuz = [] } = row;
@@ -28,6 +29,15 @@ function Row({ row = {}, t }) {
 export default function RulesVisual({ visual, t }) {
   if (!visual) return null;
   const caption = <div className={styles.visualCaption}>{t.captions?.[visual.caption]}</div>;
+
+  if (visual.type === 'graph') {
+    return (
+      <div className={styles.visual}>
+        <GraphBoard layout={visual.layout} pieces={visual.pieces} marks={visual.marks} size="small" ariaLabel={t.captions?.[visual.caption]} />
+        {caption}
+      </div>
+    );
+  }
 
   if (visual.type === 'score') {
     return (

@@ -1,0 +1,38 @@
+.board { display: block; width: 100%; max-width: 440px; margin: 0 auto; touch-action: manipulation; user-select: none; }
+.small { max-width: 220px; }
+
+.edge { stroke: var(--ink-soft); stroke-width: 0.9; stroke-linecap: round; opacity: 0.75; }
+.point { fill: var(--felt-dark); stroke: var(--ink); stroke-width: 0.7; }
+.markTo { stroke: var(--madder); stroke-width: 1.3; }
+.target { fill: rgba(46, 140, 134, 0.35); stroke: var(--turquoise); stroke-width: 1.4; animation: targetPulse 1.6s ease-in-out infinite; }
+@keyframes targetPulse { 50% { fill: rgba(46, 140, 134, 0.6); } }
+
+.label { font: 400 3.4px 'Golos Text', sans-serif; fill: var(--ink-soft); text-anchor: middle; pointer-events: none; }
+
+.piece { transition: transform 0.28s ease; }
+.stone { stroke: var(--ink); stroke-width: 0.8; }
+.p0 .stone { fill: var(--saffron); }
+.p1 .stone { fill: var(--indigo); }
+.shine { fill: rgba(255, 255, 255, 0.38); }
+.halo { fill: none; stroke: transparent; stroke-width: 1.2; }
+.movable { cursor: pointer; }
+.movable .halo { stroke: var(--turquoise); stroke-dasharray: 2.4 1.8; animation: spin 14s linear infinite; transform-box: fill-box; transform-origin: center; }
+.movable:hover .halo, .movable:focus-visible .halo { stroke-width: 1.8; }
+.movable:focus-visible { outline: none; }
+.selected .halo { stroke: var(--madder); stroke-dasharray: none; stroke-width: 1.8; animation: none; }
+.markFrom .halo { stroke: var(--madder); stroke-dasharray: 2 1.6; }
+.captured .stone { opacity: 0.45; }
+.captured .halo { stroke: var(--madder); stroke-width: 1.6; }
+.landed .stone { animation: pop 0.35s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes pop { 0% { transform: scale(0.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.arrow { stroke: var(--madder); stroke-width: 1.5; stroke-linecap: round; }
+.arrowHead { fill: var(--madder); }
+
+.hit { fill: transparent; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .target, .movable .halo, .landed .stone { animation: none; }
+  .piece { transition: none; }
+}
