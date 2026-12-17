@@ -110,7 +110,8 @@ export default function Home({ lang }) {
         </section>
       )}
 
-      {/* Coming soon */}
+      {/* Coming soon: shown only while a game is announced in the catalog (a meta-only folder) */}
+      {games.some((g) => !g.available) && (
       <section className={styles.comingSoon}>
         <div className={styles.comingSoonLabel}>{t.comingSoon}</div>
         <div className={styles.comingSoonGrid}>
@@ -126,6 +127,7 @@ export default function Home({ lang }) {
           ))}
         </div>
       </section>
+      )}
     </div>
   );
 }
