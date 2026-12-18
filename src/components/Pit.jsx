@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import styles from './Pit.module.css';
 
-export default function Pit({ count, index, playerOwner, clickable, tuz, tuzOwner, tuzLabel, label: labelProp, animating, landed, onClick }) {
+export default function Pit({ count, index, playerOwner, clickable, tuz, tuzLabel, label: labelProp, ariaLabel, animating, landed, onClick }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -26,12 +26,13 @@ export default function Pit({ count, index, playerOwner, clickable, tuz, tuzOwne
   ].filter(Boolean).join(' ');
 
   return (
-    <div className={cls} ref={ref} onClick={clickable ? onClick : undefined}>
+    // a real button: reachable with Tab, pressed with Enter or Space, read aloud as "Pit 3, 9 stones"
+    <button type="button" className={cls} ref={ref} onClick={clickable ? onClick : undefined} disabled={!clickable} aria-label={ariaLabel}>
       {tuz && (
         <div className={styles.tuzBadge}>{tuzLabel}</div>
       )}
       <span className={styles.count}>{count}</span>
       <span className={styles.idx}>{label}</span>
-    </div>
+    </button>
   );
 }

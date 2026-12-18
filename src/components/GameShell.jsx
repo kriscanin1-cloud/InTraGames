@@ -261,7 +261,7 @@ export default function GameShell({
   return (
     <div className="app">
       <header className="header">
-        <div className="ornament">— ✦ —</div>
+        <div className="ornament" aria-hidden="true">— ✦ —</div>
         <h1>{gt.title}</h1>
         <p className="subtitle">{gt.subtitle}</p>
       </header>
@@ -278,7 +278,7 @@ export default function GameShell({
         </button>
         <div className="rightControls">
           <button className="rulesBtn" onClick={() => setShowRules(true)}>{t.rules}</button>
-          <button className={`soundBtn ${soundOn ? '' : 'muted'}`} onClick={() => setSoundOn((s) => !s)}>
+          <button className={`soundBtn ${soundOn ? '' : 'muted'}`} onClick={() => setSoundOn((s) => !s)} aria-label={t.sound} aria-pressed={soundOn}>
             {soundOn ? '♪' : '♩'}
           </button>
         </div>

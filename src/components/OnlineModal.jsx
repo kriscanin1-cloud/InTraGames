@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { describeOnlineError } from '../online/errors';
 import { normalizeRoomCode } from '../security';
 import styles from './OnlineModal.module.css';
+import { useDialog } from './useDialog';
 
 /**
  * Create / join / waiting dialog for online play.
@@ -17,6 +18,7 @@ export default function OnlineModal({ t, initialName = '', initialView = 'menu',
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const ref = useDialog(onClose);
 
   const showError = (err) => {
     const { kind, detail } = describeOnlineError(err);
@@ -70,10 +72,10 @@ export default function OnlineModal({ t, initialName = '', initialView = 'menu',
 
   return (
     <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <button className={styles.closeBtn} onClick={onClose}>✕</button>
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()} ref={ref} role="dialog" aria-modal="true" aria-labelledby="online-title">
+        <button className={styles.closeBtn} onClick={onClose} aria-label={t.close}>✕</button>
         <div className={styles.ornament}>— ✦ —</div>
-        <h2 className={styles.title}>{m.title}</h2>
+        <h2 className={styles.title} id="online-title">{m.title}</h2>
 
         {view === 'menu' && (
           <div className={styles.menu}>

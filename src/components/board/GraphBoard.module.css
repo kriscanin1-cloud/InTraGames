@@ -36,6 +36,9 @@
 .arrowHead { fill: var(--madder); }
 
 .hit { fill: transparent; cursor: pointer; }
+.focusable { cursor: pointer; outline: none; }
+.focusable:focus-visible .point { stroke: var(--indigo); stroke-width: 1.8; }
+.movable:focus-visible .halo, .removable:focus-visible .halo { stroke: var(--indigo); stroke-width: 2.2; }
 
 @media (prefers-reduced-motion: reduce) {
   .target, .movable .halo, .landed .stone, .removable .halo { animation: none; }

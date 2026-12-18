@@ -68,7 +68,11 @@
   background: rgba(35,30,26,0.25);
   cursor: pointer;
   transition: background 0.2s, transform 0.2s;
+  border: none; padding: 0;
+  /* a bigger invisible touch area around the small dot */
+  box-shadow: 0 0 0 6px transparent; background-clip: padding-box;
 }
+.dot:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
 .dot:hover { background: rgba(35,30,26,0.5); }
 .activeDot {
   background: #9b2d20;

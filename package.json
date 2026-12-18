@@ -15,6 +15,8 @@
     "security": "npm audit --omit=dev || true; node --test src/rules.test.js src/security.test.js src/games/contract.test.js"
   },
   "dependencies": {
+    "@fontsource/golos-text": "^5.3.1",
+    "@fontsource/philosopher": "^5.3.1",
     "firebase": "^12.10.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",

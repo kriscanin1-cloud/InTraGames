@@ -14,7 +14,10 @@
   flex-shrink: 0;
   transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
   user-select: none;
+  /* button reset */
+  padding: 0; font: inherit; color: inherit; -webkit-tap-highlight-color: transparent;
 }
+.pit:focus-visible { outline: 3px solid var(--indigo); outline-offset: 3px; }
 
 .clickable { cursor: pointer; }
 .clickable:hover {

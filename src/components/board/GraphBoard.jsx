@@ -62,8 +62,12 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
         const { x, y } = at(i);
         const isTarget = (targets.has(i) || placements.has(i)) && !removals.has(i);
         const cls = [styles.point, isTarget && styles.target, to.includes(i) && styles.markTo].filter(Boolean).join(' ');
+        // a free point you may move to is a button too, so the whole game can be played with the keyboard or VoiceOver
+        const targetProps = isTarget && interactive
+          ? { role: 'button', tabIndex: 0, 'aria-label': layout.nodes[i].label ?? String(i + 1), className: styles.focusable, onClick: () => click(i), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) }
+          : {};
         return (
-          <g key={i}>
+          <g key={i} {...targetProps}>
             {layout.shape === 'square'
               ? <rect className={cls} x={x - r} y={y - r} width={2 * r} height={2 * r} rx="1" />
               : <circle className={cls} cx={x} cy={y} r={r * 0.62} />}
@@ -106,7 +110,7 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
         ].filter(Boolean).join(' ');
         return (
           <g key={i} className={cls} transform={`translate(${x} ${y})`}
-            {...(mine || removals.has(i) ? { role: 'button', tabIndex: 0, 'aria-label': layout.nodes[i].label ?? String(i + 1), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) } : {})}>
+            {...(mine || removals.has(i) ? { role: 'button', tabIndex: 0, 'aria-pressed': mine ? selected === i : undefined, 'aria-label': layout.nodes[i].label ?? String(i + 1), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) } : {})}>
             <circle className={styles.halo} r={r + 1.6} />
             <circle className={styles.stone} r={r} />
             <circle className={styles.shine} cx={-r * 0.28} cy={-r * 0.3} r={r * 0.32} />

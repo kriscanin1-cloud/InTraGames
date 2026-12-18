@@ -29,8 +29,8 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
         playerOwner={idx < perSide ? 0 : 1}
         clickable={legalMoves.includes(idx)}
         tuz={tuz.includes(idx)}
-        tuzOwner={tuz[0] === idx ? 0 : 1}
         tuzLabel={tuz[0] === idx ? 'T1' : 'T2'}
+        ariaLabel={t.pitAria(labelOf(idx), state.pits[idx], tuz.includes(idx))}
         animating={animating.includes(idx)}
         landed={landed.includes(idx)}
         onClick={() => onMove(idx)}

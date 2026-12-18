@@ -17,8 +17,8 @@ function cspPlugin(env) {
   const policy = [
     "default-src 'self'",
     `script-src 'self'${dbHost ? ` ${dbHost}` : ''}${appCheck ? ' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/' : ''}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data:",
     "connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseappcheck.googleapis.com",
     appCheck ? "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/" : "frame-src 'none'",
@@ -72,7 +72,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,svg,png,ico,mp3,wav,ogg}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,ico,mp3,wav,ogg,woff2}'],
           navigateFallback: `${base}index.html`,
         },
       }),

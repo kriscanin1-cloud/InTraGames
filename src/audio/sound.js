@@ -19,7 +19,7 @@ function playTone(freq, duration, gain = 0.15, type = 'sine', delay = 0) {
     g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + duration);
     o.start(c.currentTime + delay);
     o.stop(c.currentTime + delay + duration);
-  } catch (e) {}
+  } catch { /* audio blocked or unsupported: play silently */ }
 }
 
 export const soundEngine = {
