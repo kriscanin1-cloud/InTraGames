@@ -156,7 +156,7 @@ import * as logic from './logic';
 import { ${ident} } from './i18n';
 import rulesVisuals from './rulesVisuals';
 
-export default createPitGame({ prefix: '${slug}', translations: ${ident}, logic, rulesVisuals });
+export default createPitGame({ slug: '${slug}', prefix: '${slug}', translations: ${ident}, logic, rulesVisuals });
 `,
 };
 for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(root, name), body);

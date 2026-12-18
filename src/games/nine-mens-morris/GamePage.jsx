@@ -4,4 +4,4 @@ import layout from './layout';
 import { nineMensMorrisTranslations } from './i18n';
 import rulesVisuals from './rulesVisuals';
 
-export default createBoardGame({ prefix: 'nine-mens-morris', translations: nineMensMorrisTranslations, logic, layout, rulesVisuals });
+export default createBoardGame({ slug: 'nine-mens-morris', prefix: 'nine-mens-morris', translations: nineMensMorrisTranslations, logic, layout, rulesVisuals });

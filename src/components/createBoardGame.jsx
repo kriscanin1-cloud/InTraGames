@@ -7,13 +7,14 @@ import GraphBoard from './board/GraphBoard';
  * and optionally scores(state) -> [a, b]; the layout supplies the geometry.
  *
  * @param {object} cfg
+ * @param {string} cfg.slug          the game's folder name (the computer player loads its logic by it)
  * @param {string} cfg.prefix        online room key
  * @param {object} cfg.translations  { en, ru, de }
  * @param {object} cfg.logic         the game's logic.js namespace
  * @param {object} cfg.layout        the game's layout.js default export
  * @param {Array}  cfg.rulesVisuals  data from rulesVisuals.js
  */
-export default function createBoardGame({ prefix, translations, logic, layout, rulesVisuals }) {
+export default function createBoardGame({ slug, prefix, translations, logic, layout, rulesVisuals }) {
   // `removed`: a piece taken after a mill; `mill`: this move closed a mill. Both are plain data, the marks need no translation.
   const labelOf = (i) => layout.nodes[i]?.label ?? String(i + 1);
   const hasScores = typeof logic.scores === 'function';
@@ -47,6 +48,7 @@ export default function createBoardGame({ prefix, translations, logic, layout, r
         lang={lang}
         gameTranslations={translations}
         gamePrefix={prefix}
+        slug={slug}
         initialState={logic.initialState}
         applyMove={logic.applyMove}
         aiChooseMove={logic.aiChooseMove}

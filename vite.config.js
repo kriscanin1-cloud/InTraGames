@@ -47,6 +47,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     base,
+    // the computer player's worker loads game logic on demand, which needs ES-module workers
+    worker: { format: 'es' },
     plugins: [
       react(),
       cspPlugin(env),

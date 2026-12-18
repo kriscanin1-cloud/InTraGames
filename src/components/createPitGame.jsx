@@ -7,12 +7,13 @@ import { boardRows, pitLabelOf } from '../games/boardLayout';
  * The board is derived from the rules module: pits per side from initialState(), tuz markers if the state has `tuz`.
  *
  * @param {object} cfg
+ * @param {string} cfg.slug          the game's folder name (the computer player loads its logic by it)
  * @param {string} cfg.prefix        online room key, e.g. 'toguz' (a-z, 0-9, dash)
  * @param {object} cfg.translations  { en, ru, de } from i18n.js
  * @param {object} cfg.logic         the game's logic.js namespace
  * @param {Array}  cfg.rulesVisuals  data from rulesVisuals.js
  */
-export default function createPitGame({ prefix, translations, logic, rulesVisuals }) {
+export default function createPitGame({ slug, prefix, translations, logic, rulesVisuals }) {
   const perSide = logic.initialState().pits.length / 2;
 
   function PitBoard({ state, seat = 0, legalMoves, onMove, animating, landed, name1, name2, t }) {
@@ -70,6 +71,7 @@ export default function createPitGame({ prefix, translations, logic, rulesVisual
         lang={lang}
         gameTranslations={translations}
         gamePrefix={prefix}
+        slug={slug}
         initialState={logic.initialState}
         applyMove={logic.applyMove}
         aiChooseMove={logic.aiChooseMove}

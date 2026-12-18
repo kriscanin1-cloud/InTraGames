@@ -8,6 +8,7 @@ import NameModal from './NameModal';
 import OnlineModal from './OnlineModal';
 import RulesModal from './RulesModal';
 import { soundEngine } from '../audio/sound';
+import { createAiClient } from '../ai/client';
 import '../styles/game.css';
 
 /**
@@ -25,6 +26,7 @@ export default function GameShell({
   lang,
   gameTranslations,  // { en, ru, de } from the game's i18n.js
   gamePrefix,        // online room key, e.g. 'toguz'
+  slug,              // the game's folder: the computer player loads its logic by it (in a Web Worker)
 
   // pure rules
   initialState,
@@ -61,6 +63,7 @@ export default function GameShell({
   const gt = gameTranslations[lang];
   const savedName = prefs.getName();
 
+  const ai = useMemo(() => createAiClient(slug, aiChooseMove), [slug, aiChooseMove]);
   const online = useOnlineGame(initialState, applyMove, gamePrefix);
   const lastOnlineSeq = useRef(null);
 
@@ -182,18 +185,26 @@ export default function GameShell({
     }
   }, [viewerMoves, activeState, mode, handleMove, online, isOnline, isLegalMove]);
 
-  // AI move
+  // AI move: computed in a Web Worker, so the page stays responsive. A short pause first, so the reply does not feel instant.
+  // If anything changes meanwhile (new game, mode switch, another level), the answer is thrown away.
   useEffect(() => {
     if (!aiThinking || activeState.currentPlayer !== 1 || activeState.gameOver) return;
-    const timer = setTimeout(() => {
-      const best = aiChooseMove(activeState, level);
+    let cancelled = false;
+    const position = activeState;
+    const started = Date.now();
+    const timer = setTimeout(async () => {
+      const best = await ai.choose(position, level);
+      if (cancelled) return;
+      const wait = Math.max(0, 350 - (Date.now() - started));
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      if (cancelled) return;
       if (best === -1) { setAiThinking(false); return; }
-      const next = handleMove(best, activeState);
+      const next = handleMove(best, position);
       // the computer may have to move again (it closed a mill and must now remove a piece, or the human has no move)
       setAiThinking(Boolean(next && !next.gameOver && next.currentPlayer === 1));
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [aiThinking, activeState, handleMove, aiChooseMove, level]);
+    }, 0);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [aiThinking, activeState, handleMove, ai, level]);
 
   // Online: the history is rebuilt from the verified move log (so it survives a reload), and the newest move gets its
   // sound and animation. A state seen for the first time (join, resume) or an undone write plays nothing.
