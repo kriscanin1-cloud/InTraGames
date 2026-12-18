@@ -15,7 +15,10 @@ function getWorker() {
   if (typeof Worker === 'undefined') { workerBroken = true; return null; }
   try {
     worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => {
+    worker.onmessage = (event) => {
+      // only our own worker can post here; still, accept nothing from another origin and nothing we did not ask for
+      if (event.origin && event.origin !== window.location.origin) return;
+      const data = event.data ?? {};
       const p = pending.get(data.id);
       if (!p) return;
       pending.delete(data.id);

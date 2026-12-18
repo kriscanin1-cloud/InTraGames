@@ -6,8 +6,14 @@
  *   out: { id, move }  or  { id, error }
  */
 const logics = import.meta.glob('../games/*/logic.js');
+const LEVELS = ['easy', 'medium', 'hard'];
 
-self.onmessage = async ({ data: { id, slug, state, level } }) => {
+self.onmessage = async (event) => {
+  // A dedicated worker only hears the page that started it (its messages carry an empty origin). Anything else,
+  // or a message that is not a well-formed request, is ignored.
+  if (event.origin && event.origin !== self.location.origin) return;
+  const { id, slug, state, level } = event.data ?? {};
+  if (!Number.isInteger(id) || typeof slug !== 'string' || !state || typeof state !== 'object' || !LEVELS.includes(level)) return;
   try {
     const load = logics[`../games/${slug}/logic.js`];
     if (!load) throw new Error(`unknown game ${slug}`);
