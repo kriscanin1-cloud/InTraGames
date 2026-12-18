@@ -10,6 +10,7 @@ export default {
   originDe: 'Europa',
   players: '2',
   duration: '10–25 min',
+  glyph: 'morris', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)
   difficulty: 2,
   description: {
     en: 'Place nine pieces, then slide them to line up three in a row. Every mill takes one of your opponent\'s pieces.',

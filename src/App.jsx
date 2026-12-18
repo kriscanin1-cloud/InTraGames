@@ -1,25 +1,39 @@
 import { Suspense, useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/platform/Navbar';
+import SettingsSheet from './components/platform/SettingsSheet';
 import UpdateBanner from './components/platform/UpdateBanner';
-import Home from './pages/Home';
 import Catalog from './pages/Catalog';
+import Playing from './pages/Playing';
+import Stats from './pages/Stats';
 import { playableGames } from './games/registry';
 import { prefs } from './prefs';
+import { applyTheme } from './theme';
 
-/** The whole app: language, navigation, one route per playable game (each loaded on demand). */
+/**
+ * The whole app: three sections (Games, Playing now, Statistics), settings (theme, language), one route per game.
+ * Old addresses keep working: /games is the catalog, /games/<slug> the game.
+ */
 export default function Platform() {
   // saved choice first, then the browser's language, then English
   const [lang, setLangState] = useState(() => prefs.getLang(typeof navigator !== 'undefined' ? navigator.languages : []));
   const setLang = (l) => { setLangState(l); prefs.setLang(l); };
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
+  const [theme, setThemeState] = useState(() => prefs.getTheme());
+  const setTheme = (th) => { setThemeState(th); prefs.setTheme(th); };
+  useEffect(() => { applyTheme(theme); }, [theme]);
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-      <Navbar lang={lang} setLang={setLang} />
+      <Navbar lang={lang} onOpenSettings={() => setSettingsOpen(true)} />
       <Routes>
-        <Route path="/" element={<Home lang={lang} />} />
+        <Route path="/" element={<Catalog lang={lang} />} />
         <Route path="/games" element={<Catalog lang={lang} />} />
+        <Route path="/playing" element={<Playing lang={lang} />} />
+        <Route path="/stats" element={<Stats lang={lang} />} />
         {playableGames.map(({ slug, Page }) => (
           <Route
             key={slug}
@@ -27,7 +41,9 @@ export default function Platform() {
             element={<Suspense fallback={<div style={{ padding: '3rem 1rem', textAlign: 'center' }}>…</div>}><Page lang={lang} /></Suspense>}
           />
         ))}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {settingsOpen && <SettingsSheet lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} onClose={() => setSettingsOpen(false)} />}
       <UpdateBanner lang={lang} />
     </BrowserRouter>
   );

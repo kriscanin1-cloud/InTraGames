@@ -9,6 +9,27 @@ import OnlineModal from './OnlineModal';
 import RulesModal from './RulesModal';
 import { soundEngine } from '../audio/sound';
 import { createAiClient } from '../ai/client';
+import { useNavigate } from 'react-router-dom';
+import { progress, replay } from '../progress';
+import { games as allGames } from '../games/registry';
+import { appText, gameTitle } from '../appText';
+import { getTransport } from '../online/transport';
+import { useDialog } from './useDialog';
+
+/** "Start X? Your game of Y is not finished": only one game is in progress at a time. */
+function ReplaceDialog({ text, other, thisTitle, otherTitle, onStart, onBack }) {
+  const ref = useDialog(onBack);
+  return (
+    <div className="sheetScrim">
+      <section ref={ref} className="sheet" role="dialog" aria-modal="true" aria-labelledby="replace-title">
+        <h2 id="replace-title" className="sheetTitle">{text.title(thisTitle)}</h2>
+        <p className="sheetText">{other.mode === 'online' ? text.online(otherTitle) : text.local(otherTitle, other.moves.length)}</p>
+        <button className="btn primary" onClick={onStart}>{text.start(thisTitle)}</button>
+        <button className="btn" onClick={onBack}>{text.back(otherTitle)}</button>
+      </section>
+    </div>
+  );
+}
 import '../styles/game.css';
 
 /**
@@ -43,23 +64,42 @@ export default function GameShell({
   rulesVisuals,      // data for the rules dialog (games/<slug>/rulesVisuals.js)
   renderBoard,
 }) {
-  const [state, setState] = useState(initialState);
-  const [mode, setMode] = useState('ai');
-  const [aiThinking, setAiThinking] = useState(false);
-  const [level, setLevelState] = useState(() => prefs.getLevel());
+  // The game in progress on this device. If it is this game (and not online), it is rebuilt from its moves.
+  const [restored] = useState(() => {
+    const cg = progress.currentGame();
+    if (!cg || cg.slug !== slug || cg.mode === 'online') return null;
+    const r = replay({ initialState, applyMove }, cg.moves);
+    return r && !r.state.gameOver ? { ...cg, ...r } : null;
+  });
+  // ... and if it is another game, ask before this one starts
+  const [blocker, setBlocker] = useState(() => {
+    const cg = progress.currentGame();
+    return cg && cg.slug !== slug ? cg : null;
+  });
+
+  const [state, setState] = useState(() => restored?.state ?? initialState());
+  const [moveLog, setMoveLog] = useState(() => restored?.moves ?? []);
+  const startedAt = useRef(restored?.startedAt ?? Date.now());
+  const recorded = useRef(false); // the result of this game has gone into the statistics
+  const [mode, setMode] = useState(() => restored?.mode ?? 'ai');
+  const [aiThinking, setAiThinking] = useState(() => Boolean(restored && restored.mode === 'ai' && restored.state.currentPlayer === 1));
+  const [level, setLevelState] = useState(() => (restored?.mode === 'ai' ? restored.level : prefs.getLevel()));
   const setLevel = (l) => { setLevelState(l); prefs.setLevel(l); };
   const [animating, setAnimating] = useState([]);
   const [landed, setLanded] = useState([]);
-  const [history, setHistory] = useState([]);
+  const [history, setHistory] = useState(() => (restored ? restored.metas.map((m) => describeMove(m)) : []));
   const [soundOn, setSoundOn] = useState(() => prefs.getSound());
-  const [names, setNames] = useState(['Player 1', 'Player 2']);
+  const [names, setNames] = useState(() => (restored?.mode === 'pvp' ? restored.names : ['Player 1', 'Player 2']));
   const [showModal, setShowModal] = useState(false);
-  const [showRules, setShowRules] = useState(false);
+  // ?rules=1 (from the catalog's "Rules") opens the rules straight away
+  const [showRules, setShowRules] = useState(() => new URLSearchParams(window.location.search).get('rules') === '1');
   const [showOnline, setShowOnline] = useState(false);
   // a link like ...?room=K7M2 opens the join dialog with the code filled in (unless this browser already has a seat here)
   const [invite, setInvite] = useState(() => (prefs.getSession(gamePrefix) ? '' : normalizeRoomCode(new URLSearchParams(window.location.search).get('room'))));
 
   const t = translations[lang];
+  const at = appText[lang];
+  const navigate = useNavigate();
   const gt = gameTranslations[lang];
   const savedName = prefs.getName();
 
@@ -105,14 +145,31 @@ export default function GameShell({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Statistics and the saved game. `latest` lets the callbacks below see the current values.
+  const latest = useRef({});
+  latest.current = { state, moveLog, mode, level };
+
+  /** The local game is being left before its end: it counts as unfinished (against the computer) and is no longer saved. */
+  const abandonLocal = useCallback(() => {
+    const { state: s, moveLog: moves, mode: m, level: l } = latest.current;
+    if (moves.length > 0 && !s.gameOver && !recorded.current && m === 'ai') progress.record({ slug, mode: 'ai', result: 'unfinished', level: l });
+    recorded.current = true;
+    const cg = progress.currentGame();
+    if (cg && cg.slug === slug && cg.mode !== 'online') progress.setCurrentGame(null);
+  }, [slug]);
+
   const resetGame = useCallback((newNames) => {
+    abandonLocal();
+    recorded.current = false;
+    startedAt.current = Date.now();
+    setMoveLog([]);
     setState(initialState());
     setAiThinking(false);
     setAnimating([]);
     setLanded([]);
     setHistory([]);
     if (newNames) setNames(newNames);
-  }, [initialState]);
+  }, [initialState, abandonLocal]);
 
   const handleModalStart = useCallback((n1, n2) => {
     prefs.setName(n1);
@@ -128,10 +185,10 @@ export default function GameShell({
       setShowModal(true);
     } else if (newMode === 'online') {
       setShowOnline(true);
-    } else {
+    } else if (latest.current.mode !== 'ai') {
       setMode('ai');
       resetGame();
-    }
+    } // already playing the computer: keep the game (a new one is "New game")
   }, [resetGame]);
 
   // Sound and animation of a finished move. Used by local and online play.
@@ -164,6 +221,7 @@ export default function GameShell({
     if (meta.illegal) return null;
     recordMove(meta, newState);
     setState(newState);
+    setMoveLog((log) => [...log, move]);
     return newState;
   }, [applyMove, recordMove]);
 
@@ -219,6 +277,69 @@ export default function GameShell({
   }, [online.gameState]);
   const onlineHistory = useMemo(() => online.metas.map((m) => describeMove(m)), [online.metas, describeMove]);
 
+  // Keep the local game on the device after every move, and put its result into the statistics when it ends.
+  useEffect(() => {
+    if (isOnline || blocker || moveLog.length === 0) return;
+    if (state.gameOver) {
+      if (!recorded.current) {
+        recorded.current = true;
+        const result = state.winner === 'draw' ? 'draw' : state.winner === 0 ? 'win' : 'loss';
+        progress.record({ slug, mode: mode === 'pvp' ? 'pvp' : 'ai', result, level });
+      }
+      const cg = progress.currentGame();
+      if (cg && cg.slug === slug && cg.mode !== 'online') progress.setCurrentGame(null);
+      return;
+    }
+    progress.setCurrentGame({ slug, mode: mode === 'pvp' ? 'pvp' : 'ai', level, names, moves: moveLog, startedAt: startedAt.current });
+  }, [moveLog, state, mode, level, names, isOnline, blocker, slug]);
+
+  // Online: the room is the game in progress until it ends; its result counts once.
+  const onlineRecorded = useRef('');
+  useEffect(() => {
+    const g = online.gameState;
+    if (!g || !online.roomCode || online.playerSeat === null) return;
+    if (!g.gameOver) {
+      const cg = progress.currentGame();
+      if (!cg || cg.slug !== slug || cg.mode !== 'online' || cg.code !== online.roomCode) {
+        progress.setCurrentGame({ slug, mode: 'online', prefix: gamePrefix, code: online.roomCode, seat: online.playerSeat, startedAt: Date.now() });
+      }
+      return;
+    }
+    if (onlineRecorded.current === online.roomCode) return;
+    onlineRecorded.current = online.roomCode;
+    const result = g.winner === 'draw' ? 'draw' : g.winner === online.playerSeat ? 'win' : 'loss';
+    progress.record({ slug, mode: 'online', result });
+    const cg = progress.currentGame();
+    if (cg && cg.mode === 'online' && cg.code === online.roomCode) progress.setCurrentGame(null);
+  }, [online.gameState, online.roomCode, online.playerSeat, slug, gamePrefix]);
+
+  /** Leaving an online room: unfinished if the game had started, and it is no longer the game in progress. */
+  const leaveOnline = useCallback(() => {
+    const g = online.gameState;
+    if (g && !g.gameOver && (g.seq ?? 0) > 0 && onlineRecorded.current !== online.roomCode) {
+      onlineRecorded.current = online.roomCode;
+      progress.record({ slug, mode: 'online', result: 'unfinished' });
+    }
+    const cg = progress.currentGame();
+    if (cg && cg.mode === 'online' && cg.code === online.roomCode) progress.setCurrentGame(null);
+    online.leaveRoom();
+  }, [online, slug]);
+
+  /** The other game in progress is given up so this one can start. */
+  const replaceOther = useCallback(async () => {
+    const other = blocker;
+    if (!other) return;
+    if (other.mode === 'online') {
+      try { await getTransport().leaveRoom({ game: other.prefix, code: other.code, seat: other.seat }); } catch { /* offline: the room expires */ }
+      prefs.setSession(other.prefix, null);
+      progress.record({ slug: other.slug, mode: 'online', result: 'unfinished' });
+    } else if (other.mode === 'ai') {
+      progress.record({ slug: other.slug, mode: 'ai', result: 'unfinished', level: other.level });
+    }
+    progress.setCurrentGame(null);
+    setBlocker(null);
+  }, [blocker]);
+
   // Status line
   const [score0, score1] = hasScores ? getScores(activeState) : [null, null];
   const winnerText = (winner) => (winner === 'draw' ? t.draw : hasScores ? t.winPlayer(playerNames[winner], score0, score1) : t.winName(playerNames[winner]));
@@ -261,21 +382,22 @@ export default function GameShell({
   return (
     <div className="app">
       <header className="header">
-        <div className="ornament" aria-hidden="true">— ✦ —</div>
         <h1>{gt.title}</h1>
         <p className="subtitle">{gt.subtitle}</p>
       </header>
 
       <div className="modeBar">
-        <button className={`modeBtn ${mode === 'pvp' ? 'active' : ''}`} onClick={() => handleModeChange('pvp')}>
+        <div className="segment" role="group">
+        <button className={`modeBtn ${mode === 'pvp' ? 'active' : ''}`} aria-pressed={mode === 'pvp'} onClick={() => handleModeChange('pvp')}>
           {t.twoPlayers}
         </button>
-        <button className={`modeBtn ${mode === 'ai' ? 'active' : ''}`} onClick={() => handleModeChange('ai')}>
+        <button className={`modeBtn ${mode === 'ai' && !isOnline ? 'active' : ''}`} aria-pressed={mode === 'ai' && !isOnline} onClick={() => handleModeChange('ai')}>
           {t.vsAI}
         </button>
-        <button className={`modeBtn ${isOnline ? 'active' : ''}`} onClick={() => handleModeChange('online')}>
+        <button className={`modeBtn ${isOnline ? 'active' : ''}`} aria-pressed={isOnline} onClick={() => handleModeChange('online')}>
           {t.online}
         </button>
+        </div>
         <div className="rightControls">
           <button className="rulesBtn" onClick={() => setShowRules(true)}>{t.rules}</button>
           <button className={`soundBtn ${soundOn ? '' : 'muted'}`} onClick={() => setSoundOn((s) => !s)} aria-label={t.sound} aria-pressed={soundOn}>
@@ -287,11 +409,13 @@ export default function GameShell({
       {mode === 'ai' && (
         <div className="levelBar" role="radiogroup" aria-label={t.level.label}>
           <span className="levelLabel">{t.level.label}</span>
+          <span className="segment">
           {['easy', 'medium', 'hard'].map((id) => (
             <button key={id} role="radio" aria-checked={level === id} className={`levelBtn ${level === id ? 'active' : ''}`} onClick={() => setLevel(id)}>
               {t.level[id]}
             </button>
           ))}
+          </span>
         </div>
       )}
 
@@ -339,7 +463,7 @@ export default function GameShell({
 
       <div className="bottomBar">
         {isOnline ? (
-          <button className="btn" onClick={() => { online.leaveRoom(); setMode('ai'); resetGame(); }}>
+          <button className="btn" onClick={() => { leaveOnline(); setMode('ai'); resetGame(); }}>
             {t.leaveRoom}
           </button>
         ) : (
@@ -349,12 +473,20 @@ export default function GameShell({
         )}
       </div>
 
+      {blocker && (() => {
+        const otherMeta = allGames.find((g) => g.slug === blocker.slug);
+        const thisMeta = allGames.find((g) => g.slug === slug);
+        return otherMeta && thisMeta ? (
+          <ReplaceDialog text={at.replace} other={blocker} thisTitle={gameTitle(thisMeta, lang)} otherTitle={gameTitle(otherMeta, lang)}
+            onStart={replaceOther} onBack={() => navigate(`/games/${blocker.slug}`)} />
+        ) : null;
+      })()}
       {showModal && <NameModal t={t} initialName={savedName} onStart={handleModalStart} />}
       {showRules && (
         <RulesModal
           t={{ ...t, ...gt }}
           visuals={rulesVisuals}
-          onClose={() => setShowRules(false)}
+          onClose={() => { setShowRules(false); if (window.location.search.includes('rules=')) window.history.replaceState(null, '', window.location.pathname); }}
         />
       )}
       {showOnline && (
@@ -364,15 +496,17 @@ export default function GameShell({
           initialView={invite ? 'join' : 'menu'}
           initialCode={invite}
           onClose={closeOnline}
-          onCancel={() => { online.leaveRoom(); setMode('ai'); closeOnline(); }}
+          onCancel={() => { leaveOnline(); setMode('ai'); closeOnline(); }}
           onCreate={async (name) => {
             const code = await online.createRoom(name);
+            abandonLocal(); // an online room becomes the game in progress
             prefs.setName(name);
             setMode('online'); // the dialog stays open on the waiting view until the opponent joins
             return code;
           }}
           onJoin={async (code, name) => {
             await online.joinRoom(code, name);
+            abandonLocal();
             prefs.setName(name);
             setMode('online');
             closeOnline();

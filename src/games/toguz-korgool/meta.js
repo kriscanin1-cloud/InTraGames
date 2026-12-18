@@ -9,11 +9,12 @@ export default {
   originDe: 'Zentralasien',
   players: '2',
   duration: '20–40 min',
+  glyph: 'pits:9', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)
   difficulty: 2,
   description: {
-    en: 'Ancient mancala-type game of the Kyrgyz nomads. Capture stones by landing on even-numbered pits.',
-    ru: 'Древняя игра кыргызских кочевников. Захватывай камешки, попадая на чётные лунки соперника.',
-    de: 'Altes Mankalaspiel der kirgisischen Nomaden. Steine durch gerade Mulden des Gegners erbeuten.'
+    en: 'Nine pits each. An even number in your opponent\'s pit is yours, and a tuzdyk keeps bringing you stones until the end.',
+    ru: 'По девять лунок у каждого. Чётное число в лунке соперника — ваше, а туздык приносит камни до конца партии.',
+    de: 'Je neun Mulden. Eine gerade Zahl in der Mulde des Gegners gehört dir, und ein Tuzdyk bringt dir Steine bis zum Schluss.',
   },
   tags: [
     'strategy',

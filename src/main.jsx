@@ -10,6 +10,11 @@ import '@fontsource/philosopher/700.css';
 import './index.css';
 import './online'; // picks the online backend (Firebase)
 import Platform from './App';
+import { prefs } from './prefs';
+import { applyTheme } from './theme';
+
+// before the first paint, so a dark theme picked in Settings does not flash light
+applyTheme(prefs.getTheme());
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

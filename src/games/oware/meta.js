@@ -9,6 +9,7 @@ export default {
   originDe: 'Westafrika',
   players: '2',
   duration: '15–30 min',
+  glyph: 'pits:6', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)
   difficulty: 2,
   description: {
     en: 'Ancient West African strategy game. Capture stones by landing on pits of 2 or 3. Beware the Grand Slam!',

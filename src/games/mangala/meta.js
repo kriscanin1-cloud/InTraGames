@@ -9,6 +9,7 @@ export default {
   originDe: 'Naher Osten',
   players: '2',
   duration: '10–20 min',
+  glyph: 'pits:6:stores', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)
   difficulty: 1,
   description: {
     en: 'Sow stones into your treasure and win extra turns. An even pit on the other side, or an empty one on yours, wins you stones.',

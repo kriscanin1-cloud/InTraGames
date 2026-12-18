@@ -17,7 +17,6 @@ export default function NameModal({ t, initialName = '', onStart }) {
   return (
     <div className={styles.overlay}>
       <div className={styles.modal} ref={ref} role="dialog" aria-modal="true" aria-labelledby="names-title">
-        <div className={styles.ornament}>— ✦ —</div>
         <h2 className={styles.title} id="names-title">{t.enterNames}</h2>
         <div className={styles.fields}>
           <div className={styles.field}>

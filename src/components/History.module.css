@@ -1,6 +1,6 @@
 .panel {
-  background: #e3d6bc;
-  border: 1px solid rgba(35,30,26,0.3);
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
   border-radius: 10px;
   overflow: hidden;
   display: flex;
@@ -10,10 +10,10 @@
 
 .header {
   padding: 0.7rem 1rem;
-  border-bottom: 1px solid rgba(35,30,26,0.2);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
   font-size: 0.72rem;
   letter-spacing: 0.01em;
-  color: #7a2017;
+  color: var(--primary-strong);
   font-weight: 500;
   flex-shrink: 0;
 }
@@ -26,13 +26,13 @@
   flex-direction: column;
   gap: 3px;
   scrollbar-width: thin;
-  scrollbar-color: #9b2d20 transparent;
+  scrollbar-color: var(--primary) transparent;
 }
 
 .empty {
   padding: 0.6rem;
   font-size: 0.8rem;
-  color: #7a2017;
+  color: var(--primary-strong);
   font-weight: 300;
 }
 
@@ -48,19 +48,19 @@
   padding: 0.4rem 0.5rem;
   border-radius: 4px;
   font-size: 0.8rem;
-  color: #231e1a;
+  color: var(--ink);
   animation: slideIn 0.18s ease-out;
-  background: rgba(255,255,255,0.5);
-  border: 0.5px solid rgba(35,30,26,0.15);
+  background: var(--surface);
+  border: 0.5px solid color-mix(in srgb, var(--ink) 15%, transparent);
 }
 .item:last-child {
-  background: rgba(255,255,255,0.8);
-  border-color: rgba(35,30,26,0.3);
+  background: var(--raised);
+  border-color: color-mix(in srgb, var(--ink) 30%, transparent);
 }
 
 .num {
   font-size: 0.68rem;
-  color: #7a2017;
+  color: var(--primary-strong);
   min-width: 18px;
   font-weight: 400;
   padding-top: 1px;
@@ -73,18 +73,18 @@
   flex-shrink: 0;
   margin-top: 4px;
 }
-.p1 { background: #d49a1f; }
-.p2 { background: #4a8e8c; }
+.p1 { background: var(--stone-a); }
+.p2 { background: var(--primary); }
 
 .text {
   flex: 1;
   line-height: 1.4;
-  color: #231e1a;
+  color: var(--ink);
   font-weight: 400;
 }
 
 .capture {
-  color: #7a2017;
+  color: var(--primary-strong);
   font-size: 0.75rem;
   font-weight: 500;
 }

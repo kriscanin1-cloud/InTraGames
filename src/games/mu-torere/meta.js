@@ -10,6 +10,7 @@ export default {
   originDe: 'Ozeanien',
   players: '2',
   duration: '5–15 min',
+  glyph: 'star', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)
   difficulty: 1,
   description: {
     en: 'Eight points around a star and a free centre. Nothing is captured: you win by leaving your opponent with no move.',

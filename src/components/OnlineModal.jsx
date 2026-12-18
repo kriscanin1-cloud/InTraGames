@@ -74,7 +74,6 @@ export default function OnlineModal({ t, initialName = '', initialView = 'menu',
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={(e) => e.stopPropagation()} ref={ref} role="dialog" aria-modal="true" aria-labelledby="online-title">
         <button className={styles.closeBtn} onClick={onClose} aria-label={t.close}>✕</button>
-        <div className={styles.ornament}>— ✦ —</div>
         <h2 className={styles.title} id="online-title">{m.title}</h2>
 
         {view === 'menu' && (

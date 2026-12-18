@@ -58,7 +58,7 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 2. **New game**: the contract test covers its state and moves. Its state may use at most 3 nesting levels (`state.board[row][col]`), key names of letters and digits (up to 16), short strings (up to 12) and numbers within +-1,000,000. Anything else is refused by the rules on purpose.
 3. **Dependencies**: `npm audit --omit=dev`. Review whether a finding is in code that ships to the browser (`dist/`) before deciding urgency.
 4. **Secrets**: nothing secret in the repo (the Firebase web config is public by design; the service-account key lives only in the GitHub secret `FIREBASE_SERVICE_ACCOUNT`).
-5. **Browser side**: CSP in `vite.config.js` still minimal; no `innerHTML`/`eval`; names from the other player go through `sanitizeName`; saved preferences are validated on read.
+5. **Browser side**: CSP in `vite.config.js` still minimal; no `innerHTML`/`eval`; names from the other player go through `sanitizeName`; saved preferences, the saved game and the statistics are validated on read (`prefs.js`, `progress.js`), and a saved game is re-played move by move before it is shown.
 6. **Workflows**: least-privilege `permissions`, actions pinned to commit SHAs.
 
 ### Log

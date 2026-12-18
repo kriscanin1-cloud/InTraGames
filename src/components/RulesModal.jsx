@@ -13,7 +13,6 @@ export default function RulesModal({ t, visuals, onClose }) {
     <div className={styles.overlay} onClick={onClose}>
       <div className={styles.modal} onClick={e => e.stopPropagation()} ref={ref} role="dialog" aria-modal="true" aria-labelledby="rules-title">
         <button className={styles.closeBtn} onClick={onClose} aria-label={t.close}>✕</button>
-        <div className={styles.ornament} aria-hidden="true">— ✦ —</div>
         <h2 className={styles.title} id="rules-title">{t.rulesTitle}</h2>
 
         <div className={styles.stepIndicator}>

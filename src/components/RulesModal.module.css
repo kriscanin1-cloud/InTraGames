@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(42, 31, 18, 0.5);
+  background: var(--scrim);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -10,9 +10,9 @@
 }
 
 .modal {
-  background: var(--bg, #e9dec8);
-  border: 1px solid rgba(35,30,26,0.35);
-  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
   padding: 2rem;
   width: 100%;
   max-width: 480px;
@@ -33,7 +33,7 @@
   border: none;
   cursor: pointer;
   font-size: 0.85rem;
-  color: var(--clay, #9b2d20);
+  color: var(--clay, var(--primary));
   opacity: 0.6;
   transition: opacity 0.2s;
   padding: 4px 8px;
@@ -41,7 +41,7 @@
 .closeBtn:hover { opacity: 1; }
 
 .ornament {
-  color: #d49a1f;
+  color: var(--stone-a);
   font-size: 0.9rem;
   letter-spacing: 0.5rem;
   opacity: 0.5;
@@ -51,7 +51,7 @@
   font-family: 'Philosopher', serif;
   font-size: 1.5rem;
   font-weight: 600;
-  color: #231e1a;
+  color: var(--ink);
   text-align: center;
   letter-spacing: 0.01em;
 }
@@ -65,7 +65,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: rgba(35,30,26,0.25);
+  background: color-mix(in srgb, var(--ink) 25%, transparent);
   cursor: pointer;
   transition: background 0.2s, transform 0.2s;
   border: none; padding: 0;
@@ -73,9 +73,9 @@
   box-shadow: 0 0 0 6px transparent; background-clip: padding-box;
 }
 .dot:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
-.dot:hover { background: rgba(35,30,26,0.5); }
+.dot:hover { background: color-mix(in srgb, var(--ink) 50%, transparent); }
 .activeDot {
-  background: #9b2d20;
+  background: var(--primary);
   transform: scale(1.2);
 }
 
@@ -89,8 +89,8 @@
 }
 
 .visualBoard {
-  background: #e3d6bc;
-  border: 1px solid rgba(35,30,26,0.3);
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
   border-radius: 10px;
   padding: 0.6rem 0.5rem;
   width: 100%;
@@ -101,7 +101,7 @@
 .visualKazan {
   width: 30px; height: 84px; flex-shrink: 0; border-radius: 15px;
   display: flex; align-items: center; justify-content: center;
-  border: 1.5px solid rgba(35,30,26,0.45); background: #d8c7a6;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent); background: var(--raised);
   font-weight: 600; font-size: 0.9rem; color: var(--ink);
 }
 
@@ -114,53 +114,52 @@
 
 .visualDivider {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(35,30,26,0.3), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 30%, transparent), transparent);
   margin: 4px 8px;
 }
 
 .visualPit {
-  width: 40px;
-  height: 40px;
+  /* shrinks to fit 9 pits on a narrow phone, up to 40px */
+  flex: 1 1 0; min-width: 0; max-width: 40px; aspect-ratio: 1;
   border-radius: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #a8946a;
-  background: #d8c9a9;
+  border: 1.5px solid var(--muted);
+  background: var(--raised);
   font-family: 'Philosopher', serif;
   font-size: 1rem;
   font-weight: 600;
-  color: #231e1a;
+  color: var(--ink);
   position: relative;
-  flex-shrink: 0;
 }
 
 .visualPit span { line-height: 1; }
 
 .source {
-  border-color: #b07d2a;
-  background: #faeeda;
-  color: #854f0b;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--stone-a) 22%, var(--surface));
+  color: var(--accent);
 }
 
 .highlight {
-  border-color: #378ADD;
-  background: #E6F1FB;
-  color: #185FA5;
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  color: var(--primary-strong);
 }
 
 .capture {
-  border-color: #3B6D11;
-  background: #EAF3DE;
-  color: #3B6D11;
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+  color: var(--primary);
 }
 
 .tuzPit {
-  border-color: #4a8e8c;
-  background: #e1f5ee;
-  color: #0f6e56;
-  box-shadow: 0 0 8px rgba(74,142,140,0.3);
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  color: var(--primary-strong);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
 .pitNote {
@@ -170,7 +169,7 @@
   transform: translateX(-50%);
   font-size: 0.5rem;
   font-family: 'Golos Text', sans-serif;
-  color: #3B6D11;
+  color: var(--primary);
   white-space: nowrap;
   font-weight: 500;
 }
@@ -182,7 +181,7 @@
   transform: translateX(-50%);
   font-size: 0.5rem;
   font-family: 'Golos Text', sans-serif;
-  background: #4a7c7a;
+  background: var(--primary);
   color: white;
   padding: 1px 4px;
   border-radius: 2px;
@@ -192,7 +191,7 @@
 
 .visualCaption {
   font-size: 0.72rem;
-  color: #4a4036;
+  color: var(--muted);
   opacity: 0.7;
   font-weight: 300;
   text-align: center;
@@ -209,27 +208,27 @@
 .scoreBox {
   text-align: center;
   padding: 0.75rem 1.5rem;
-  border: 1px solid rgba(35,30,26,0.3);
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
   border-radius: 8px;
-  background: #e3d6bc;
+  background: var(--bg);
 }
 .scoreNum {
   font-family: 'Philosopher', serif;
   font-size: 2rem;
   font-weight: 600;
-  color: #231e1a;
+  color: var(--ink);
   line-height: 1;
 }
 .scoreLabel {
   font-size: 0.72rem;
-  color: #4a4036;
+  color: var(--muted);
   margin-top: 0.25rem;
   font-weight: 300;
 }
 .scoreSep {
   font-family: 'Philosopher', serif;
   font-size: 1.2rem;
-  color: #9b2d20;
+  color: var(--primary);
   opacity: 0.5;
 }
 
@@ -241,7 +240,7 @@
 .stepCounter {
   font-size: 0.65rem;
   letter-spacing: 0.01em;
-  color: #9b2d20;
+  color: var(--primary);
   opacity: 0.7;
   font-weight: 300;
   margin-bottom: 0.3rem;
@@ -250,12 +249,12 @@
   font-family: 'Philosopher', serif;
   font-size: 1.2rem;
   font-weight: 600;
-  color: #231e1a;
+  color: var(--ink);
   margin-bottom: 0.5rem;
 }
 .stepText {
   font-size: 0.85rem;
-  color: #4a4036;
+  color: var(--muted);
   line-height: 1.7;
   font-weight: 300;
   max-width: 380px;
@@ -270,33 +269,21 @@
   gap: 0.5rem;
 }
 .navBtn {
-  font-family: 'Golos Text', sans-serif;
-  font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  padding: 0.52rem 1.4rem;
-  border-radius: 2px;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: 1px solid rgba(35,30,26,0.4);
-  background: transparent;
-  color: #9b2d20;
-  flex: 1;
+  font-family: var(--sans); font-size: 0.95rem; font-weight: 600;
+  min-height: 44px; padding: 0 1.3rem; border-radius: 10px; cursor: pointer;
+  background: var(--primary); color: var(--on-primary); border: none;
 }
-.navBtn:hover {
-  border-color: #7a2017;
-  color: #7a2017;
-  background: rgba(35,30,26,0.06);
-}
+.navBtn:hover { background: var(--primary-strong); }
+.navBtn:first-child { background: transparent; color: var(--primary); border: 1px solid var(--line); }
 .hidden {
   visibility: hidden;
 }
 
 .landed {
-  border-color: #9b2d20;
-  background: #f5e6d0;
-  box-shadow: 0 0 0 2px rgba(35,30,26,0.3);
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--stone-a) 22%, var(--surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 30%, transparent);
 }
 .landed span {
-  color: #7a2017;
+  color: var(--primary-strong);
 }

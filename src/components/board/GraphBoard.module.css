@@ -2,17 +2,17 @@
 .small { max-width: 220px; }
 
 .edge { stroke: var(--ink-soft); stroke-width: 0.9; stroke-linecap: round; opacity: 0.75; }
-.point { fill: var(--felt-dark); stroke: var(--ink); stroke-width: 0.7; }
+.point { fill: var(--point); stroke: var(--muted); stroke-width: 0.6; }
 .markTo { stroke: var(--madder); stroke-width: 1.3; }
-.target { fill: rgba(46, 140, 134, 0.35); stroke: var(--turquoise); stroke-width: 1.4; animation: targetPulse 1.6s ease-in-out infinite; }
-@keyframes targetPulse { 50% { fill: rgba(46, 140, 134, 0.6); } }
+.target { fill: var(--surface); stroke: var(--primary); stroke-width: 1.2; animation: targetPulse 1.8s ease-in-out infinite; }
+@keyframes targetPulse { 50% { fill: color-mix(in srgb, var(--primary) 30%, var(--surface)); } }
 
 .label { font: 400 3.4px 'Golos Text', sans-serif; fill: var(--ink-soft); text-anchor: middle; pointer-events: none; }
 
 .piece { transition: transform 0.28s ease; }
 .stone { stroke: var(--ink); stroke-width: 0.8; }
-.p0 .stone { fill: var(--saffron); }
-.p1 .stone { fill: var(--indigo); }
+.p0 .stone { fill: var(--stone-a); }
+.p1 .stone { fill: var(--stone-b); }
 .shine { fill: rgba(255, 255, 255, 0.38); }
 .halo { fill: none; stroke: transparent; stroke-width: 1.2; }
 .movable { cursor: pointer; }
@@ -37,7 +37,7 @@
 
 .hit { fill: transparent; cursor: pointer; }
 .focusable { cursor: pointer; outline: none; }
-.focusable:focus-visible .point { stroke: var(--indigo); stroke-width: 1.8; }
+.focusable:focus-visible .point { stroke: var(--primary); stroke-width: 1.8; }
 .movable:focus-visible .halo, .removable:focus-visible .halo { stroke: var(--indigo); stroke-width: 2.2; }
 
 @media (prefers-reduced-motion: reduce) {

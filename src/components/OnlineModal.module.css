@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(42, 31, 18, 0.5);
+  background: var(--scrim);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -10,8 +10,8 @@
 }
 
 .modal {
-  background: var(--bg, #e9dec8);
-  border: 1px solid rgba(35,30,26,0.35);
+  background: var(--bg, var(--raised));
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
   border-radius: 14px;
   padding: 2rem 2.5rem;
   width: 100%;
@@ -30,7 +30,7 @@
   border: none;
   cursor: pointer;
   font-size: 0.85rem;
-  color: #9b2d20;
+  color: var(--primary);
   opacity: 0.6;
   transition: opacity 0.2s;
   padding: 4px 8px;
@@ -38,7 +38,7 @@
 .closeBtn:hover { opacity: 1; }
 
 .ornament {
-  color: #d49a1f;
+  color: var(--stone-a);
   font-size: 0.9rem;
   letter-spacing: 0.5rem;
   opacity: 0.5;
@@ -48,7 +48,7 @@
   font-family: 'Philosopher', serif;
   font-size: 1.4rem;
   font-weight: 600;
-  color: #231e1a;
+  color: var(--ink);
   text-align: center;
 }
 
@@ -67,16 +67,16 @@
   padding: 0.7rem 1.5rem;
   border-radius: 2px;
   cursor: pointer;
-  border: 1px solid rgba(35,30,26,0.4);
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
   background: transparent;
-  color: #9b2d20;
+  color: var(--primary);
   transition: all 0.2s;
   width: 100%;
 }
 .menuBtn:hover {
-  background: rgba(35,30,26,0.08);
-  border-color: #7a2017;
-  color: #7a2017;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-color: var(--primary-strong);
+  color: var(--primary-strong);
 }
 
 .form {
@@ -91,15 +91,15 @@
   font-size: 0.85rem;
   padding: 0.55rem 0.85rem;
   border-radius: 3px;
-  border: 1px solid rgba(35,30,26,0.35);
-  background: #e3d6bc;
-  color: #231e1a;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  background: var(--bg);
+  color: var(--ink);
   outline: none;
   transition: border-color 0.2s;
   width: 100%;
 }
-.input:focus { border-color: #9b2d20; }
-.input::placeholder { color: rgba(35,30,26,0.5); }
+.input:focus { border-color: var(--primary); }
+.input::placeholder { color: color-mix(in srgb, var(--ink) 50%, transparent); }
 
 .btn {
   font-family: 'Golos Text', sans-serif;
@@ -110,12 +110,12 @@
   border-radius: 2px;
   cursor: pointer;
   border: none;
-  background: #9b2d20;
+  background: var(--primary);
   color: white;
   transition: background 0.2s;
   width: 100%;
 }
-.btn:hover { background: #7a2017; }
+.btn:hover { background: var(--primary-strong); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 
 .back {
@@ -123,7 +123,7 @@
   font-size: 0.72rem;
   background: transparent;
   border: none;
-  color: #9b2d20;
+  color: var(--primary);
   cursor: pointer;
   opacity: 0.7;
   letter-spacing: 0.01em;
@@ -134,7 +134,7 @@
 
 .error {
   font-size: 0.75rem;
-  color: #a03030;
+  color: var(--danger);
   text-align: center;
 }
 
@@ -148,7 +148,7 @@
 
 .waitingText {
   font-size: 0.8rem;
-  color: #4a4036;
+  color: var(--muted);
   font-weight: 300;
   text-align: center;
 }
@@ -157,17 +157,17 @@
   font-family: 'Philosopher', serif;
   font-size: 2.5rem;
   font-weight: 600;
-  color: #9b2d20;
+  color: var(--primary);
   letter-spacing: 0.01em;
-  border: 1px solid rgba(35,30,26,0.3);
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
   padding: 0.5rem 1.5rem;
   border-radius: 6px;
-  background: #e3d6bc;
+  background: var(--bg);
 }
 
 .waitingDots {
   font-size: 0.8rem;
-  color: #4a4036;
+  color: var(--muted);
   font-weight: 300;
   opacity: 0.7;
 }

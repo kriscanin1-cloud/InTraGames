@@ -1,92 +1,44 @@
-.nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.85rem 2rem 0.6rem;
-  background: var(--felt);
-  position: sticky;
-  top: 0;
-  z-index: 100;
+.bar {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: calc(0.7rem + env(safe-area-inset-top)) 1.5rem 0.7rem;
+  /* solid on purpose: a backdrop-filter here would trap the phone tab bar (position: fixed) inside the header */
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
-/* horn band hangs under the bar like a shyrdak edge */
-.nav::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0; bottom: -12px;
-  height: 12px;
-  background-color: var(--madder);
-  -webkit-mask: var(--horn) repeat-x 0 0 / 24px 12px;
-  mask: var(--horn) repeat-x 0 0 / 24px 12px;
-  pointer-events: none;
-}
+.logo { font-family: var(--serif); font-size: 1.5rem; font-weight: 700; color: var(--ink); text-decoration: none; }
+.logoTra { color: var(--primary); }
 
-.logo {
-  font-family: var(--serif);
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: var(--ink);
-  text-decoration: none;
+.tabs { display: flex; gap: 0.25rem; }
+.tab {
+  position: relative; display: flex; align-items: center; gap: 0.45rem;
+  min-height: 44px; padding: 0 0.9rem; border-radius: 22px;
+  color: var(--muted); text-decoration: none; font-size: 0.95rem; font-weight: 500;
 }
-.logoIn { color: var(--madder); }
-.logoGames { font-weight: 400; color: var(--indigo); margin-left: 1px; }
+.tab svg { width: 20px; height: 20px; }
+.tab:hover { color: var(--ink); }
+.active { color: var(--primary); background: var(--raised); font-weight: 600; }
+.dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
-.links { display: flex; gap: 1.75rem; }
-
-.link {
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: var(--ink-soft);
-  text-decoration: none;
-  padding: 0.2rem 0;
-  border-bottom: 2px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
+.settings {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink);
+  font: 500 0.9rem var(--sans); cursor: pointer;
 }
-.link:hover { color: var(--madder); }
-.active { color: var(--ink); border-bottom-color: var(--madder); }
+.settings:hover { border-color: var(--primary); }
 
-.langBar {
-  display: flex;
-  border: 1.5px solid var(--ink);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.langBtn {
-  font-family: var(--sans);
-  font-size: 0.78rem;
-  font-weight: 500;
-  padding: 0.28rem 0.6rem;
-  cursor: pointer;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  transition: background 0.15s, color 0.15s;
-}
-.langBtn:hover { background: rgba(35,30,26,0.08); }
-.activeLang { background: var(--indigo); color: var(--wool-white); }
-
-@media (max-width: 600px) {
-  .nav { padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.5rem; }
+/* phones: the sections become a tab bar at the bottom */
+@media (max-width: 760px) {
+  .bar { padding: calc(0.55rem + env(safe-area-inset-top)) 1rem 0.55rem; }
   .logo { font-size: 1.35rem; }
-
-  /* bottom tab bar, like a native app */
-  .links {
-    position: fixed;
-    left: 0; right: 0; bottom: 0;
-    z-index: 200;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0;
-    background: var(--wool-white);
-    border-top: 2px solid var(--ink);
-    padding-bottom: env(safe-area-inset-bottom);
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 200;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;
+    background: var(--surface); border-top: 1px solid var(--line);
+    padding: 4px 4px calc(6px + env(safe-area-inset-bottom));
   }
-  .link {
-    text-align: center;
-    padding: 1rem 0;
-    font-size: 1rem;
-    border-bottom: none;
-    border-top: 4px solid transparent;
-  }
-  .link + .link { border-left: 2px solid var(--ink); }
-  .active { background: var(--indigo); color: var(--wool-white); border-top-color: var(--saffron); }
+  .tab { flex-direction: column; gap: 3px; justify-content: center; padding: 6px 0; border-radius: 0; font-size: 0.72rem; background: transparent; }
+  .tab svg { width: 24px; height: 24px; }
+  .active { background: transparent; }
+  .dot { top: 6px; right: calc(50% - 18px); }
 }

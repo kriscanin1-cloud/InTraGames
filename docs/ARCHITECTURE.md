@@ -99,3 +99,16 @@ Each game is a separate lazy chunk (about 6-8 kB); the shared board code and Fir
 ## Building for the App Store (Capacitor)
 
 The web base path is not hard-coded: `VITE_BASE` (default `/InTraGames/`) feeds Vite, the router, the PWA manifest and `index.html`. A native build uses `VITE_BASE=/` and `VITE_PUBLIC_URL=https://kriscanin1-cloud.github.io/InTraGames`, so invite links still point at the web version.
+
+## The app around the games
+
+- **Sections**: `/` games catalog (also `/games`), `/playing` the game in progress, `/stats` statistics (`src/pages`). On a phone the
+  sections are a tab bar at the bottom (`components/platform/Navbar.jsx`), on a wide screen they sit in the top bar.
+- **Settings** (`components/platform/SettingsSheet.jsx`): theme and language. The theme follows the device unless the person picks
+  light or dark (`src/theme.js` sets `html[data-theme]`); every colour is a token in `src/index.css`, defined for both themes.
+  Interface texts: `src/appText.js` (app), `src/i18n.js` (game page), `games/<slug>/i18n.js` (each game).
+- **One game at a time** (`src/progress.js`): a local game is saved after every move as its list of moves and rebuilt by re-playing
+  them; an online room is saved as its code and seat. Opening another game asks first ("Start X? Your game of Y is not finished").
+- **Statistics** (`src/progress.js`): per game, against the computer and online: won, lost, drawn, unfinished, and the strongest
+  level beaten. Two players at one screen only count as played. Everything stays on the device (no account yet).
+- A game's `meta.js` may give `glyph` (`pits:9`, `pits:6:stores`, `star`, `morris`), the small board drawing in the catalog.

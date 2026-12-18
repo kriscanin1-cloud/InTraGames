@@ -43,6 +43,14 @@ export function createPrefs(storage) {
     getLevel: () => (['easy', 'medium', 'hard'].includes(read('level')) ? read('level') : 'medium'),
     setLevel: (level) => ['easy', 'medium', 'hard'].includes(level) && write('level', level),
 
+    /** Colour theme: 'system' follows the device; 'light' / 'dark' when the person picked one. */
+    getTheme: () => (['light', 'dark'].includes(read('theme')) ? read('theme') : 'system'),
+    setTheme: (theme) => write('theme', theme === 'light' || theme === 'dark' ? theme : null),
+
+    /** Raw access for modules that validate their own data (src/progress.js). */
+    read,
+    write,
+
     getSound: () => read('sound') !== false, // on unless explicitly switched off
     setSound: (on) => write('sound', Boolean(on)),
 

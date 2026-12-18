@@ -1,35 +1,58 @@
 
 /* InTraGames — felt and shyrdak. Undyed wool ground, madder-red and indigo appliqué. */
+/* InTraGames: jade and amber. One set of tokens, two themes. The theme follows the device unless the person picks
+   one in Settings (html[data-theme="light" | "dark"], see src/theme.js). */
 :root {
-  --felt: #e3d6bc;
-  --felt-deep: #d8c9a9;
-  --felt-dark: #cbb990;
-  --wool-white: #efe6d2;
-  --ink: #231e1a;
-  --ink-soft: #4a4036;
-  --madder: #9b2d20;
-  --madder-dark: #7a2017;
-  --indigo: #24325a;
-  --saffron: #d49a1f;
-  --turquoise: #2e8c86;
-  --line: rgba(35, 30, 26, 0.22);
+  --bg: #EEF2EF;
+  --surface: #FBFCFB;
+  --raised: #E2E9E5;
+  --point: #C9D4CE;
+  --ink: #13211D;
+  --muted: #4B5B55;
+  --line: #D0DAD5;
+  --primary: #0E5E50;
+  --primary-strong: #0A473C;
+  --on-primary: #F4F8F6;
+  --accent: #8A5410;
+  --stone-a: #E3A23B;
+  --stone-b: #13211D;
+  --danger: #A8321F;
+  --scrim: rgba(19, 33, 29, 0.45);
+  --shadow: 0 1px 2px rgba(19, 33, 29, 0.06), 0 6px 18px rgba(19, 33, 29, 0.06);
+  color-scheme: light;
 
   --serif: 'Philosopher', Georgia, serif;
   --sans: 'Golos Text', system-ui, sans-serif;
-  --horn: url('./assets/horn.svg');
 
-  /* legacy names used by game.css */
-  --bg: var(--felt);
-  --bg2: var(--felt-deep);
-  --bg3: var(--felt-dark);
-  --clay: var(--madder);
-  --clay-dark: var(--madder-dark);
-  --clay-light: var(--ink-soft);
-  --gold: var(--saffron);
-  --gold-light: #e6b54a;
-  --teal: var(--turquoise);
-  --teal-light: var(--indigo);
+  /* older names, still used by the game styles */
+  --felt: var(--bg);
+  --felt-deep: var(--raised);
+  --felt-dark: var(--point);
+  --wool-white: var(--surface);
+  --ink-soft: var(--muted);
+  --madder: var(--primary);
+  --madder-dark: var(--primary-strong);
+  --indigo: var(--primary);
+  --saffron: var(--stone-a);
+  --turquoise: var(--primary);
+  --bg2: var(--raised);
+  --bg3: var(--point);
+  --clay: var(--primary);
+  --clay-dark: var(--primary-strong);
+  --clay-light: var(--muted);
+  --gold: var(--accent);
+  --gold-light: var(--stone-a);
+  --teal: var(--primary);
+  --teal-light: var(--primary);
 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0F1714; --surface: #17221E; --raised: #1F2D28; --point: #33463F; --ink: #E6EEEA; --muted: #A3B3AC; --line: #2C3D37;
+    --primary: #43B39A; --primary-strong: #5CC7AE; --on-primary: #0B1311; --accent: #E8AE4C; --stone-a: #E8AE4C; --stone-b: #D7E2DC;
+    --danger: #F2867D; --scrim: rgba(0, 0, 0, 0.6); --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.25); color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0F1714; --surface: #17221E; --raised: #1F2D28; --point: #33463F; --ink: #E6EEEA; --muted: #A3B3AC; --line: #2C3D37;
+    --primary: #43B39A; --primary-strong: #5CC7AE; --on-primary: #0B1311; --accent: #E8AE4C; --stone-a: #E8AE4C; --stone-b: #D7E2DC;
+    --danger: #F2867D; --scrim: rgba(0, 0, 0, 0.6); --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 18px rgba(0, 0, 0, 0.25); color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -40,13 +63,8 @@ body {
   color: var(--ink);
   min-height: 100vh;
   overflow-x: hidden;
-  background-color: var(--felt);
-  /* felt fibre: faint speckle, no gradient wash */
-  background-image:
-    radial-gradient(rgba(35,30,26,0.05) 1px, transparent 1.2px),
-    radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1.2px);
-  background-size: 7px 7px, 11px 11px;
-  background-position: 0 0, 3px 5px;
+  background-color: var(--bg);
+  transition: background-color 0.2s;
 }
 
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
@@ -56,21 +74,13 @@ button { user-select: none; -webkit-user-select: none; }
 
 #root { position: relative; z-index: 1; min-height: 100svh; }
 
-/* The one ornament: a band of ram's horns (koshkor muyuz), coloured by the element's own background */
-.horn-band {
-  height: 24px;
-  background-color: var(--madder);
-  -webkit-mask: var(--horn) repeat-x 0 0 / 48px 24px;
-  mask: var(--horn) repeat-x 0 0 / 48px 24px;
-}
-
-:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
 
 /* App feel on phones: room for the bottom tab bar and the home indicator */
-@media (max-width: 600px) {
-  body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+@media (max-width: 760px) {
+  body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 }

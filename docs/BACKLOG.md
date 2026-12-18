@@ -9,8 +9,8 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 - Bagh-Chal (Himalaya), Fanorona (Madagascar), Seega (North Africa), Hnefatafl (Northern Europe), Surakarta (Southeast Asia).
 
 ## Platform
-- **New app structure**: games catalog as the start page, a "Playing now" tab (one current game, saved on the device;
-  an online room counts as the current game), a "Statistics" tab (local first, accounts later). Mock-up first.
+- **Settings**: move the sound switch from the game page into Settings.
+- **More interface languages**: Kazakh, Kyrgyz, Turkish (fonts already cover their letters; each needs a native-speaker check).
 - **Firebase 13** (Dependabot): closes 4 npm-audit findings in Firestore/grpc (not shipped to the browser today).
   Together with it: **load Firebase only for online play** (today it is ~40% of the first download: 133 KB -> ~83 KB gzip).
 - Accounts and online rating: Firebase anonymous auth can be linked to a real account later (keeps the uid and stats).
