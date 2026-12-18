@@ -68,3 +68,8 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - Found and fixed: a Content-Security-Policy that blocked the database's long-polling fallback (not a weakness, but it broke online play on some networks); now only the database host itself is allowed as a script source.
 - `npm audit --omit=dev` reports 4 high findings, all in `firebase` -> Firestore -> `@grpc/grpc-js`. Firestore is not used and `grpc` is not in the browser bundle (checked in `dist/`), so there is no exposure; they go away with the next Firebase major (13.x), to be upgraded and tested separately.
 - Open, by design or by plan: moves cannot be validated server-side (clients verify each other, see above); no App Check yet (anyone with the public config can create rooms; limited by the Spark plan's hard caps and the nightly cleanup); Dependabot alerts are switched off in the repository settings (turn them on: Settings, Code security).
+
+**2026-12-18 (code review)**
+- Found and fixed: Toguz Korgool and Mangala accepted moves outside `legalMoves` (an opponent's pit, an empty pit), and the peer check trusted any state that arrived more than one move ahead, as well as the starting position of a room. Now every game rejects illegal moves (contract-tested), and the state carries the log of all moves, which every client re-plays from the start whenever a state arrives (`verifySyncedState`). Rules unchanged; `src/rules.test.js` covers a long game with the log.
+- Fonts are bundled with the app: no request to Google (GDPR), `font-src`/`style-src` restricted to `'self'`.
+- `npm audit --omit=dev`: unchanged (4 findings in firebase -> Firestore -> grpc, not shipped; goes with Firebase 13, see docs/BACKLOG.md).
