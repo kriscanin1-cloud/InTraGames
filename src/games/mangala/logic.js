@@ -1,52 +1,35 @@
+// Mangala, as it is played in Turkey today (the rules of the Turkish tournament regulation).
+// Pits 0..5 belong to player 0, 6..11 to player 1; kazans[p] is player p's treasure. 4 stones per pit, 48 in all.
+// Sowing runs counter-clockwise: your pits, your treasure, the opponent's pits (their treasure is skipped), your pits again.
+// A move is the index of the pit that is played.
 import { chooseMove, DEFAULT_LEVEL } from '../../ai/search.js';
+
 export const TOTAL_STONES = 48;
-export const WIN_THRESHOLD = 25;
+const N = 6;
+const STORE = -1; // the mover's own treasure in the sowing ring
 
 export function pitOwner(i) {
-  return i < 6 ? 0 : 1;
+  return i < N ? 0 : 1;
+}
+/** The pit across the board: pit 0 faces pit 11, pit 5 faces pit 6. */
+export const opposite = (i) => 2 * N - 1 - i;
+
+const side = (p) => Array.from({ length: N }, (_, i) => p * N + i);
+const sideSum = (pits, p) => side(p).reduce((sum, i) => sum + pits[i], 0);
+// the 13 places a stone of player p can land in, in sowing order
+const RING = [0, 1].map((p) => [...side(p), STORE, ...side(1 - p)]);
+
+export function initialState() {
+  return { pits: Array(2 * N).fill(4), kazans: [0, 0], currentPlayer: 0, gameOver: false, winner: null };
 }
 
-// Legal moves: a pit needs at least 2 stones (one always stays behind).
+// Any of your pits that holds at least one stone.
 export function legalMoves(state) {
   if (state.gameOver) return [];
-  const start = state.currentPlayer === 0 ? 0 : 6;
-  const out = [];
-  for (let i = start; i < start + 6; i++) if (state.pits[i] > 1) out.push(i);
-  return out;
+  return side(state.currentPlayer).filter((i) => state.pits[i] > 0);
 }
 export function isLegalMove(state, idx) {
   return legalMoves(state).includes(idx);
-}
-
-export function initialState() {
-  return {
-    pits: Array(12).fill(4),
-    kazans: [0, 0],
-    currentPlayer: 0,
-    gameOver: false,
-    winner: null,
-  };
-}
-
-function checkOver(pits, kazans) {
-  if (kazans[0] >= WIN_THRESHOLD) return true;
-  if (kazans[1] >= WIN_THRESHOLD) return true;
-  if (kazans[0] === 24 && kazans[1] === 24) return true;
-  // The game ends when neither player can move (every pit holds 0 or 1 stone)
-  const p0CanMove = pits.slice(0, 6).some(p => p > 1);
-  const p1CanMove = pits.slice(6).some(p => p > 1);
-  return !p0CanMove && !p1CanMove;
-}
-
-function finalizePits(pits, kazans) {
-  const p = [...pits];
-  const k = [...kazans];
-  const s0 = p.slice(0, 6).reduce((a, b) => a + b, 0);
-  const s1 = p.slice(6).reduce((a, b) => a + b, 0);
-  k[0] += s0;
-  k[1] += s1;
-  for (let i = 0; i < 12; i++) p[i] = 0;
-  return { pits: p, kazans: k };
 }
 
 function resolveWinner(kazans) {
@@ -56,96 +39,71 @@ function resolveWinner(kazans) {
 }
 
 export function applyMove(state, pitIdx) {
-  // A move that is not on the list (an empty or foreign pit, any other number, a finished game) changes nothing.
-  // The online layer relies on this: it re-plays the opponent's moves and must be able to reject impossible ones.
+  // A move that is not on the list changes nothing (the online check relies on this).
   if (state.gameOver || !isLegalMove(state, pitIdx)) {
     return { newState: state, meta: { pitIdx, player: state.currentPlayer, captured: 0, path: [], illegal: true } };
   }
-  const { currentPlayer } = state;
-  let pits = [...state.pits];
-  let kazans = [...state.kazans];
+  const p = state.currentPlayer;
+  const pits = [...state.pits];
+  const kazans = [...state.kazans];
+  const ring = RING[p];
 
-  let stones = pits[pitIdx] - 1;
-  pits[pitIdx] = 1;
-  let cur = pitIdx;
+  // Take every stone. The first goes back into the same pit, the rest one by one onwards;
+  // a single stone simply moves on to the next place.
+  let stones = pits[pitIdx];
+  pits[pitIdx] = 0;
+  let pos = ring.indexOf(pitIdx) + (stones === 1 ? 1 : 0);
   const path = [];
-
+  let last = null;
   while (stones > 0) {
-    cur = (cur + 1) % 12;
-    if (cur === pitIdx) continue;
-    pits[cur]++;
-    path.push(cur);
+    last = ring[pos % ring.length];
+    if (last === STORE) kazans[p]++;
+    else { pits[last]++; path.push(last); }
     stones--;
+    pos++;
   }
 
   let captured = 0;
-  let captureChain = [];
-  let checkIdx = cur;
-
-  while (
-    pitOwner(checkIdx) !== currentPlayer &&
-    (pits[checkIdx] === 2 || pits[checkIdx] === 4)
-  ) {
-    captureChain.push(checkIdx);
-    captured += pits[checkIdx];
-    pits[checkIdx] = 0;
-    checkIdx = (checkIdx - 1 + 12) % 12;
-    if (checkIdx === pitIdx) break;
+  const captureChain = [];
+  const extraTurn = last === STORE;
+  if (!extraTurn && pitOwner(last) !== p && pits[last] % 2 === 0) {
+    // the last stone made an opponent's pit even: all of it goes to your treasure
+    captured = pits[last];
+    pits[last] = 0;
+    captureChain.push(last);
+  } else if (!extraTurn && pitOwner(last) === p && pits[last] === 1 && pits[opposite(last)] > 0) {
+    // the last stone fell into an empty pit of yours: it takes the stones across, together with itself
+    captured = pits[opposite(last)] + 1;
+    captureChain.push(opposite(last), last);
+    pits[opposite(last)] = 0;
+    pits[last] = 0;
   }
+  kazans[p] += captured;
 
-  kazans[currentPlayer] += captured;
-
+  // The game ends as soon as one side is empty: whoever has the empty side takes every stone left on the other.
   let gameOver = false;
-  let winner = null;
-
-  if (checkOver(pits, kazans)) {
-    const fin = finalizePits(pits, kazans);
-    pits = fin.pits;
-    kazans = fin.kazans;
+  for (const empty of [p, 1 - p]) {
+    if (sideSum(pits, empty) > 0) continue;
+    for (const i of side(1 - empty)) { kazans[empty] += pits[i]; pits[i] = 0; }
     gameOver = true;
-    winner = resolveWinner(kazans);
+    break;
   }
 
-let nextPlayer;
-  if (gameOver) {
-    nextPlayer = currentPlayer;
-  } else {
-    const opponent = 1 - currentPlayer;
-    const opponentStart = opponent === 0 ? 0 : 6;
-    const opponentCanMove = pits.slice(opponentStart, opponentStart + 6).some(p => p > 1);
-    if (opponentCanMove) {
-      nextPlayer = opponent;
-    } else {
-      // opponent can't move — current player continues
-      const currentStart = currentPlayer === 0 ? 0 : 6;
-      const currentCanMove = pits.slice(currentStart, currentStart + 6).some(p => p > 1);
-      nextPlayer = currentCanMove ? currentPlayer : opponent;
-    }
-  }
   return {
     newState: {
       pits,
       kazans,
-      currentPlayer: nextPlayer,
+      currentPlayer: gameOver || extraTurn ? p : 1 - p,
       gameOver,
-      winner,
+      winner: gameOver ? resolveWinner(kazans) : null,
     },
-    meta: {
-      pitIdx,
-      player: currentPlayer,
-      captured,
-      lastPit: cur,
-      path: [...new Set(path)],
-      captureChain,
-    },
+    meta: { pitIdx, player: p, captured, extraTurn, special: extraTurn, lastPit: last, path: [...new Set(path)], captureChain },
   };
 }
 
-// How good a position is for player 0. Stones left on your own side count for you when the game ends, but can still be captured: half weight.
+// How good a position is for player 0: stones already in the treasures. Stones on the board can still go either way.
 export function evaluate(state) {
-  const side0 = state.pits.slice(0, 6).reduce((a, b) => a + b, 0);
-  const side1 = state.pits.slice(6).reduce((a, b) => a + b, 0);
-  return state.kazans[0] - state.kazans[1] + 0.5 * (side0 - side1);
+  return state.kazans[0] - state.kazans[1];
 }
 
 // The computer player: shared search (src/ai/search.js) + this game's evaluate(). level: 'easy' | 'medium' | 'hard'.

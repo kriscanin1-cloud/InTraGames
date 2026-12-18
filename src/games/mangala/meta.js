@@ -11,9 +11,9 @@ export default {
   duration: '10–20 min',
   difficulty: 1,
   description: {
-    en: 'Ancient strategy game of the Middle East. Sow stones and capture by creating groups of 2 or 4.',
-    ru: 'Древняя стратегическая игра Ближнего Востока. Раскладывай камешки и захватывай группами по 2 или 4.',
-    de: 'Altes Strategiespiel des Nahen Ostens. Steine säen und durch Gruppen von 2 oder 4 erbeuten.'
+    en: 'Sow stones into your treasure and win extra turns. An even pit on the other side, or an empty one on yours, wins you stones.',
+    ru: 'Раскладывайте камни, кладите их в свой казан и получайте лишний ход. Чётная лунка соперника или пустая своя приносят камни.',
+    de: 'Säe Steine in deine Schatzmulde und hol dir Extrazüge. Eine gerade Mulde drüben oder eine leere auf deiner Seite bringt Steine.'
   },
   tags: [
     'strategy',

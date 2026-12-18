@@ -23,3 +23,35 @@ export function graphVisual({ caption, scenario, logic, layout, after: showAfter
   }
   return { type: 'graph', caption, layout, pieces, marks };
 }
+
+/**
+ * The same for pit games: the position after the move, with the played pit, the pits that received a stone and the
+ * pits that were taken marked, and both treasures (kazans) shown. Without a move: the position itself.
+ *
+ *   pitVisual({ caption: 1, scenario, logic })  ->  { type: 'board', caption, top, bottom, kazans, kazanMark }
+ * Rows are drawn as the player sees them: own pits 0..n-1 along the bottom, the opponent's from the right along the top.
+ */
+export function pitVisual({ caption, scenario, logic }) {
+  const before = { ...logic.initialState(), ...scenario.state };
+  let shown = before;
+  let meta = null;
+  if (scenario.move !== undefined) ({ newState: shown, meta } = logic.applyMove(before, scenario.move));
+  const n = shown.pits.length / 2;
+  const bottomPits = Array.from({ length: n }, (_, i) => i);
+  const topPits = Array.from({ length: n }, (_, i) => 2 * n - 1 - i);
+  const row = (pits) => ({
+    values: pits.map((i) => shown.pits[i]),
+    source: meta ? pits.flatMap((i, pos) => (i === meta.pitIdx ? [pos] : [])) : [],
+    landed: meta ? pits.flatMap((i, pos) => ((meta.path ?? []).includes(i) && i !== meta.pitIdx && !(meta.captureChain ?? []).includes(i) ? [pos] : [])) : [],
+    capture: meta ? pits.flatMap((i, pos) => ((meta.captureChain ?? []).includes(i) ? [pos] : [])) : [],
+    tuz: (shown.tuz ?? []).flatMap((t) => pits.flatMap((i, pos) => (i === t ? [pos] : []))),
+  });
+  return {
+    type: 'board',
+    caption,
+    top: row(topPits),
+    bottom: row(bottomPits),
+    kazans: shown.kazans,
+    kazanMark: meta && meta.extraTurn ? meta.player : null,
+  };
+}

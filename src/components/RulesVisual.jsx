@@ -58,12 +58,21 @@ export default function RulesVisual({ visual, t }) {
     );
   }
 
+  // pit board; with `kazans` the treasures sit at the ends (the opponent's on the left, your own on the right,
+  // where your sowing reaches it)
+  const kazan = (p) => (
+    <div className={`${styles.visualKazan} ${visual.kazanMark === p ? styles.landed : ''}`}><span>{visual.kazans[p]}</span></div>
+  );
   return (
     <div className={styles.visual}>
-      <div className={styles.visualBoard}>
-        <Row row={visual.top} t={t} />
-        <div className={styles.visualDivider} />
-        <Row row={visual.bottom} t={t} />
+      <div className={`${styles.visualBoard} ${visual.kazans ? styles.withKazans : ''}`}>
+        {visual.kazans && kazan(1)}
+        <div className={styles.visualRows}>
+          <Row row={visual.top} t={t} />
+          <div className={styles.visualDivider} />
+          <Row row={visual.bottom} t={t} />
+        </div>
+        {visual.kazans && kazan(0)}
       </div>
       {caption}
     </div>

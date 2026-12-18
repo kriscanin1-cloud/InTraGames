@@ -12,7 +12,7 @@ function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) % 429496
 
 function legal(game, s) {
   if (game.legalMoves) return game.legalMoves(s);
-  const min = game === mangala ? 2 : 1;
+  const min = 1;
   const start = s.currentPlayer === 0 ? 0 : s.pits.length / 2;
   const out = [];
   for (let i = start; i < start + s.pits.length / 2; i++) if (s.pits[i] >= min) out.push(i);
@@ -133,31 +133,29 @@ test('toguz: random playouts conserve stones and terminate', () => {
 });
 
 /* ---------------- Mangala ---------------- */
-test('mangala: one stone stays, the rest are sown', () => {
+test('mangala: the first stone goes back into the played pit', () => {
   const { newState, meta } = mangala.applyMove(mangala.initialState(), 0);
-  assert.deepEqual(newState.pits.slice(0, 5), [1, 5, 5, 5, 4]); // 1 stays, 3 sown into 1,2,3
+  assert.deepEqual(newState.pits.slice(0, 5), [1, 5, 5, 5, 4]); // 4 stones: back into 0, then 1, 2, 3
   assert.equal(meta.lastPit, 3);
 });
 
-test('mangala: chain capture of 2/4 backwards on opponent side', () => {
+test('mangala: a long sowing goes round, into your own treasure and never into the opponent\'s', () => {
   const pits = Array(12).fill(0);
-  pits[4] = 4; pits[5] = 1; pits[6] = 3; pits[7] = 1; pits[8] = 3; // sow 4 from pit 4: keep 1, sow 5,6,7 ... 3 sown -> 5,6,7
-  pits[0] = 2;
-  const s = mk(mangala, { pits });
-  const { newState, meta } = mangala.applyMove(s, 4);
-  assert.equal(meta.lastPit, 7);
-  // pit5 2 (own side, no capture), pit6 4, pit7 2 -> captures 7 then 6 (pit 5 is player 0's)
-  assert.equal(meta.captured, 6);
-  assert.equal(newState.kazans[0], 6);
+  pits[0] = 20; pits[11] = 28;
+  const { newState } = mangala.applyMove(mk(mangala, { pits }), 0);
+  // 20 stones from pit 0: 0..5 (6), treasure (1), 6..11 (6), then 0..5 (6), treasure (1) = 20
+  assert.equal(newState.kazans[0], 2);
+  assert.equal(newState.kazans[1], 0);
+  assert.equal(newState.currentPlayer, 0); // the last stone fell into the treasure
+  assert.equal(newState.pits.reduce((a, b) => a + b, 0) + newState.kazans[0] + newState.kazans[1], 48);
 });
 
-test('mangala: opponent who cannot move is skipped', () => {
-  const pits = Array(12).fill(0);
-  pits[0] = 3; pits[1] = 2; pits[6] = 1; pits[7] = 1;
-  const s = mk(mangala, { pits });
-  const { newState } = mangala.applyMove(s, 0);
-  assert.equal(newState.currentPlayer, 0);
-  assert.equal(newState.gameOver, false);
+test('mangala: player 1 sows into their own treasure after pit 11', () => {
+  const s = mk(mangala, { currentPlayer: 1 });
+  const { newState, meta } = mangala.applyMove(s, 9); // 4 stones: 9, 10, 11, treasure
+  assert.equal(newState.kazans[1], 1);
+  assert.equal(meta.extraTurn, true);
+  assert.equal(newState.currentPlayer, 1);
 });
 
 test('mangala: random playouts conserve stones and terminate', () => {

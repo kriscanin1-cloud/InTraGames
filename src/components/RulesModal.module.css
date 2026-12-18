@@ -96,6 +96,15 @@
   width: 100%;
 }
 
+.withKazans { display: flex; align-items: center; gap: 4px; }
+.visualRows { flex: 1; min-width: 0; }
+.visualKazan {
+  width: 30px; height: 84px; flex-shrink: 0; border-radius: 15px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid rgba(35,30,26,0.45); background: #d8c7a6;
+  font-weight: 600; font-size: 0.9rem; color: var(--ink);
+}
+
 .visualRow {
   display: flex;
   justify-content: center;

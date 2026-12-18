@@ -59,10 +59,10 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
   }
 
   // History entries are plain data (pit as its owner counts it, stones taken, tuz); the words come from the language at draw time.
-  const describeMove = (meta) => ({ player: meta.player, label: pitLabelOf(meta.pitIdx, perSide), captured: meta.captured ?? 0, tuz: !!meta.newTuz });
+  const describeMove = (meta) => ({ player: meta.player, label: pitLabelOf(meta.pitIdx, perSide), captured: meta.captured ?? 0, tuz: !!meta.newTuz, again: !!meta.extraTurn });
   const formatEntry = (e, { names, t }) => ({
     title: `${names[e.player]} · ${e.label}`,
-    note: e.tuz ? t.tuzDeclared : e.captured > 0 ? `+${e.captured} ${t.toKazan}` : '',
+    note: [e.tuz && t.tuzDeclared, e.captured > 0 && `+${e.captured} ${t.toKazan}`, e.again && t.extraTurn].filter(Boolean).join(' · '),
   });
 
   return function PitGame({ lang = 'en' }) {
