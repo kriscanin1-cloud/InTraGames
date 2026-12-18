@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { getTransport } from './online/transport';
-import { generateRoomCode, normalizeRoomCode, roomPath, sanitizeName, verifyRemoteMove } from './security';
+import { canonicalState, generateRoomCode, normalizeRoomCode, roomPath, sanitizeName, syncedAfter, verifySyncedState } from './security';
 import { prefs } from './prefs';
 
 export { generateRoomCode };
@@ -11,8 +11,9 @@ export { generateRoomCode };
  *
  * Trust model (there is no game server):
  *  1. The backend rules (database.rules.json for Firebase) let only the seated players write, only on their turn, with seq + 1.
- *  2. Every client re-plays each incoming move with the game's own applyMove and stops the game on a mismatch
- *     (verifyRemoteMove), so a tampered client cannot make an impossible position look legitimate.
+ *  2. The state carries the log of every move. Each client re-plays that log with the game's own applyMove whenever a
+ *     state arrives (also when joining and after a reload) and stops the game on a mismatch (verifySyncedState), so a
+ *     tampered client can neither invent a position, skip the check by writing twice, nor rig the starting board.
  *
  * Resilience:
  *  - The seat is remembered in localStorage; `resume()` re-joins after a reload (the anonymous uid persists in the browser).
@@ -20,9 +21,11 @@ export { generateRoomCode };
  *  - A lobby nobody joined is deleted by the server the moment its creator disconnects (armLobbyCleanup); abandoned games are
  *    removed by the scheduled cleanup (scripts/cleanup-rooms.mjs).
  *
- * `error` is a code ('opponentLeft' | 'invalidMove' | 'moveRejected'); the UI translates it.
+ * `error` is a code ('opponentLeft' | 'invalidMove' | 'moveRejected'); the UI translates it. 'moveRejected' is shown
+ * for a moment and clears itself (`notice`), the others end the game.
+ * `metas`: applyMove's meta for every move so far, in order (the history, rebuilt from the verified log).
  */
-export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz') {
+export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
   const [roomCode, setRoomCode] = useState('');
   const [playerSeat, setPlayerSeat] = useState(null);
   const [gameState, setGameState] = useState(null);
@@ -32,9 +35,14 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
   const [error, setError] = useState('');
   const [connected, setConnected] = useState(true);
   const [opponentOnline, setOpponentOnline] = useState(true);
+  const [metas, setMetas] = useState([]);
+  const [notice, setNotice] = useState('');
+
+  // the game's rules are module-level functions: they never change while the page is open
+  const rules = useRef({ initialState: initialStateFn, applyMove: applyMoveFn });
 
   const unsubs = useRef([]);
-  const stateRef = useRef(null);   // last accepted state, used for verification
+  const verifiedRef = useRef(null); // { moves, state, metas } of the last state that passed verification
   const session = useRef(null);    // { room: {game, code}, seat }
 
   const teardown = useCallback(() => {
@@ -47,6 +55,22 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
     setError(code);
     setOnlineStatus('error');
   }, []);
+
+  // accept a state that passed verification
+  const accept = useCallback((state, verified) => {
+    verifiedRef.current = verified;
+    setGameState(state);
+    setMetas(verified.metas);
+  }, []);
+
+  // a rejected move is not fatal: say so for a moment, the board stays playable
+  const noticeTimer = useRef(null);
+  const flash = useCallback((code) => {
+    setNotice(code);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(''), 4000);
+  }, []);
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
 
   // presence: mark me online now, offline when the connection dies (the server runs onDisconnect)
   const registerPresence = useCallback(() => {
@@ -92,20 +116,16 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
       }
       const next = data.state;
       if (!next) return;
-      const prev = stateRef.current;
-      if (prev && next.seq === prev.seq) return; // our own echo or no change
+      const known = verifiedRef.current;
+      if (known && next.seq === known.moves.length) return; // our own echo, or only the players changed
 
-      // Exactly one step ahead: verify it. After a reconnect several moves can arrive at once; the rules still
-      // guarantee each was written by the right player with seq + 1, so a larger gap is accepted as is.
-      if (prev && next.seq === (prev.seq ?? 0) + 1) {
-        const check = verifyRemoteMove(prev, next, applyMoveFn);
-        if (!check.ok) { fail('invalidMove'); return; }
-      }
-      stateRef.current = next;
-      setGameState(next);
+      // any number of new moves (or an undone write of ours) is re-played from the log
+      const check = verifySyncedState(next, rules.current, known);
+      if (!check.ok) { fail('invalidMove'); return; }
+      accept(next, check.verified);
       },
     }));
-  }, [applyMoveFn, fail, gamePrefix, registerPresence, teardown]);
+  }, [accept, fail, gamePrefix, registerPresence, teardown]);
 
   const createRoom = useCallback(async (rawName) => {
     const name = sanitizeName(rawName);
@@ -126,16 +146,15 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
 
     await transport.createRoom({ ...room, name, state });
 
-    stateRef.current = state;
+    accept(state, { moves: [], state: canonicalState(initialStateFn()), metas: [] });
     setMyName(name);
     setRoomCode(code);
     setPlayerSeat(0);
-    setGameState(state);
     setOpponentName('');
     setOnlineStatus('waiting');
     attach(room, 0, { waiting: true });
     return code;
-  }, [initialStateFn, gamePrefix, attach]);
+  }, [initialStateFn, gamePrefix, attach, accept]);
 
   const joinRoom = useCallback(async (rawCode, rawName) => {
     const name = sanitizeName(rawName);
@@ -150,6 +169,8 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
     const data = await transport.getRoom(room);
     if (!data) throw new Error('Room not found');
     if (data.players[1]) throw new Error('Room is full');
+    const check = verifySyncedState(data.state, rules.current); // a room must start from the real starting position
+    if (!check.ok) throw new Error('Room not found');
 
     try {
       await transport.joinRoom({ ...room, name });
@@ -157,15 +178,14 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
       throw new Error(e?.code === 'not-found' ? 'Room not found' : 'Room is full'); // a lost race lands here
     }
 
-    stateRef.current = data.state;
+    accept(data.state, check.verified);
     setMyName(name);
     setRoomCode(code);
     setPlayerSeat(1);
     setOpponentName(sanitizeName(data.players[0]?.name));
-    setGameState(data.state);
     setOnlineStatus('playing');
     attach(room, 1, { waiting: false });
-  }, [gamePrefix, attach]);
+  }, [gamePrefix, attach, accept]);
 
   /** Re-enters the room this browser was seated in (after a reload). Resolves true if resumed. */
   const resume = useCallback(async () => {
@@ -179,14 +199,15 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
       const data = await transport.getRoom(room);
       const me = data?.players[saved.seat];
       if (!data || !me || me.uid !== user.uid) { prefs.setSession(gamePrefix, null); return false; }
+      const check = verifySyncedState(data.state, rules.current);
+      if (!check.ok) { prefs.setSession(gamePrefix, null); return false; }
 
       const other = data.players[1 - saved.seat];
-      stateRef.current = data.state;
+      accept(data.state, check.verified);
       setMyName(sanitizeName(me.name));
       setRoomCode(saved.code);
       setPlayerSeat(saved.seat);
       setOpponentName(sanitizeName(other?.name));
-      setGameState(data.state);
       setOnlineStatus(other ? 'playing' : 'waiting');
       setError('');
       attach(room, saved.seat, { waiting: !other });
@@ -194,29 +215,22 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
     } catch {
       return false; // offline right now: keep the saved seat for the next attempt
     }
-  }, [gamePrefix, attach]);
+  }, [gamePrefix, attach, accept]);
 
   const makeOnlineMove = useCallback(async (move) => {
-    const current = stateRef.current;
+    const verified = verifiedRef.current;
     const s = session.current;
-    if (!current || !s) return;
-    if (current.currentPlayer !== s.seat) return;
+    if (!verified || !s) return;
+    if (verified.state.currentPlayer !== s.seat) return;
 
-    const { newState, meta } = applyMoveFn(current, move);
-    if (meta?.illegal) return;
-    const synced = {
-      ...newState,
-      seq: (current.seq ?? 0) + 1,
-      // `pit` is also written while the number is small, so a browser still running the previous version keeps working
-      lastMove: move < 100 ? { by: s.seat, move, pit: move } : { by: s.seat, move },
-      updatedAt: Date.now(),
-    };
+    const synced = syncedAfter(verified, move, rules.current);
+    if (!synced) return;
     try {
       await getTransport().pushState(s.room, synced);
     } catch {
-      setError('moveRejected');
+      flash('moveRejected');
     }
-  }, [applyMoveFn]);
+  }, [flash]);
 
   const leaveRoom = useCallback(() => {
     const s = session.current;
@@ -224,7 +238,9 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
     // best effort; the creator removes the room, a guest frees their own seat
     if (s) getTransport().leaveRoom({ ...s.room, seat: s.seat }).catch(() => {});
     session.current = null;
-    stateRef.current = null;
+    verifiedRef.current = null;
+    setMetas([]);
+    setNotice('');
     prefs.setSession(gamePrefix, null);
     setRoomCode('');
     setPlayerSeat(null);
@@ -238,7 +254,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix = 'toguz')
 
   return {
     roomCode, playerSeat, gameState, onlineStatus,
-    opponentName, myName, error, connected, opponentOnline,
+    opponentName, myName, error, notice, connected, opponentOnline, metas,
     createRoom, joinRoom, resume, makeOnlineMove, leaveRoom,
   };
 }

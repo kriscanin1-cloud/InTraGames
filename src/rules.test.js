@@ -29,7 +29,8 @@ class Db {
 }
 const open = () => { const d = new Db(); assert.ok(d.try(A, ROOM, fresh())); return d; };
 const joined = () => { const d = open(); assert.ok(d.try(B, ROOM + '/player1', { name: 'Bob', uid: 'userB' })); return d; };
-const move = (s, by, m) => { const { newState } = toguz.applyMove(s, m); return { ...newState, seq: s.seq + 1, lastMove: { by, move: m, pit: m }, updatedAt: 2 }; };
+// what the client writes: the new state, the move log grown by one, who moved (see syncedAfter in security.js)
+const move = (s, by, m) => { const { newState } = toguz.applyMove(s, m); return { ...newState, seq: s.seq + 1, moves: [...(s.moves ?? []), m], lastMove: { by, move: m }, updatedAt: 2 }; };
 
 test('the normal life of a game is allowed', () => {
   const d = joined();
@@ -115,6 +116,19 @@ test('moves: only the player on turn, one step at a time, never before the guest
   assert.equal(over.try(B, ROOM + '/state', { ...ended, seq: 2, gameOver: false, currentPlayer: 1, lastMove: { by: 1, move: 9, pit: 9 } }), false, 'a move after the game is over');
 });
 
+test('a long game: the move log grows with every move and stays within the rules', () => {
+  const d = joined();
+  let s = { ...fresh().state };
+  for (let i = 0; i < 120 && !s.gameOver; i++) {
+    const by = s.currentPlayer;
+    const m = toguz.legalMoves(s)[0];
+    const next = move(s, by, m);
+    assert.ok(d.try(by === 0 ? A : B, ROOM + '/state', next), `move ${i + 1}`);
+    s = next;
+  }
+  assert.ok(s.moves.length > 50);
+});
+
 test('state cannot be used as free storage: bounded shape, short strings, small numbers', () => {
   const d = joined();
   const s1 = move(fresh().state, 0, 0);
@@ -138,7 +152,7 @@ test('every game\'s initial state fits the rules (so a new game needs no rules c
     assert.ok(d.try(B, room + '/player1', { name: 'Bob', uid: 'userB' }), `${slug}: join`);
     const m = logic.legalMoves(logic.initialState())[0];
     const { newState } = logic.applyMove({ ...logic.initialState() }, m);
-    assert.ok(d.try(A, room + '/state', { ...newState, seq: 1, lastMove: { by: 0, move: m }, updatedAt: 2 }), `${slug}: first move`);
+    assert.ok(d.try(A, room + '/state', { ...newState, seq: 1, moves: [m], lastMove: { by: 0, move: m }, updatedAt: 2 }), `${slug}: first move`);
   }
   void registry;
 });

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateMeta, validateLogic, validateTranslations, validateScenarios, validateLayout, familyOf } from './defineGame.js';
-import { verifyRemoteMove, firebaseNormalize, findStateHazards } from '../security.js';
+import { verifySyncedState, syncedAfter, firebaseNormalize, findStateHazards } from '../security.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const slugs = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
@@ -149,6 +149,10 @@ for (const slug of slugs) {
       const r = rng(seed);
       let s = { ...logic.initialState(), seq: 0 };
       let n = 0;
+      // what an online game looks like: the synced state after each move, checked the way the other client checks it
+      const rules = { initialState: logic.initialState, applyMove: logic.applyMove };
+      let known = verifySyncedState(viaDb(s), rules).verified;
+      assert.ok(known, `${slug}: the starting position does not pass online verification`);
       while (!s.gameOver && n < 4000) {
         const moves = logic.legalMoves(s);
         assert.ok(moves.length > 0, `${slug}: no legal moves while the game is not over (seed ${seed})`);
@@ -156,7 +160,8 @@ for (const slug of slugs) {
         assert.ok(moves.every((m) => logic.isLegalMove(s, m)), 'isLegalMove disagrees with legalMoves');
         const move = moves[Math.floor(r() * moves.length)];
         if (family === 'pits') assert.equal(logic.pitOwner(move), s.currentPlayer, 'a legal move must be on the mover\'s side');
-        const { newState } = logic.applyMove(s, move);
+        const { newState, meta } = logic.applyMove(s, move);
+        assert.equal(meta.player, s.currentPlayer, 'meta.player must say who moved (the online check and the history use it)');
         assert.deepEqual(findStateHazards(newState), [], `state would be damaged by Realtime Database (seed ${seed}, move ${n})`);
         if (family === 'pits') {
           assert.equal(sum(newState.pits) + sum(newState.kazans), logic.TOTAL_STONES, `stones not conserved (seed ${seed})`);
@@ -164,9 +169,11 @@ for (const slug of slugs) {
         }
         if (logic.checkInvariants) assert.deepEqual(logic.checkInvariants(newState), [], `invariant broken (seed ${seed})`);
 
-        const next = { ...newState, seq: s.seq + 1, lastMove: { by: s.currentPlayer, move } };
-        const verdict = verifyRemoteMove(viaDb(s), viaDb(next), logic.applyMove);
+        const next = syncedAfter(known, move, rules);
+        // every few moves the other client sees two at once (a reconnect, or two quick writes): checked from the log too
+        const verdict = verifySyncedState(viaDb(next), rules, n % 5 === 4 ? null : known);
         assert.ok(verdict.ok, `online verification failed: ${verdict.reason} (seed ${seed}, move ${n})`);
+        known = verdict.verified;
 
         // the AI must always pick a legal move for the side it plays
         if (newState.currentPlayer === 1 && !newState.gameOver) {

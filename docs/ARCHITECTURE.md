@@ -43,7 +43,7 @@ A **move is one integer** (0 to 99999). For a pit game it is the pit index; for 
 
 A move may be one step of a longer turn: closing a mill in Nine Men's Morris keeps the same player to move with `state.removing`, and the next move is the removal. The shell and the computer player handle this (the player to move is always `state.currentPlayer`). Encode kinds of moves in different number ranges (place < 100, slide 100-999, remove 1000+). A board game sets `family: 'board'` in `meta.js` and exports instead `pieces(state)` (one number per point: 0 empty, 1 = player 0, 2 = player 1) and `decodeMove(move) -> { from, to }` (`from: null` when a piece is placed). It may export `scores(state)`; without it no score is shown. The Firebase Realtime Database drops `null`, empty arrays and empty objects, and turns arrays with holes into objects; state must survive that (use `0`/`-1` for empty cells, never `null`, and never an empty array). The contract test checks this with `findStateHazards` / `firebaseNormalize` from `security.js`.
 
-Why strict purity: the online layer does not trust the other player. It re-plays each move locally (`verifyRemoteMove`) and stops the game if the result differs.
+Why strict purity: the online layer does not trust the other player. Every synced state carries the log of all moves; each client re-plays the log from `initialState()` (`verifySyncedState` in `security.js`) and stops the game if the result differs. That is why `applyMove` must reject every move that is not in `legalMoves` (with `meta.illegal`) and must report `meta.player`.
 
 ## What the contract tests check, for every game folder, automatically
 
@@ -53,7 +53,8 @@ Why strict purity: the online layer does not trust the other player. It re-plays
 - every rules scenario in `rulesScenarios.js` gives exactly the result it claims
 - `applyMove` does not mutate its input (the state is deep-frozen), is deterministic, and is JSON-safe
 - 150 random games per game finish, never leave the player without a legal move, conserve stones, and every move passes online verification after a JSON round trip (the way Firebase stores it)
-- moves are integers in range, and `lastMove` survives a Firebase round trip
+- moves are integers in range; every move outside `legalMoves` is rejected and changes nothing
+- a whole game survives the online check after a Firebase round trip, also when several moves arrive at once
 - the AI always chooses a legal move
 
 ## Layers
@@ -82,7 +83,7 @@ One engine for every game: iterative-deepening minimax with alpha-beta pruning a
 - `src/prefs.js`: language (saved choice, else the browser's, else English), player name, sound, and the running online seat, all in `localStorage` behind a safe wrapper (storage can be blocked) and validated on read.
 - Online resume: the seat `{code, seat}` is stored; after a reload `resume()` checks that the stored seat's uid is still yours (the anonymous uid persists in the browser) and re-attaches. Connection loss is shown from `.info/connected`; the SDK reconnects by itself.
 - Presence: each player has an `online` flag that the server flips to `false` on disconnect (`onDisconnect`), so the other side sees "opponent is offline".
-- `GameShell` is independent of how a game scores: it uses `getScores(state)`, `legalMoves` and `isLegalMove`, and describes online moves by re-playing `state.lastMove` instead of diffing pits and kazans.
+- `GameShell` is independent of how a game scores: it uses `getScores(state)`, `legalMoves` and `isLegalMove`, and rebuilds the online history from the verified move log (it survives a reload) instead of diffing pits and kazans.
 - The board is drawn from the viewer's seat (`games/boardLayout.js`): your own row is always at the bottom and numbered 1..N from your left, on the board and in the history.
 
 ## Performance

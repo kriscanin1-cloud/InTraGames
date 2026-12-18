@@ -18,7 +18,7 @@ export default function createBoardGame({ prefix, translations, logic, layout, r
   const labelOf = (i) => layout.nodes[i]?.label ?? String(i + 1);
   const hasScores = typeof logic.scores === 'function';
 
-  function Board({ state, seat = 0, legalMoves, onMove, landed, t }) {
+  function Board({ state, seat = 0, legalMoves, onMove, landed, gt }) {
     const moves = legalMoves.map((m) => ({ ...logic.decodeMove(m), move: m }));
     return (
       <GraphBoard
@@ -29,7 +29,7 @@ export default function createBoardGame({ prefix, translations, logic, layout, r
         flip={seat === 1}
         marks={{ landed }}
         showLabels={layout.pointLabels !== false}
-        ariaLabel={t.boardLabel}
+        ariaLabel={gt.boardLabel}
       />
     );
   }

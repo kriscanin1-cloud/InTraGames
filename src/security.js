@@ -55,12 +55,13 @@ export function sanitizeName(raw, max = NAME_MAX) {
 
 /* ------------------------------------------------------------------ */
 /* Peer verification: the database cannot run game rules (no backend), */
-/* so each client re-plays every move and rejects impossible states.   */
+/* so each client re-plays the whole game and rejects impossible states. */
 /* ------------------------------------------------------------------ */
 
-const SYNC_KEYS = ['seq', 'lastMove', 'updatedAt'];
+// Sync data written next to the game state: not produced by the game's rules, so left out when states are compared.
+const SYNC_KEYS = ['seq', 'lastMove', 'updatedAt', 'moves'];
 
-/** The move number inside lastMove. Older clients wrote it as `pit`; new ones write `move` (and also `pit` while it is < 100). */
+/** The move number inside lastMove. Clients before the move log wrote it as `pit`. */
 export const moveOf = (lastMove) => (typeof lastMove?.move === 'number' ? lastMove.move : lastMove?.pit);
 
 /** Drops sync metadata and null/undefined values (Realtime Database deletes null keys). */
@@ -82,29 +83,60 @@ const stable = (v) => {
 const same = (a, b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
 
 /**
- * @param prev  previous synced state (with seq)
- * @param next  newly received synced state (with seq + lastMove)
- * @param applyMove  the game's pure applyMove(state, action) -> { newState, meta }
- * @returns {{ ok: true } | { ok: false, reason: string }}
+ * The move log of a synced state: every move since the start, in order. The database drops an empty array, so a
+ * fresh room has none. Returns null if the log is malformed (not a list of whole numbers in 0..99999).
  */
-export function verifyRemoteMove(prev, next, applyMove) {
-  if (!prev || !next) return { ok: false, reason: 'missing-state' };
-  if (next.seq !== (prev.seq ?? 0) + 1) return { ok: false, reason: 'bad-sequence' };
-  const move = next.lastMove;
-  if (!move || typeof moveOf(move) !== 'number' || move.by !== prev.currentPlayer) {
-    return { ok: false, reason: 'wrong-player' };
+export function movesOf(state) {
+  const raw = state?.moves;
+  if (raw === undefined || raw === null) return [];
+  const list = Array.isArray(raw) ? raw : (typeof raw === 'object' ? Object.keys(raw).sort((x, y) => x - y).map((k) => raw[k]) : null);
+  if (!list || !list.every((m) => Number.isInteger(m) && m >= 0 && m < 100000)) return null;
+  return list;
+}
+
+/**
+ * Checks a state received from the other player by re-playing its move log from the start of the game.
+ * Every client does this for every state it receives (when joining, after a reload, after a reconnect that skipped
+ * several moves), so a tampered client can neither invent a position nor rig the starting board.
+ *
+ * @param next    the synced state as it came from the backend
+ * @param rules   { initialState, applyMove } of the game
+ * @param known   the result of the previous successful check ({ moves, state, metas }); when the new log extends the
+ *                old one only the new moves are re-played
+ * @returns {{ ok: true, verified: { moves, state, metas } } | { ok: false, reason: string }}
+ *          metas[i] is applyMove's meta for move i (who moved, captures, ...): the history of the game
+ */
+export function verifySyncedState(next, { initialState, applyMove }, known = null) {
+  if (!next || typeof next !== 'object') return { ok: false, reason: 'missing-state' };
+  const moves = movesOf(next);
+  if (!moves) return { ok: false, reason: 'bad-log' };
+  if (next.seq !== moves.length) return { ok: false, reason: 'bad-sequence' };
+
+  const extends_ = known && known.moves.length <= moves.length && known.moves.every((m, i) => m === moves[i]);
+  let state = extends_ ? known.state : canonicalState(initialState());
+  const metas = extends_ ? [...known.metas] : [];
+  for (let i = metas.length; i < moves.length; i++) {
+    let result;
+    try { result = applyMove(state, moves[i]); } catch { return { ok: false, reason: 'illegal-move' }; }
+    if (!result || result.meta?.illegal) return { ok: false, reason: 'illegal-move' };
+    state = canonicalState(result.newState);
+    metas.push(result.meta);
   }
-  let result;
-  try {
-    result = applyMove(canonicalState(prev), moveOf(move));
-  } catch {
-    return { ok: false, reason: 'illegal-move' };
+  if (!same(state, canonicalState(next))) return { ok: false, reason: 'state-mismatch' };
+
+  if (moves.length > 0) {
+    const last = next.lastMove;
+    if (!last || moveOf(last) !== moves.at(-1) || last.by !== metas.at(-1)?.player) return { ok: false, reason: 'wrong-player' };
   }
-  if (result.meta?.illegal) return { ok: false, reason: 'illegal-move' };
-  if (!same(canonicalState(result.newState), canonicalState(next))) {
-    return { ok: false, reason: 'state-mismatch' };
-  }
-  return { ok: true };
+  return { ok: true, verified: { moves, state, metas } };
+}
+
+/** The state to write after `move`: the new game state plus the sync data (seq, the grown log, who moved). */
+export function syncedAfter(verified, move, { applyMove }, now = Date.now()) {
+  const { newState, meta } = applyMove(verified.state, move);
+  if (meta?.illegal) return null;
+  const moves = [...verified.moves, move];
+  return { ...newState, seq: moves.length, moves, lastMove: { by: meta.player, move }, updatedAt: now };
 }
 
 /**

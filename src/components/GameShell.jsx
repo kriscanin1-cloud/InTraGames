@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useOnlineGame } from '../useOnlineGame';
 import { translations } from '../i18n';
 import { prefs } from '../prefs';
-import { canonicalState, normalizeRoomCode, moveOf } from '../security';
+import { normalizeRoomCode } from '../security';
 import History from './History';
 import NameModal from './NameModal';
 import OnlineModal from './OnlineModal';
@@ -17,8 +17,8 @@ import '../styles/game.css';
  *   rules:    initialState(), applyMove(state, move) -> { newState, meta }, legalMoves(state), isLegalMove(state, move), aiChooseMove(state)
  *             meta.captured / meta.special (or meta.mill) / meta.path drive sound and animation
  *   score:    getScores(state) -> [score0, score1]; scoreMax (optional) shows the progress bars
- *   history:  describeMove(meta, state) -> entry (plain data, language free); formatEntry(entry, { names, t }) -> { title, note }
- *   board:    renderBoard({ state, seat, legalMoves, onMove, animating, landed, name1, name2, t }) -> JSX
+ *   history:  describeMove(meta) -> entry (plain data, language free); formatEntry(entry, { names, t }) -> { title, note }
+ *   board:    renderBoard({ state, seat, legalMoves, onMove, animating, landed, name1, name2, t, gt }) -> JSX  (gt: the game's own texts)
  *             legalMoves is empty unless the viewer may move right now; the board turns clicks into one move number and calls onMove
  */
 export default function GameShell({
@@ -62,7 +62,7 @@ export default function GameShell({
   const savedName = prefs.getName();
 
   const online = useOnlineGame(initialState, applyMove, gamePrefix);
-  const prevOnlineState = useRef(null);
+  const lastOnlineSeq = useRef(null);
 
   const isOnline = mode === 'online' || online.onlineStatus === 'playing';
   const activeState = isOnline && online.gameState ? online.gameState : state;
@@ -120,6 +120,7 @@ export default function GameShell({
 
   const handleModeChange = useCallback((newMode) => {
     if (newMode === 'pvp') {
+      setAiThinking(false); // the computer must not move in the new two-player game
       setMode('pvp');
       setShowModal(true);
     } else if (newMode === 'online') {
@@ -130,11 +131,14 @@ export default function GameShell({
     }
   }, [resetGame]);
 
-  // One place that turns a finished move into sound, animation and a history line. Used by local and online play.
-  const recordMove = useCallback((meta, newState) => {
+  // Sound and animation of a finished move. Used by local and online play.
+  const animationTimer = useRef(null);
+  useEffect(() => () => clearTimeout(animationTimer.current), []);
+  const playMove = useCallback((meta, newState) => {
     setAnimating(meta.path || []);
     setLanded(meta.path || []);
-    setTimeout(() => setAnimating([]), 500);
+    clearTimeout(animationTimer.current);
+    animationTimer.current = setTimeout(() => setAnimating([]), 500);
 
     if (soundOn) {
       if (meta.special || meta.newTuz || meta.mill) soundEngine.playTuz();
@@ -142,10 +146,14 @@ export default function GameShell({
       else soundEngine.playDrop();
       if (newState.gameOver) setTimeout(() => soundEngine.playWin(), 300);
     }
+  }, [soundOn]);
 
-    // Only data goes into the history; names and wording are produced when it is drawn, so a language switch updates old lines too.
-    setHistory((h) => [...h, describeMove(meta, newState)]);
-  }, [soundOn, describeMove]);
+  // Local play: sound, animation and a history line. Only data goes into the history; names and wording are produced
+  // when it is drawn, so a language switch updates old lines too.
+  const recordMove = useCallback((meta, newState) => {
+    playMove(meta, newState);
+    setHistory((h) => [...h, describeMove(meta)]);
+  }, [playMove, describeMove]);
 
   const handleMove = useCallback((move, currentState) => {
     if (currentState.gameOver) return null;
@@ -187,20 +195,18 @@ export default function GameShell({
     return () => clearTimeout(timer);
   }, [aiThinking, activeState, handleMove, aiChooseMove, level]);
 
-  // Online: describe the move that just arrived by re-playing it (the state carries lastMove), instead of diffing
-  // pits and kazans. This keeps the shell independent of how a game stores its score.
+  // Online: the history is rebuilt from the verified move log (so it survives a reload), and the newest move gets its
+  // sound and animation. A state seen for the first time (join, resume) or an undone write plays nothing.
   useEffect(() => {
     const curr = online.gameState;
-    const prev = prevOnlineState.current;
-    // Remember every state, even while the host is still waiting for a guest, so the very first move has a predecessor.
-    prevOnlineState.current = curr ?? null;
-    if (!isOnline || !curr) return;
-    if (!prev || !curr.lastMove || curr.seq !== (prev.seq ?? 0) + 1) return;
-    const { meta } = applyMove(canonicalState(prev), moveOf(curr.lastMove));
-    if (meta.illegal) return;
-    recordMove(meta, curr);
+    const before = lastOnlineSeq.current;
+    lastOnlineSeq.current = curr?.seq ?? null;
+    if (!isOnline || !curr || before === null || curr.seq <= before) return;
+    const meta = online.metas[curr.seq - 1];
+    if (meta) playMove(meta, curr);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online.gameState]);
+  const onlineHistory = useMemo(() => online.metas.map((m) => describeMove(m)), [online.metas, describeMove]);
 
   // Status line
   const [score0, score1] = hasScores ? getScores(activeState) : [null, null];
@@ -210,6 +216,9 @@ export default function GameShell({
   if (isOnline && online.onlineStatus === 'error') {
     statusClass = 'win';
     statusText = t.onlineErrors[online.error] || t.onlineErrors.moveRejected;
+  } else if (isOnline && online.notice) {
+    statusClass = 'win';
+    statusText = t.onlineErrors[online.notice];
   } else if (isOnline && online.onlineStatus === 'waiting') {
     statusText = t.waitingRoom(online.roomCode);
   } else if (isOnline && !online.connected) {
@@ -223,7 +232,9 @@ export default function GameShell({
     statusText = t.turnAI;
   } else {
     const who = activeState.currentPlayer;
-    statusText = playerNames[who] === t.you ? t.yourTurn : who === 0 ? t.turn1(playerNames[0]) : t.turn2(playerNames[1]);
+    // against the computer and online the viewer is one seat; with two people at one screen both are named
+    const mine = mode === 'pvp' && !isOnline ? false : who === seat;
+    statusText = mine ? t.yourTurn : who === 0 ? t.turn1(playerNames[0]) : t.turn2(playerNames[1]);
   }
 
   const pct = (n) => Math.round((n / scoreMax) * 100);
@@ -308,10 +319,11 @@ export default function GameShell({
               name1: playerNames[0],
               name2: playerNames[1],
               t,
+              gt,
             })}
           </div>
         </div>
-        <History moves={history} format={(e) => formatEntry(e, { names: playerNames, t })} t={t} />
+        <History moves={isOnline ? onlineHistory : history} format={(e) => formatEntry(e, { names: playerNames, t })} t={t} />
       </div>
 
       <div className="bottomBar">
@@ -329,7 +341,7 @@ export default function GameShell({
       {showModal && <NameModal t={t} initialName={savedName} onStart={handleModalStart} />}
       {showRules && (
         <RulesModal
-          t={{ ...t, rulesTitle: gt.rulesTitle, rulesSteps: gt.rulesSteps, captions: gt.captions, captionCapture: gt.captionCapture, captionTuz: gt.captionTuz }}
+          t={{ ...t, ...gt }}
           visuals={rulesVisuals}
           onClose={() => setShowRules(false)}
         />
