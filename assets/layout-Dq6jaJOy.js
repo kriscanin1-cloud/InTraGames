@@ -1,0 +1,1 @@
+var e=Array.from({length:8},(e,t)=>{let n=(22.5+45*t)*Math.PI/180;return{x:+(50+38*Math.sin(n)).toFixed(2),y:+(50-38*Math.cos(n)).toFixed(2),label:String(t+1)}});e.push({x:50,y:50,label:`◎`});var t={size:[100,100],center:[50,50],nodes:e,edges:[...Array.from({length:8},(e,t)=>[t,(t+1)%8]),...Array.from({length:8},(e,t)=>[t,8])]};export{t as default};
