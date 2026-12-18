@@ -98,6 +98,30 @@ for (const slug of slugs) {
     });
   }
 
+  test(`${slug}: every move that is not in legalMoves is rejected and changes nothing`, () => {
+    // candidates: everything a board click, a stale client or a cheater could send
+    const candidates = [-1, 1.5, NaN, 99999, 100000, ...Array.from({ length: 1100 }, (_, i) => i), ...Array.from({ length: 200 }, (_, i) => 1000 + i)];
+    const r = rng(77);
+    let s = logic.initialState();
+    for (let ply = 0; ply < 60; ply++) {
+      const legal = new Set(logic.legalMoves(s));
+      const frozen = deepFreeze(JSON.parse(JSON.stringify(s)));
+      for (const m of candidates) {
+        if (legal.has(m)) continue;
+        const { newState, meta } = logic.applyMove(frozen, m);
+        assert.ok(meta?.illegal, `${slug}: move ${m} was accepted at ply ${ply}`);
+        assert.deepEqual(newState, frozen, `${slug}: rejected move ${m} changed the state`);
+        assert.equal(logic.isLegalMove(frozen, m), false, `${slug}: isLegalMove(${m}) disagrees with legalMoves`);
+      }
+      if (s.gameOver) {
+        assert.equal(legal.size, 0, `${slug}: a finished game has no legal moves`);
+        break;
+      }
+      const moves = [...legal];
+      s = logic.applyMove(s, moves[Math.floor(r() * moves.length)]).newState;
+    }
+  });
+
   test(`${slug}: initial state is well formed and safe for Realtime Database`, () => {
     const s = logic.initialState();
     assert.equal(s.currentPlayer, 0);

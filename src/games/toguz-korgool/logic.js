@@ -8,6 +8,7 @@ export function pitOwner(i) {
 
 // Legal moves: any non-empty pit of the player to move.
 export function legalMoves(state) {
+  if (state.gameOver) return [];
   const start = state.currentPlayer === 0 ? 0 : 9;
   const out = [];
   for (let i = start; i < start + 9; i++) if (state.pits[i] > 0) out.push(i);
@@ -67,6 +68,11 @@ function finalizePits(pits, kazans) {
 }
 
 export function applyMove(state, pitIdx) {
+  // A move that is not on the list (an empty or foreign pit, any other number, a finished game) changes nothing.
+  // The online layer relies on this: it re-plays the opponent's moves and must be able to reject impossible ones.
+  if (state.gameOver || !isLegalMove(state, pitIdx)) {
+    return { newState: state, meta: { pitIdx, player: state.currentPlayer, captured: 0, path: [], illegal: true } };
+  }
   const { tuz: tuzIn, currentPlayer } = state;
   let pits = [...state.pits];
   let kazans = [...state.kazans];

@@ -43,6 +43,7 @@ function sideSum(pits, player) {
 
 // Legal moves: any non-empty own pit; if the opponent has no stones the move must give them some.
 export function legalMoves(state) {
+  if (state.gameOver) return [];
   const { pits, currentPlayer } = state;
   const start = currentPlayer === 0 ? 0 : 6;
   const opponent = 1 - currentPlayer;
