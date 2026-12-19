@@ -12,7 +12,7 @@
     "deploy": "gh-pages -d dist",
     "test": "node --test \"src/**/*.test.js\"",
     "new-game": "node scripts/new-game.mjs",
-    "security": "npm audit --omit=dev || true; node --test src/rules.test.js src/security.test.js src/games/contract.test.js"
+    "security": "npm audit --omit=dev || true; node --test src/rules.test.js src/security.test.js src/attacks.test.js src/games/contract.test.js"
   },
   "dependencies": {
     "@fontsource/golos-text": "^5.3.1",
