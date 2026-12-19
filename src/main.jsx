@@ -8,7 +8,7 @@ import '@fontsource/golos-text/600.css';
 import '@fontsource/philosopher/400.css';
 import '@fontsource/philosopher/700.css';
 import './index.css';
-import './online'; // picks the online backend (Firebase)
+import './online'; // picks the online backend (Firebase, loaded only when someone plays online)
 import Platform from './App';
 import { prefs } from './prefs';
 import { applyTheme } from './theme';

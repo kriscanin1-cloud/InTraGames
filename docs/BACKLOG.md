@@ -15,11 +15,6 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
   syncing it, move ref updates into effects) and then turn the three rules back into errors in `eslint.config.js`.
 - **Settings**: move the sound switch from the game page into Settings.
 - **More interface languages**: Kazakh, Kyrgyz, Turkish (fonts already cover their letters; each needs a native-speaker check).
-- **Firebase 13** (Dependabot): closes 4 npm-audit findings in Firestore/grpc (not shipped to the browser today).
-  Together with it: **load Firebase only for online play**. Today `main.jsx` imports `./online`, so firebase/app and
-  firebase/database are in the first download of every visitor (main chunk 467 KB, 149 KB gzip; about 40% of it is
-  Firebase). A transport that loads `firebaseTransport.js` on its first call fixes this, and also lets the app run
-  offline modes without any Firebase configuration (today a build without it shows an empty page).
 - Accounts and online rating: Firebase anonymous auth can be linked to a real account later (keeps the uid and stats).
   App Store rules: account deletion inside the app; Sign in with Apple if any other social login is offered.
 - Rematch and resign in online games (resign needs a rules path: today only the player on turn may write).

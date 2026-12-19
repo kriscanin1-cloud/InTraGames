@@ -18,7 +18,7 @@ npm ci
 npm run dev
 ```
 
-Online play needs a `.env.local` with the `VITE_FIREBASE_*` values of your Firebase project (never commit it).
+Online play needs a `.env.local` with the `VITE_FIREBASE_*` values of your Firebase project (never commit it). Without it everything but online play works.
 
 ## Documentation
 
