@@ -20,6 +20,17 @@ npm run dev
 
 Online play needs a `.env.local` with the `VITE_FIREBASE_*` values of your Firebase project (never commit it). Without it everything but online play works.
 
+### iOS app
+
+On a Mac with the current Xcode (26 or newer, which App Store uploads require):
+
+```bash
+npm ci
+npm run ios
+```
+
+This makes the native build, copies it into `ios/` and opens the project in Xcode. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#building-for-the-app-store-capacitor).
+
 ## Documentation
 
 - [Architecture and how to add a game](docs/ARCHITECTURE.md)

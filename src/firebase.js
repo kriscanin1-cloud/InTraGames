@@ -30,8 +30,10 @@ export function ensureAuth() {
         const { initializeAppCheck, ReCaptchaV3Provider } = await import('firebase/app-check');
         initializeAppCheck(app, { provider: new ReCaptchaV3Provider(siteKey), isTokenAutoRefreshEnabled: true });
       }
-      const { getAuth, signInAnonymously } = await import('firebase/auth');
-      const auth = getAuth(app);
+      // initializeAuth instead of getAuth: getAuth also loads the popup/redirect helper, an iframe from the auth domain
+      // that anonymous sign-in never uses, that the CSP blocks (frame-src), and that hangs sign-in inside the iOS app.
+      const { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, signInAnonymously } = await import('firebase/auth');
+      const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
       if (auth.currentUser) return auth.currentUser;
       const cred = await signInAnonymously(auth);
       return cred.user;

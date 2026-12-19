@@ -98,7 +98,28 @@ Each game is a separate lazy chunk (about 6-8 kB); the shared board code is load
 
 ## Building for the App Store (Capacitor)
 
-The web base path is not hard-coded: `VITE_BASE` (default `/InTraGames/`) feeds Vite, the router, the PWA manifest and `index.html`. A native build uses `VITE_BASE=/` and `VITE_PUBLIC_URL=https://kriscanin1-cloud.github.io/InTraGames`, so invite links still point at the web version.
+The iOS app is the same web app inside a native shell (Capacitor 8, Swift Package Manager, iOS 15+). `ios/` is the Xcode project and is
+committed; the web build is copied into it by `cap sync` (`ios/App/App/public`, not committed).
+
+- `npm run build:native` sets `VITE_NATIVE=1` (`src/native.js`, `vite.config.js`): the app lives at the root (`capacitor://localhost/`),
+  has no service worker and no update banner (WKWebView does not run service workers for a custom scheme; the App Store delivers
+  updates), invite links point at the website (`VITE_PUBLIC_URL`, default `https://kriscanin1-cloud.github.io/InTraGames`), and App
+  Check is left out (reCAPTCHA works only on the website's domain; the app would need App Attest). The website build is unchanged and
+  contains no native code.
+- The iOS status bar follows the app's theme (`src/theme.js`, `@capacitor/status-bar`, loaded only in the native build).
+- Sign-in uses `initializeAuth` with local persistence only: `getAuth` would also load the popup/redirect iframe, which anonymous
+  sign-in never needs and which hangs inside the iOS app.
+- `ios/App/App/Info.plist`: languages en/ru/de (`CFBundleLocalizations`; without it WKWebView reports English to the page and the
+  app would ignore the phone's language), no non-exempt encryption (HTTPS only, so no export question on each upload), portrait on
+  iPhone, all orientations on iPad.
+- Icon and launch screen: `npm run ios:assets` draws them from `public/favicon.svg` (`scripts/ios-assets.mjs`).
+- Bundle ID: `io.github.kriscanin1cloud.intragames` (`capacitor.config.json` and the Xcode project). Change both before the app is
+  registered in App Store Connect; after that it cannot change.
+- Versions: Capacitor 9 needs Node 24; the project stays on Capacitor 8 with Node 22 until it moves to Node 24 (Dependabot skips
+  major versions).
+
+On a Mac with Xcode: `npm ci`, then `npm run ios` (native build, `cap sync ios`, opens Xcode). Online play needs the
+`VITE_FIREBASE_*` values in `.env.local`, as for the website.
 
 ## The app around the games
 

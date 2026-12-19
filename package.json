@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/spa-fallback.mjs",
+    "build:native": "VITE_NATIVE=1 vite build",
+    "ios": "npm run build:native && cap sync ios && cap open ios",
+    "ios:assets": "node scripts/ios-assets.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test \"src/**/*.test.js\"",
@@ -13,6 +16,9 @@
     "security": "npm audit --omit=dev || true; node --test src/rules.test.js src/security.test.js src/attacks.test.js src/games/contract.test.js"
   },
   "dependencies": {
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/status-bar": "^8.0.4",
     "@fontsource/golos-text": "^5.3.1",
     "@fontsource/philosopher": "^5.3.1",
     "firebase": "^13.5.1",
@@ -21,6 +27,7 @@
     "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
     "@eslint/js": "^9.39.5",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.1",

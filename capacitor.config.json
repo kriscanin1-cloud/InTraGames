@@ -1,0 +1,16 @@
+{
+  "appId": "io.github.kriscanin1cloud.intragames",
+  "appName": "InTraGames",
+  "webDir": "dist",
+  "backgroundColor": "#EEF2EF",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "capacitor",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": true
+    }
+  }
+}
