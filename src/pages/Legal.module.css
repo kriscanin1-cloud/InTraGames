@@ -1,0 +1,9 @@
+.page { max-width: 640px; margin: 0 auto; padding: 1.75rem 1.25rem 3rem; display: flex; flex-direction: column; gap: 0.9rem; line-height: 1.55; }
+.title { font-family: var(--serif); font-size: clamp(1.8rem, 5vw, 2.3rem); font-weight: 700; line-height: 1.1; }
+.lead { font-size: 1rem; }
+.muted { font-size: 0.85rem; color: var(--muted); }
+.section { display: flex; flex-direction: column; gap: 0.5rem; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); font-size: 0.95rem; }
+.h { font-family: var(--serif); font-size: 1.15rem; font-weight: 700; line-height: 1.25; }
+.list { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.contact a, .other { color: var(--primary); overflow-wrap: anywhere; }
+.other { font-weight: 600; }

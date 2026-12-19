@@ -1,8 +1,10 @@
+import { Link } from 'react-router-dom';
 import { useDialog } from '../useDialog';
+import { legalText } from '../../legal/texts';
 import { appText, LANGUAGES } from '../../appText';
 import styles from './SettingsSheet.module.css';
 
-/** Theme and language, in one sheet. Changes apply at once; the sheet stays open until closed. */
+/** Theme and language, in one sheet, plus the privacy policy and support. Changes apply at once; the sheet stays open until closed. */
 export default function SettingsSheet({ lang, setLang, theme, setTheme, onClose }) {
   const t = appText[lang].settings;
   const ref = useDialog(onClose);
@@ -44,6 +46,12 @@ export default function SettingsSheet({ lang, setLang, theme, setTheme, onClose 
           ))}
         </div>
         <p className={styles.note}>{t.moreLanguages}</p>
+
+        <nav className={styles.legal}>
+          {['privacy', 'support'].map((doc) => (
+            <Link key={doc} to={`/${doc}`} className={styles.legalLink} onClick={onClose}>{legalText[lang].links[doc]}</Link>
+          ))}
+        </nav>
       </section>
     </div>
   );

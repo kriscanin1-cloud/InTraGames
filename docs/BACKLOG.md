@@ -19,6 +19,12 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
   App Store rules: account deletion inside the app; Sign in with Apple if any other social login is offered.
 - Rematch and resign in online games (resign needs a rules path: today only the player on turn may write).
 
+## iOS / Android
+- **React Native version** (decided 2026-12-19): launch on the App Store with Capacitor first; then build a React Native app in this
+  repository that reuses the game logic, the AI and the online layer unchanged (`src/games`, `src/ai`, `src/online`) and has
+  its own native UI. Release it as an update of the same app (same bundle ID) once it matches the current one; Android comes
+  with it. Main risk: the AI needs its own thread (no Web Worker; Hermes is slower than a browser engine).
+
 ## Sharing
 - "Share invite" button using the system share sheet (navigator.share) next to "Copy link".
 

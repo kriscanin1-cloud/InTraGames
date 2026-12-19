@@ -125,6 +125,7 @@ On a Mac with Xcode: `npm ci`, then `npm run ios` (native build, `cap sync ios`,
 
 - **Sections**: `/` games catalog (also `/games`), `/playing` the game in progress, `/stats` statistics (`src/pages`). On a phone the
   sections are a tab bar at the bottom (`components/platform/Navbar.jsx`), on a wide screen they sit in the top bar.
+- **Privacy policy and support** (`/privacy`, `/support`, `pages/Legal.jsx`, texts in `src/legal/texts.js`): linked from Settings; the build copies `index.html` to `dist/privacy/` and `dist/support/` so the addresses App Store Connect links to answer 200 on GitHub Pages. See [APP_STORE.md](APP_STORE.md).
 - **Settings** (`components/platform/SettingsSheet.jsx`): theme and language. The theme follows the device unless the person picks
   light or dark (`src/theme.js` sets `html[data-theme]`); every colour is a token in `src/index.css`, defined for both themes.
   Interface texts: `src/appText.js` (app), `src/i18n.js` (game page), `games/<slug>/i18n.js` (each game).

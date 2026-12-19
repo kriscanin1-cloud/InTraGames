@@ -35,6 +35,7 @@ This makes the native build, copies it into `ios/` and opens the project in Xcod
 
 - [Architecture and how to add a game](docs/ARCHITECTURE.md)
 - [Security audit and deployment checklist](SECURITY.md)
+- [App Store: listing, privacy answers, what is left](docs/APP_STORE.md)
 
 ```bash
 npm test        # rules, contract and security tests
