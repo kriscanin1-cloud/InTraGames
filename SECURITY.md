@@ -102,3 +102,9 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - Checked, no findings: the git history of every branch has no private keys, service-account files or `.env` files; the only key in it is the public Firebase web key inside deployed bundles (`gh-pages`), public by design. No `innerHTML`/`eval`/`new Function`; names from other players go through `sanitizeName`; invite codes go through `normalizeRoomCode`; the AI worker checks origin and message shape; workflows have least-privilege permissions and SHA-pinned actions; no source maps or `.env` files on `gh-pages`.
 - `npm audit --omit=dev`: unchanged (4 high in firebase -> Firestore -> grpc, not in `dist/`; goes with Firebase 13).
 - For the App Store build: the Firebase web key should keep its HTTP-referrer restriction for the website; the Capacitor app runs from `capacitor://localhost`, which may not pass that restriction. Check online play from the native build first; if it is refused, the app needs its own allowed origin or key (plus App Check).
+
+**2026-12-19 (Surakarta)**
+- New game state: `board` (36 numbers 0..2), counters `plies` and `quiet`, `reason` (a short word). Fits the rules unchanged; covered by `src/attacks.test.js` like every game (all 100,000 move numbers, forged states and logs, whole games through the rules simulator) and by the contract test (150 random games through the Firebase normalisation and the move-log check).
+- A capture is checked by walking the circuit from the moving piece (`isLegalMove` does it directly, without listing all moves); the walk is bounded by the circuit's 24 positions, so a forged move cannot make a client loop.
+- The game always ends: 50 moves each without a capture end it (rule of this app), so a log stays far below the 5,000-move limit (longest of 200 random games: about 420 moves).
+- `npm audit --omit=dev`: unchanged (4 high in firebase -> Firestore -> grpc, not in `dist/`; goes with Firebase 13).

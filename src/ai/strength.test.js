@@ -7,6 +7,7 @@ import * as nineMensMorris from '../games/nine-mens-morris/logic.js';
 import * as baghChal from '../games/bagh-chal/logic.js';
 import * as fanorona from '../games/fanorona/logic.js';
 import * as hnefatafl from '../games/hnefatafl/logic.js';
+import * as surakarta from '../games/surakarta/logic.js';
 
 // The computer must be clearly better than a player who moves at random, and a deeper search must not be worse than a shallow one.
 function lcg(seed) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
@@ -22,7 +23,7 @@ function play(logic, aiLevel, seed, aiSeat) {
   return s;
 }
 
-for (const [name, logic] of [['Toguz Korgool', toguz], ['Mangala', mangala], ['Oware', oware], ["Nine Men's Morris", nineMensMorris], ['Bagh-Chal', baghChal], ['Fanorona', fanorona], ['Hnefatafl', hnefatafl]]) {
+for (const [name, logic] of [['Toguz Korgool', toguz], ['Mangala', mangala], ['Oware', oware], ["Nine Men's Morris", nineMensMorris], ['Bagh-Chal', baghChal], ['Fanorona', fanorona], ['Hnefatafl', hnefatafl], ['Surakarta', surakarta]]) {
   test(`${name}: the computer beats a random player`, () => {
     let wins = 0;
     const games = 8;

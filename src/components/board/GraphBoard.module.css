@@ -34,6 +34,12 @@
 @keyframes removePulse { 50% { stroke-width: 0.6; } }
 
 .arrow { stroke: var(--madder); stroke-width: 1.5; stroke-linecap: round; }
+.route { fill: none; stroke-linejoin: round; }
+
+/* Surakarta: the two circuits with their corner loops, each in its own colour over the grid */
+.circuit { fill: none; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+.circuitA { stroke: var(--danger); opacity: 0.8; }
+.circuitB { stroke: var(--accent); opacity: 0.8; }
 .arrowHead { fill: var(--madder); }
 
 .hit { fill: transparent; cursor: pointer; }
