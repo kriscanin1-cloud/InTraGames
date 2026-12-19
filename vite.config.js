@@ -40,19 +40,33 @@ function cspPlugin(env) {
   }
 }
 
-// Where the app is served from. GitHub Pages: /InTraGames/. A native (Capacitor) build sets VITE_BASE=/ .
-const base = process.env.VITE_BASE || '/InTraGames/'
+// The App Store build (Capacitor, `npm run build:native`): the app runs from capacitor://localhost/, so it lives at the
+// root, and it has no service worker (WKWebView does not run one for a custom scheme; App Store updates replace it).
+const native = process.env.VITE_NATIVE === '1'
+// Where the app is served from. GitHub Pages: /InTraGames/; the native build: /.
+const base = process.env.VITE_BASE || (native ? '/' : '/InTraGames/')
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
+  if (native) {
+    // App Check uses reCAPTCHA, which only works on the website's own domain; the app would need App Attest instead
+    env.VITE_APPCHECK_SITE_KEY = ''
+    // invite links from the app open the same game on the website (the app has no public address of its own)
+    env.VITE_PUBLIC_URL ||= 'https://kriscanin1-cloud.github.io/InTraGames'
+  }
   return {
     base,
+    define: native ? {
+      'import.meta.env.VITE_APPCHECK_SITE_KEY': JSON.stringify(''),
+      'import.meta.env.VITE_PUBLIC_URL': JSON.stringify(env.VITE_PUBLIC_URL),
+    } : {},
     // the computer player's worker loads game logic on demand, which needs ES-module workers
     worker: { format: 'es' },
     plugins: [
       react(),
       cspPlugin(env),
       VitePWA({
+        disable: native,
         registerType: 'prompt', // a new version waits until the person taps "Update" (see UpdateBanner), so a game is never reloaded under their hands
         includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
         manifest: {

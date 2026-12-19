@@ -9,6 +9,7 @@ import Stats from './pages/Stats';
 import { playableGames } from './games/registry';
 import { prefs } from './prefs';
 import { applyTheme } from './theme';
+import { isNative } from './native';
 
 /**
  * The whole app: three sections (Games, Playing now, Statistics), settings (theme, language), one route per game.
@@ -44,7 +45,8 @@ export default function Platform() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {settingsOpen && <SettingsSheet lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} onClose={() => setSettingsOpen(false)} />}
-      <UpdateBanner lang={lang} />
+      {/* the App Store version updates through the App Store; only the website has a service worker to update */}
+      {!isNative && <UpdateBanner lang={lang} />}
     </BrowserRouter>
   );
 }
