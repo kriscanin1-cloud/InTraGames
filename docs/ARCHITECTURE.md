@@ -113,4 +113,4 @@ The web base path is not hard-coded: `VITE_BASE` (default `/InTraGames/`) feeds 
   level beaten. Two players at one screen only count as played. Everything stays on the device (no account yet).
 - **Games whose sides differ** (Bagh-Chal: goats and tigers): the game's `i18n.js` gives `sides: [player 0, player 1]`. Against the
   computer the player then chooses a side (the computer opens if it has the first side); the score boxes show the side names.
-- A game's `meta.js` may give `glyph` (`pits:9`, `pits:6:stores`, `star`, `morris`, `alquerque`), the small board drawing in the catalog.
+- A game's `meta.js` may give `glyph` (`pits:9`, `pits:6:stores`, `star`, `morris`, `alquerque`, `fanorona`), the small board drawing in the catalog.

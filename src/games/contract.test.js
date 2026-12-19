@@ -89,6 +89,7 @@ for (const slug of slugs) {
         const moves = logic.legalMoves(s);
         for (const m of moves) {
           const { from, to } = logic.decodeMove(m);
+          if (to === null) { assert.equal(from, null, `move ${m}: a move off the board has no "from"`); continue; } // e.g. "end the turn"
           assert.ok(from === null || (from >= 0 && from < n), `move ${m}: unknown "from" ${from}`);
           assert.ok(to >= 0 && to < n, `move ${m}: unknown "to" ${to}`);
         }

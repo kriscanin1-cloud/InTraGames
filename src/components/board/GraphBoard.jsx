@@ -8,8 +8,11 @@ import styles from './GraphBoard.module.css';
  *
  *   layout   { size: [w, h], nodes: [{ x, y, label? }], edges: [[a, b], ...], shape?: 'point' | 'square' }
  *   pieces   one number per node: 0 empty, 1 = player 0, 2 = player 1
- *   moves    legal moves of the viewer right now: [{ from, to, move, remove? }]  (from === null: a piece is placed on `to`;
- *            remove: true means `to` is an enemy piece that may be taken, so the piece itself is highlighted)
+ *   moves    legal moves of the viewer right now: [{ from, to, move, remove?, mark? }]  (from === null: a piece is placed on `to`;
+ *            remove: true means `to` is an enemy piece that may be taken, so the piece itself is highlighted;
+ *            to === null: not a board move at all (e.g. "end the turn"), the caller offers it as a button.
+ *            Two moves with the same from and to (Fanorona: capture by approach or by withdrawal) are told apart by
+ *            `mark`, a point of each: after the target the viewer taps the marked enemy piece to choose.)
  *   onMove   (move) => void   called when the viewer picks a piece and then a target (or taps a target of a placement)
  *   flip     draw the board turned by 180 degrees (player 1 sees their own side at the bottom)
  *   marks    for illustrations and highlights: { from: [], to: [], captured: [], arrows: [[a, b]], landed: [] }
@@ -19,14 +22,22 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
   const [w, h] = layout.size;
   // the selection belongs to one position: when the pieces change it is simply no longer valid
   const pieceKey = pieces.join('');
-  const [pick, setPick] = useState({ key: '', node: null });
-  const selected = pick.key === pieceKey ? pick.node : null;
-  const setSelected = (node) => setPick({ key: pieceKey, node });
+  const [pick, setPick] = useState({ key: '', node: null, choice: null });
+  const current = pick.key === pieceKey ? pick : { node: null, choice: null };
+  const boardMoves = useMemo(() => moves.filter((m) => m.to !== null && m.to !== undefined), [moves]);
+  const sources = useMemo(() => new Set(boardMoves.filter((m) => m.from !== null).map((m) => m.from)), [boardMoves]);
+  // a single piece that can move (a capture sequence going on) is picked up already
+  const selected = current.node ?? (sources.size === 1 ? [...sources][0] : null);
+  const setSelected = (node, choice = null) => setPick({ key: pieceKey, node, choice });
+  const choice = current.choice; // moves that differ only by what they take: tap one of the marked pieces
 
-  const sources = useMemo(() => new Set(moves.filter((m) => m.from !== null).map((m) => m.from)), [moves]);
-  const placements = useMemo(() => new Map(moves.filter((m) => m.from === null).map((m) => [m.to, m.move])), [moves]);
-  const removals = useMemo(() => new Set(moves.filter((m) => m.remove).map((m) => m.to)), [moves]);
-  const targets = useMemo(() => new Map(moves.filter((m) => m.from === selected).map((m) => [m.to, m.move])), [moves, selected]);
+  const placements = useMemo(() => new Map(boardMoves.filter((m) => m.from === null).map((m) => [m.to, m.move])), [boardMoves]);
+  const removals = useMemo(() => new Set(choice ? choice.map((m) => m.mark) : boardMoves.filter((m) => m.remove).map((m) => m.to)), [boardMoves, choice]);
+  const targets = useMemo(() => {
+    const map = new Map();
+    for (const m of boardMoves) if (m.from === selected && m.from !== null) map.set(m.to, [...(map.get(m.to) ?? []), m]);
+    return map;
+  }, [boardMoves, selected]);
 
   const at = (i) => {
     const n = layout.nodes[i];
@@ -35,14 +46,26 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
 
   const click = (i) => {
     if (!onMove) return;
+    if (choice) {
+      const m = choice.find((c) => c.mark === i);
+      if (m) { onMove(m.move); return; }
+      setSelected(sources.has(i) ? i : selected); // tapped elsewhere: forget the choice (or pick up another piece)
+      return;
+    }
     if (placements.has(i)) { onMove(placements.get(i)); return; }
-    if (selected !== null && targets.has(i)) { onMove(targets.get(i)); return; }
+    if (selected !== null && targets.has(i)) {
+      const options = targets.get(i);
+      if (options.length === 1) onMove(options[0].move);
+      else setSelected(selected, options);
+      return;
+    }
     if (sources.has(i)) setSelected(selected === i ? null : i);
     else setSelected(null);
   };
 
   const { from = [], to = [], captured = [], arrows = [], landed = [] } = marks;
-  const r = size === 'small' ? 5.2 : 5.8;
+  const r = (layout.pieceRadius ?? 5.8) * (size === 'small' ? 0.9 : 1);
+  const hitR = layout.hitRadius ?? r * 1.7;
   const interactive = Boolean(onMove);
 
   return (
@@ -60,7 +83,7 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
 
       {layout.nodes.map((_, i) => {
         const { x, y } = at(i);
-        const isTarget = (targets.has(i) || placements.has(i)) && !removals.has(i);
+        const isTarget = !choice && (targets.has(i) || placements.has(i)) && !removals.has(i);
         const cls = [styles.point, isTarget && styles.target, to.includes(i) && styles.markTo].filter(Boolean).join(' ');
         // a free point you may move to is a button too, so the whole game can be played with the keyboard or VoiceOver
         const targetProps = isTarget && interactive
@@ -87,13 +110,6 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
         return <text key={k} className={styles.axis} x={x} y={y}>{t.text}</text>;
       })}
 
-      {arrows.map(([a, b], k) => {
-        const p = at(a), q = at(b);
-        const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
-        const pad = r + 1.2; // stop short of the pieces so the head is visible
-        return <line key={k} className={styles.arrow} markerEnd="url(#gb-arrow)" x1={p.x + (dx / len) * pad} y1={p.y + (dy / len) * pad} x2={q.x - (dx / len) * (pad + 1)} y2={q.y - (dy / len) * (pad + 1)} />;
-      })}
-
       {pieces.map((v, i) => {
         if (!v) return null;
         const { x, y } = at(i);
@@ -118,10 +134,17 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
         );
       })}
 
+      {arrows.map(([a, b], k) => {
+        const p = at(a), q = at(b);
+        const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1;
+        const pad = len >= 2 * r + 7.4 ? r + 1.2 : len * 0.14; // stop short of the pieces; on a tight board the arrow crosses their edges
+        return <line key={k} className={styles.arrow} markerEnd="url(#gb-arrow)" x1={p.x + (dx / len) * pad} y1={p.y + (dy / len) * pad} x2={q.x - (dx / len) * (pad + 1)} y2={q.y - (dy / len) * (pad + 1)} />;
+      })}
+
       {interactive && layout.nodes.map((_, i) => {
         const { x, y } = at(i);
-        const live = sources.has(i) || targets.has(i) || placements.has(i) || selected !== null;
-        return live ? <circle key={i} className={styles.hit} cx={x} cy={y} r={r * 1.7} onClick={() => click(i)} /> : null;
+        const live = sources.has(i) || targets.has(i) || placements.has(i) || selected !== null || removals.has(i);
+        return live ? <circle key={i} className={styles.hit} cx={x} cy={y} r={hitR} onClick={() => click(i)} /> : null;
       })}
     </svg>
   );

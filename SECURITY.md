@@ -73,3 +73,8 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - Found and fixed: Toguz Korgool and Mangala accepted moves outside `legalMoves` (an opponent's pit, an empty pit), and the peer check trusted any state that arrived more than one move ahead, as well as the starting position of a room. Now every game rejects illegal moves (contract-tested), and the state carries the log of all moves, which every client re-plays from the start whenever a state arrives (`verifySyncedState`). Rules unchanged; `src/rules.test.js` covers a long game with the log.
 - Fonts are bundled with the app: no request to Google (GDPR), `font-src`/`style-src` restricted to `'self'`.
 - `npm audit --omit=dev`: unchanged (4 findings in firebase -> Firestore -> grpc, not shipped; goes with Firebase 13, see docs/BACKLOG.md).
+
+**2026-12-19 (Fanorona)**
+- New game state: `board` (45 numbers), `chain` (`at`, `visited`, `dir` while a capture sequence goes on), counters. Fits the rules' limits (3 levels, numbers only); the contract test plays random games through the Firebase normalisation and the move-log check, including the "end turn" move (99).
+- A capture sequence keeps `currentPlayer`, so the rules let only the player in the middle of it write; every step is a separate move in the log and is re-played by the opponent like any other.
+- `npm audit --omit=dev`: unchanged (4 findings in firebase -> Firestore -> grpc, not in `dist/`; goes with Firebase 13).

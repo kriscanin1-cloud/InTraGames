@@ -126,3 +126,7 @@
 .sheetTitle { font-family: var(--serif); font-size: 1.5rem; font-weight: 700; }
 .sheetText { color: var(--muted); line-height: 1.5; }
 .sheet .btn { min-height: 48px; font-size: 1rem; }
+
+/* a move that is not on the board (Fanorona: end a capture sequence) */
+.boardActions { display: flex; justify-content: center; margin-top: 12px; }
+.boardActions .btn { min-height: 44px; padding-inline: 20px; }

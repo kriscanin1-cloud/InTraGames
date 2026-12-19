@@ -3,6 +3,7 @@
  *   'pits:9'  two rows of 9 pits      'pits:6:stores'  two rows of 6 with a store at each end
  *   'star'    eight points and a centre (Mu Torere)     'morris'  three nested squares
  *   'alquerque'  5 x 5 points with the diagonals (Bagh-Chal)
+ *   'fanorona'   9 x 5 points with the diagonals, full of pieces but the centre (Fanorona)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -53,6 +54,30 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         <path d="M20 8L44 32M44 8L20 32M32 8L44 20L32 32L20 20Z" fill="none" stroke="var(--ink)" strokeWidth="0.7" />
         {[[20, 8], [44, 8], [20, 32], [44, 32]].map(([x, y]) => <circle key={`t${x}${y}`} cx={x} cy={y} r="2.8" fill="var(--stone-b)" />)}
         {[[32, 20], [26, 14], [38, 26]].map(([x, y]) => <circle key={`g${x}${y}`} cx={x} cy={y} r="2.3" fill="var(--stone-a)" />)}
+      </>
+    );
+  } else if (kind === 'fanorona') {
+    const X = (c) => 8 + c * 6, Y = (r) => 8 + r * 6;
+    const lines = [];
+    for (let r = 0; r < 5; r++) lines.push(<line key={`h${r}`} x1={X(0)} y1={Y(r)} x2={X(8)} y2={Y(r)} />);
+    for (let c = 0; c < 9; c++) lines.push(<line key={`v${c}`} x1={X(c)} y1={Y(0)} x2={X(c)} y2={Y(4)} />);
+    // diagonals: zigzags between the top and bottom rows through every other point
+    for (let c = 0; c <= 4; c += 2) {
+      lines.push(<line key={`d${c}`} x1={X(c)} y1={Y(0)} x2={X(c + 4)} y2={Y(4)} />);
+      lines.push(<line key={`e${c}`} x1={X(c + 4)} y1={Y(0)} x2={X(c)} y2={Y(4)} />);
+    }
+    lines.push(<line key="d6" x1={X(6)} y1={Y(0)} x2={X(8)} y2={Y(2)} />, <line key="d7" x1={X(0)} y1={Y(2)} x2={X(2)} y2={Y(4)} />);
+    lines.push(<line key="e6" x1={X(2)} y1={Y(0)} x2={X(0)} y2={Y(2)} />, <line key="e7" x1={X(8)} y1={Y(2)} x2={X(6)} y2={Y(4)} />);
+    const mid = [2, 1, 2, 1, 0, 2, 1, 2, 1];
+    const stones = [];
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) {
+      const v = r < 2 ? 2 : r > 2 ? 1 : mid[c];
+      if (v) stones.push(<circle key={`s${r}${c}`} cx={X(c)} cy={Y(r)} r="1.9" fill={v === 1 ? 'var(--stone-a)' : 'var(--stone-b)'} />);
+    }
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.5">{lines}</g>
+        {stones}
       </>
     );
   }

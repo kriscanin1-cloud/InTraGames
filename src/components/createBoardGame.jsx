@@ -3,8 +3,9 @@ import GraphBoard from './board/GraphBoard';
 
 /**
  * Builds the page for a game played on a graph board (see GraphBoard). The rules module supplies, besides the usual
- * contract: pieces(state) -> one number per point, decodeMove(move) -> { from, to } (from === null for placing a piece),
- * and optionally scores(state) -> [a, b]; the layout supplies the geometry.
+ * contract: pieces(state) -> one number per point, decodeMove(move) -> { from, to } (from === null for placing a piece;
+ * to === null for a move that is not on the board, such as ending a capture sequence: it is offered as a button labelled
+ * with the game's `endTurn` text), and optionally scores(state) -> [a, b]; the layout supplies the geometry.
  *
  * @param {object} cfg
  * @param {string} cfg.slug          the game's folder name (the computer player loads its logic by it)
@@ -21,7 +22,9 @@ export default function createBoardGame({ slug, prefix, translations, logic, lay
 
   function Board({ state, seat = 0, legalMoves, onMove, landed, gt }) {
     const moves = legalMoves.map((m) => ({ ...logic.decodeMove(m), move: m }));
+    const offBoard = moves.find((m) => m.to === null);
     return (
+      <>
       <GraphBoard
         layout={layout}
         pieces={logic.pieces(state)}
@@ -32,13 +35,21 @@ export default function createBoardGame({ slug, prefix, translations, logic, lay
         showLabels={layout.pointLabels !== false}
         ariaLabel={gt.boardLabel}
       />
+      {offBoard && onMove && (
+        <div className="boardActions">
+          <button type="button" className="btn primary" onClick={() => onMove(offBoard.move)}>{gt.endTurn}</button>
+        </div>
+      )}
+      </>
     );
   }
 
   // History entries are plain data (point indices); wording and names are produced when drawn.
-  const describeMove = (meta) => ({ player: meta.player, from: meta.from ?? null, to: meta.to, captured: meta.captured ?? 0, removed: !!meta.removed, mill: !!meta.mill });
+  const describeMove = (meta) => ({ player: meta.player, from: meta.from ?? null, to: meta.to ?? null, captured: meta.captured ?? 0, removed: !!meta.removed, mill: !!meta.mill });
   const formatEntry = (e, { names }) => ({
-    title: `${names[e.player]} · ${e.removed ? '× ' : e.from === null ? '' : `${labelOf(e.from)} → `}${labelOf(e.to)}`,
+    title: e.to === null
+      ? `${names[e.player]} · ■`
+      : `${names[e.player]} · ${e.removed ? '× ' : e.from === null ? '' : `${labelOf(e.from)} → `}${labelOf(e.to)}`,
     note: e.mill ? '✦' : e.captured > 0 && !e.removed ? `+${e.captured}` : '',
   });
 
