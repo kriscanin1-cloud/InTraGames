@@ -6,6 +6,7 @@ import UpdateBanner from './components/platform/UpdateBanner';
 import Catalog from './pages/Catalog';
 import Playing from './pages/Playing';
 import Stats from './pages/Stats';
+import Legal from './pages/Legal';
 import { playableGames } from './games/registry';
 import { prefs } from './prefs';
 import { applyTheme } from './theme';
@@ -35,6 +36,8 @@ export default function Platform() {
         <Route path="/games" element={<Catalog lang={lang} />} />
         <Route path="/playing" element={<Playing lang={lang} />} />
         <Route path="/stats" element={<Stats lang={lang} />} />
+        <Route path="/privacy" element={<Legal lang={lang} doc="privacy" />} />
+        <Route path="/support" element={<Legal lang={lang} doc="support" />} />
         {playableGames.map(({ slug, Page }) => (
           <Route
             key={slug}
