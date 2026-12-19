@@ -14,8 +14,11 @@ export function graphVisual({ caption, scenario, logic, layout, after: showAfter
     const { from, to } = logic.decodeMove(scenario.move);
     const after = logic.pieces(logic.applyMove(state, scenario.move).newState);
     marks.to = [to];
-    if (from !== null) { marks.from = [from]; marks.arrows = [[from, to]]; }
-    marks.captured = pieces.map((v, i) => (v !== 0 && after[i] === 0 && i !== from ? i : -1)).filter((i) => i >= 0);
+    // a capture that travels along the lines (Surakarta) is drawn along its route instead of a straight arrow
+    const route = logic.captureRoute ? logic.captureRoute(state, scenario.move) : null;
+    if (from !== null) { marks.from = [from]; if (route) marks.routes = [route]; else marks.arrows = [[from, to]]; }
+    // taken: gone, or replaced by the capturing piece (Surakarta)
+    marks.captured = pieces.map((v, i) => (v !== 0 && after[i] !== v && i !== from ? i : -1)).filter((i) => i >= 0);
   }
   if (showAfter && scenario.move !== undefined) {
     const { to } = logic.decodeMove(scenario.move);

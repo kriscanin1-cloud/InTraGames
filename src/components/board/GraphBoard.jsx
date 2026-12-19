@@ -2,12 +2,53 @@ import { useMemo, useState } from 'react';
 import styles from './GraphBoard.module.css';
 
 /**
+ * SVG path data for a route over the board: [{ p, around? }], straight from point to point, and three quarters of a circle
+ * round the point `around` where the route takes a loop (Surakarta). `pos(i)` gives a point's position (already flipped);
+ * the ends can be trimmed so an arrow stops short of the pieces.
+ */
+function routePath(route, pos, trimStart = 0, trimEnd = 0) {
+  const segs = [];
+  for (let k = 1; k < route.length; k++) {
+    const a = pos(route[k - 1].p), b = pos(route[k].p);
+    if (route[k].around === undefined) { segs.push({ line: true, a, b }); continue; }
+    const c = pos(route[k].around);
+    const radius = Math.hypot(a.x - c.x, a.y - c.y);
+    const t0 = Math.atan2(a.y - c.y, a.x - c.x), t1 = Math.atan2(b.y - c.y, b.x - c.x);
+    const turn = (((t1 - t0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    // a loop goes round the outside: the long way, three quarters of a circle
+    segs.push({ c, radius, t0, sweep: Math.abs(turn - 1.5 * Math.PI) < 0.3 ? 1.5 * Math.PI : -1.5 * Math.PI });
+  }
+  if (!segs.length) return '';
+  const trim = (seg, len, atStart) => {
+    if (seg.line) {
+      const dx = seg.b.x - seg.a.x, dy = seg.b.y - seg.a.y, d = Math.hypot(dx, dy) || 1, k = Math.min(len, d * 0.45) / d;
+      return atStart ? { ...seg, a: { x: seg.a.x + dx * k, y: seg.a.y + dy * k } } : { ...seg, b: { x: seg.b.x - dx * k, y: seg.b.y - dy * k } };
+    }
+    const dt = Math.sign(seg.sweep) * Math.min(len / seg.radius, Math.abs(seg.sweep) * 0.45);
+    return atStart ? { ...seg, t0: seg.t0 + dt, sweep: seg.sweep - dt } : { ...seg, sweep: seg.sweep - dt };
+  };
+  if (trimStart) segs[0] = trim(segs[0], trimStart, true);
+  if (trimEnd) segs[segs.length - 1] = trim(segs[segs.length - 1], trimEnd, false);
+  const f = (n) => Math.round(n * 100) / 100;
+  const on = (seg, t) => ({ x: seg.c.x + seg.radius * Math.cos(t), y: seg.c.y + seg.radius * Math.sin(t) });
+  const first = segs[0].line ? segs[0].a : on(segs[0], segs[0].t0);
+  let d = `M${f(first.x)} ${f(first.y)}`;
+  for (const seg of segs) {
+    if (seg.line) { d += `L${f(seg.b.x)} ${f(seg.b.y)}`; continue; }
+    const end = on(seg, seg.t0 + seg.sweep);
+    d += `A${f(seg.radius)} ${f(seg.radius)} 0 ${Math.abs(seg.sweep) > Math.PI ? 1 : 0} ${seg.sweep > 0 ? 1 : 0} ${f(end.x)} ${f(end.y)}`;
+  }
+  return d;
+}
+
+/**
  * One board for every game whose board is a set of points joined by lines (Mu Torere, Nine Men's Morris, Bagh-Chal,
  * Fanorona, ... and grids such as Hnefatafl are just graphs with square-looking nodes). It draws both a live game and
  * a rules illustration, so the picture in the rules is the very board you play on.
  *
  *   layout   { size: [w, h], nodes: [{ x, y, label? }], edges: [[a, b], ...], shape?: 'point' | 'square',
- *              pieceRadius?, cellRadius? (half a square), hitRadius?, special?: { [node]: 'throne' | 'refuge' } }
+ *              pieceRadius?, cellRadius? (half a square), hitRadius?, special?: { [node]: 'throne' | 'refuge' },
+ *              circuits?: [{ route: [{ p, around? }], tone: 'a' | 'b' }]  lines with corner loops (Surakarta), see routePath }
  *   pieces   one number per node: 0 empty, 1 = player 0, 2 = player 1, 3 = the king of player 1, 4 = the king of player 0
  *   moves    legal moves of the viewer right now: [{ from, to, move, remove?, mark? }]  (from === null: a piece is placed on `to`;
  *            remove: true means `to` is an enemy piece that may be taken, so the piece itself is highlighted;
@@ -16,7 +57,9 @@ import styles from './GraphBoard.module.css';
  *            `mark`, a point of each: after the target the viewer taps the marked enemy piece to choose.)
  *   onMove   (move) => void   called when the viewer picks a piece and then a target (or taps a target of a placement)
  *   flip     draw the board turned by 180 degrees (player 1 sees their own side at the bottom)
- *   marks    for illustrations and highlights: { from: [], to: [], captured: [], arrows: [[a, b]], landed: [] }
+ *   marks    for illustrations and highlights: { from: [], to: [], captured: [], arrows: [[a, b]], routes: [[{ p, around? }]], landed: [] }
+ *            (a route is an arrow that follows the lines and loops of the board)
+ *   An enemy piece that the selected piece can move onto (a capture by replacement, as in Surakarta) is highlighted.
  *   caption/aria text come from the caller
  */
 export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = false, marks = {}, size = 'normal', showLabels = false, ariaLabel }) {
@@ -64,7 +107,7 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
     else setSelected(null);
   };
 
-  const { from = [], to = [], captured = [], arrows = [], landed = [] } = marks;
+  const { from = [], to = [], captured = [], arrows = [], routes = [], landed = [] } = marks;
   const r = (layout.pieceRadius ?? 5.8) * (size === 'small' ? 0.9 : 1);
   const hitR = layout.hitRadius ?? r * 1.7;
   const cellR = layout.cellRadius ?? r; // squares keep their size: a small board is scaled as a whole
@@ -83,10 +126,11 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
         const p = at(a), q = at(b);
         return <line key={`${a}-${b}`} className={styles.edge} x1={p.x} y1={p.y} x2={q.x} y2={q.y} />;
       })}
+      {(layout.circuits ?? []).map((c, k) => <path key={`c${k}`} className={`${styles.circuit} ${c.tone === 'b' ? styles.circuitB : styles.circuitA}`} d={routePath(c.route, at)} />)}
 
       {layout.nodes.map((_, i) => {
         const { x, y } = at(i);
-        const isTarget = !choice && (targets.has(i) || placements.has(i)) && !removals.has(i);
+        const isTarget = !choice && (targets.has(i) || placements.has(i)) && !removals.has(i) && !pieces[i]; // an occupied target: the piece itself is the button
         const cls = [styles.point, layout.shape === 'square' && styles.cell, special[i] && styles[special[i]], isTarget && styles.target, to.includes(i) && styles.markTo].filter(Boolean).join(' ');
         // a free point you may move to is a button too, so the whole game can be played with the keyboard or VoiceOver
         const targetProps = isTarget && interactive
@@ -117,6 +161,7 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
         if (!v) return null;
         const { x, y } = at(i);
         const mine = interactive && sources.has(i);
+        const takeable = interactive && !choice && selected !== null && targets.has(i); // the selected piece can land on it
         const cls = [
           styles.piece,
           v === 1 || v === 4 ? styles.p0 : styles.p1,
@@ -126,11 +171,11 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
           from.includes(i) && styles.markFrom,
           captured.includes(i) && styles.captured,
           landed.includes(i) && styles.landed,
-          removals.has(i) && styles.removable,
+          (removals.has(i) || takeable) && styles.removable,
         ].filter(Boolean).join(' ');
         return (
           <g key={i} className={cls} transform={`translate(${x} ${y})`}
-            {...(mine || removals.has(i) ? { role: 'button', tabIndex: 0, 'aria-pressed': mine ? selected === i : undefined, 'aria-label': layout.nodes[i].label ?? String(i + 1), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) } : {})}>
+            {...(mine || removals.has(i) || takeable ? { role: 'button', tabIndex: 0, 'aria-pressed': mine ? selected === i : undefined, 'aria-label': layout.nodes[i].label ?? String(i + 1), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) } : {})}>
             <circle className={styles.halo} r={r + 1.6} />
             <circle className={styles.stone} r={r} />
             {v >= 3
@@ -146,6 +191,8 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
         const pad = len >= 2 * r + 7.4 ? r + 1.2 : len * 0.14; // stop short of the pieces; on a tight board the arrow crosses their edges
         return <line key={k} className={styles.arrow} markerEnd="url(#gb-arrow)" x1={p.x + (dx / len) * pad} y1={p.y + (dy / len) * pad} x2={q.x - (dx / len) * (pad + 1)} y2={q.y - (dy / len) * (pad + 1)} />;
       })}
+
+      {routes.map((route, k) => <path key={`r${k}`} className={`${styles.arrow} ${styles.route}`} markerEnd="url(#gb-arrow)" d={routePath(route, at, r + 1.2, r + 2.2)} />)}
 
       {interactive && layout.nodes.map((_, i) => {
         const { x, y } = at(i);

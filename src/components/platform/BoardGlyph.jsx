@@ -5,6 +5,7 @@
  *   'alquerque'  5 x 5 points with the diagonals (Bagh-Chal)
  *   'fanorona'   9 x 5 points with the diagonals, full of pieces but the centre (Fanorona)
  *   'tafl'       11 x 11 squares with the starting position, the king on the throne (Hnefatafl)
+ *   'surakarta'  6 x 6 points with the two circuits looping round the corners, both armies in place (Surakarta)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -93,6 +94,29 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         {att.map((i) => dot(i, 'var(--stone-a)'))}
         {def.map((i) => dot(i, 'var(--stone-b)'))}
         {dot(60, 'var(--stone-b)', 1.6)}
+      </>
+    );
+  } else if (kind === 'surakarta') {
+    const S = 3.2, x0 = 32 - 2.5 * S, y0 = 20 - 2.5 * S, X = (c) => x0 + c * S, Y = (r) => y0 + r * S;
+    const lines = [];
+    for (let i = 0; i < 6; i++) {
+      lines.push(<line key={`h${i}`} x1={X(0)} y1={Y(i)} x2={X(5)} y2={Y(i)} />, <line key={`v${i}`} x1={X(i)} y1={Y(0)} x2={X(i)} y2={Y(5)} />);
+    }
+    // three quarters of a circle round each corner, radius one step (small circuit) and two steps (large circuit)
+    const loops = (k) => [[0, 0, 1, 0, 0, 1], [5, 0, 0, 1, -1, 0], [5, 5, -1, 0, 0, -1], [0, 5, 0, -1, 1, 0]].map(([c, r, ax, ay, bx, by]) => {
+      const cx = X(c), cy = Y(r), R = k * S;
+      return `M${cx + ax * R} ${cy + ay * R}A${R} ${R} 0 1 0 ${cx + bx * R} ${cy + by * R}`;
+    }).join('');
+    const stones = [];
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+      if (r < 2 || r > 3) stones.push(<circle key={`s${r}${c}`} cx={X(c)} cy={Y(r)} r="1.15" fill={r > 3 ? 'var(--stone-a)' : 'var(--stone-b)'} />);
+    }
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.35" opacity="0.7">{lines}</g>
+        <path d={loops(1)} fill="none" stroke="var(--danger)" strokeWidth="0.8" />
+        <path d={loops(2)} fill="none" stroke="var(--accent)" strokeWidth="0.8" />
+        {stones}
       </>
     );
   }

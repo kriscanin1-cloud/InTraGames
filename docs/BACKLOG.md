@@ -6,8 +6,7 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 - **Traditional (historical) Mangala** as a second variant next to the modern Turkish rules: capture when the last
   stone makes a pit 2 or 4, chain backwards, captures on both sides (sources: Wikipedia "Mangala (game)", WikiManqala).
   Needs a variant switch in the game page (same board, different logic module).
-- Next: Surakarta (Southeast Asia, captures along the loops), then Yut-nori (East Asia, a race; online needs fair shared
-  randomness, so it comes last). Seega (North Africa) is postponed: its custodian capture repeats Hnefatafl's.
+- Next: Yut-nori (East Asia, a race; online needs fair shared randomness, so it comes last). Seega (North Africa) is postponed: its custodian capture repeats Hnefatafl's.
 - Hnefatafl: measure the strength of the "Master" level (long games did not fit the time budget of the last check).
 
 ## Platform

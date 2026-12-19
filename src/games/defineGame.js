@@ -38,7 +38,7 @@ export function validateMeta(meta, slug) {
   if (!KINDS.includes(meta.kind)) errors.push(`${slug}/meta.js: "kind" must be one of ${KINDS.join(', ')}`);
   if (!lengthOf(meta)) errors.push(`${slug}/meta.js: "duration" must look like "10–20 min"`);
   if (![1, 2, 3].includes(meta.difficulty)) errors.push(`${slug}/meta.js: "difficulty" must be 1, 2 or 3`);
-  if (meta.glyph !== undefined && !/^(pits:\d{1,2}(:stores)?|star|morris|alquerque|fanorona|tafl)$/.test(meta.glyph)) errors.push(`${slug}/meta.js: "glyph" is not a known board drawing (see components/platform/BoardGlyph.jsx)`);
+  if (meta.glyph !== undefined && !/^(pits:\d{1,2}(:stores)?|star|morris|alquerque|fanorona|tafl|surakarta)$/.test(meta.glyph)) errors.push(`${slug}/meta.js: "glyph" is not a known board drawing (see components/platform/BoardGlyph.jsx)`);
   for (const l of LANGS) {
     if (!isStr(meta.description?.[l])) errors.push(`${slug}/meta.js: description.${l} is required`);
   }
