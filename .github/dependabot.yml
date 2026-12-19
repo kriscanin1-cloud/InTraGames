@@ -4,7 +4,7 @@ updates:
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
-    # Major versions (eslint 10, firebase 13, ...) can break peer dependencies or the API: upgrade them by hand.
+    # Major versions (eslint 10, firebase 14, ...) can break peer dependencies or the API: upgrade them by hand.
     ignore:
       - dependency-name: '*'
         update-types: [ 'version-update:semver-major' ]

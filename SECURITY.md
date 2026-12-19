@@ -108,3 +108,8 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - A capture is checked by walking the circuit from the moving piece (`isLegalMove` does it directly, without listing all moves); the walk is bounded by the circuit's 24 positions, so a forged move cannot make a client loop.
 - The game always ends: 50 moves each without a capture end it (rule of this app), so a log stays far below the 5,000-move limit (longest of 200 random games: about 420 moves).
 - `npm audit --omit=dev`: unchanged (4 high in firebase -> Firestore -> grpc, not in `dist/`; goes with Firebase 13).
+
+**2026-12-19 (Firebase 13, Firebase loaded only for online play)**
+- `firebase` 12 -> 13.5.1. The major version removed deprecated APIs and changed the AI packages; every function the app uses (`initializeApp`, `getDatabase`, `ref`/`set`/`get`/`remove`/`onValue`/`onDisconnect`, `signInAnonymously`, App Check) is unchanged. `npm audit --omit=dev`: **0 vulnerabilities** (the 4 high findings in Firestore -> grpc are gone).
+- The online backend is loaded on the first online action (`src/online/lazyTransport.js`), not with the page. It passes the same transport contract as before; a failed load is reported as "offline" and retried. Trust model, rules and the move-log check are unchanged; rules need no re-publishing.
+- CSP unchanged (the same hosts, now contacted only by people who play online).
