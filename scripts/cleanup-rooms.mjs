@@ -7,7 +7,7 @@
  * Run with `--dry-run` to only print what would be removed.
  */
 import { createRequire } from 'node:module';
-import { findStaleRooms } from '../src/roomCleanup.js';
+import { LEGACY_ROOTS, findStaleRooms } from '../src/roomCleanup.js';
 import { isValidGameId } from '../src/security.js';
 
 const require = createRequire(import.meta.url);
@@ -24,6 +24,14 @@ admin.initializeApp({
   databaseURL: FIREBASE_DATABASE_URL,
 });
 const db = admin.database();
+
+// Leftovers of the first versions: closed to clients by the rules, so they only take up space.
+for (const root of LEGACY_ROOTS) {
+  const legacy = await db.ref(root).get();
+  if (!legacy.exists()) continue;
+  console.log(`${dryRun ? 'would delete' : 'deleting'} ${root} (${legacy.numChildren()} entries)`);
+  if (!dryRun) await db.ref(root).remove();
+}
 
 const snap = await db.ref('rooms').get();
 const stale = findStaleRooms(snap.val());

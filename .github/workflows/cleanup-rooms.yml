@@ -23,8 +23,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      # installed here only: the Admin SDK is a server tool and must never end up in the browser bundle or the lockfile
-      - run: npm install --no-save --no-package-lock firebase-admin@13
+      # installed here only: the Admin SDK is a server tool and must never end up in the browser bundle or the lockfile.
+      # This job later holds the service-account key, so the version is exact (no silent upgrade to a new release)
+      # and package install scripts do not run. Dependabot does not see this line: bump it by hand.
+      - run: npm install --no-save --no-package-lock --ignore-scripts firebase-admin@13.10.0
       - run: node scripts/cleanup-rooms.mjs ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

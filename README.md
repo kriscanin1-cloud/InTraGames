@@ -11,10 +11,14 @@ A small web app for playing traditional board games in the browser, including **
 - Built with **Claude** as my coding partner: first working version in about 4 hours, then iterated on it
 - **React + Vite**, deployed on **GitHub Pages**
 ## Run locally
+Needs Node 22.
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
+
+Online play needs a `.env.local` with the `VITE_FIREBASE_*` values of your Firebase project (never commit it).
 
 ## Documentation
 
@@ -23,5 +27,6 @@ npm run dev
 
 ```bash
 npm test        # rules, contract and security tests
+npm run security                       # dependency audit + security tests
 npm run new-game -- <slug> "<Title>"   # scaffold a new game
 ```

@@ -4,15 +4,23 @@
  *  - a finished game: 1 hour
  *  - a running game with no move: 24 hours
  *  - anything malformed (no createdAt): immediately
+ *  - a room whose createdAt lies in the future (beyond clock skew): immediately. The rules cannot check client clocks,
+ *    so a tampered client could otherwise write a far-future time and keep its room out of every sweep.
+ *    A future updatedAt is ignored for the same reason (the room is then judged by createdAt).
  */
 import { isValidGameId } from './security.js';
 
 const HOUR = 60 * 60 * 1000;
-export const LIMITS = { waiting: 2 * HOUR, finished: 1 * HOUR, idle: 24 * HOUR };
+export const LIMITS = { waiting: 2 * HOUR, finished: 1 * HOUR, idle: 24 * HOUR, skew: 24 * HOUR };
+
+/** Top-level nodes of the very first versions (before rooms/<game>/<code>). No client can read or write them any more. */
+export const LEGACY_ROOTS = ['mangala-rooms', 'toguz-rooms'];
 
 export function isStale(room, now, limits = LIMITS) {
-  if (!room || typeof room.createdAt !== 'number') return true;
-  const last = typeof room.state?.updatedAt === 'number' ? room.state.updatedAt : room.createdAt;
+  if (!room || typeof room.createdAt !== 'number' || !Number.isFinite(room.createdAt)) return true;
+  if (room.createdAt > now + limits.skew) return true;
+  const updatedAt = room.state?.updatedAt;
+  const last = typeof updatedAt === 'number' && updatedAt <= now + limits.skew ? updatedAt : room.createdAt;
   if (!room.player1) return now - room.createdAt > limits.waiting;
   if (room.state?.gameOver) return now - last > limits.finished;
   return now - last > limits.idle;

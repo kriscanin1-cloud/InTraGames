@@ -37,3 +37,16 @@ test('findStaleRooms removes a stale room of the older /rooms/<code> layout as o
   };
   assert.deepEqual(findStaleRooms(rooms, now), ['rooms/OLD123']);
 });
+
+test('findStaleRooms does not let a future timestamp keep a room alive', () => {
+  const rooms = {
+    toguz: {
+      FUTR01: { createdAt: now + 1000 * H, player0: {} },                                                     // lobby "from the future"
+      FUTR02: { createdAt: now - 30 * H, player1: {}, state: { gameOver: false, updatedAt: now + 1000 * H } }, // idle game, forged updatedAt
+      SKEW01: { createdAt: now + 1 * H, player0: {} },                                                        // a client clock an hour fast: kept
+      SKEW02: { createdAt: now - 30 * H, player1: {}, state: { gameOver: false, updatedAt: now + 1 * H } },    // active game, clock fast: kept
+      NAN001: { createdAt: Number.POSITIVE_INFINITY, player0: {} },
+    },
+  };
+  assert.deepEqual(findStaleRooms(rooms, now).sort(), ['rooms/toguz/FUTR01', 'rooms/toguz/FUTR02', 'rooms/toguz/NAN001']);
+});

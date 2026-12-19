@@ -54,3 +54,5 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
+          # gh-pages keeps only the latest build (one commit), so old bundles do not pile up in the repository
+          force_orphan: true

@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa'
  * Content-Security-Policy via <meta>: GitHub Pages cannot send response headers.
  * Production build only; in dev Vite injects inline scripts (React Refresh) which a strict CSP would block.
  * Note: `frame-ancestors` is not supported in <meta>, so clickjacking protection needs a host that can set headers
- * (see docs/SECURITY.md).
+ * (see SECURITY.md).
  */
 function cspPlugin(env) {
   const appCheck = Boolean(env.VITE_APPCHECK_SITE_KEY)
