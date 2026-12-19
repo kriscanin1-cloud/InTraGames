@@ -24,6 +24,11 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^[A-Z_]' }], // components used only in JSX
+      // React Compiler rules (eslint-plugin-react-hooks 7.1). GameShell predates them; they flag patterns that work but that
+      // the compiler cannot optimise. Shown as warnings until GameShell is reworked (docs/BACKLOG.md).
+      'react-hooks/purity': 'warn',
+      'react-hooks/refs': 'warn',
+      'react-hooks/set-state-in-effect': 'warn',
     },
   },
   {
