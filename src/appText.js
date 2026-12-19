@@ -34,6 +34,16 @@ export const appText = {
       play: 'Играть', rules: 'Правила', players: (p) => `${p} игрока`,
       difficulty: ['легко', 'средне', 'сложно'],
       minutes: (d) => d.replace('min', 'мин'),
+      filters: {
+        title: 'Фильтры', region: 'Регион', type: 'Тип игры', length: 'Длительность', level: 'Сложность', any: 'Все',
+        reset: 'Сбросить', shown: (n, total) => `Показано: ${n} из ${total}`, empty: 'Нет игр с такими фильтрами.',
+        values: {
+          region: { asia: 'Азия', africa: 'Африка', europe: 'Европа', oceania: 'Океания', americas: 'Америка' },
+          type: { sowing: 'Манкала', capture: 'Взятие', hunt: 'Охота', alignment: 'Выстроить ряд', blocking: 'Блокировка', race: 'Гонка' },
+          length: { short: 'До 15 минут', medium: '15–25 минут', long: 'Дольше 25 минут' },
+          level: { 1: 'Легко', 2: 'Средне', 3: 'Сложно' },
+        },
+      },
     },
     current: {
       unfinished: 'Партия не закончена', resume: 'Продолжить партию',
@@ -83,6 +93,16 @@ export const appText = {
       play: 'Play', rules: 'Rules', players: (p) => `${p} players`,
       difficulty: ['easy', 'medium', 'hard'],
       minutes: (d) => d,
+      filters: {
+        title: 'Filters', region: 'Region', type: 'Kind of game', length: 'Length', level: 'Difficulty', any: 'All',
+        reset: 'Reset', shown: (n, total) => `Showing ${n} of ${total}`, empty: 'No games match these filters.',
+        values: {
+          region: { asia: 'Asia', africa: 'Africa', europe: 'Europe', oceania: 'Oceania', americas: 'Americas' },
+          type: { sowing: 'Mancala', capture: 'Capture', hunt: 'Hunt', alignment: 'Make a row', blocking: 'Blocking', race: 'Race' },
+          length: { short: 'Up to 15 minutes', medium: '15–25 minutes', long: 'Over 25 minutes' },
+          level: { 1: 'Easy', 2: 'Medium', 3: 'Hard' },
+        },
+      },
     },
     current: {
       unfinished: 'Game in progress', resume: 'Continue the game',
@@ -132,6 +152,16 @@ export const appText = {
       play: 'Spielen', rules: 'Regeln', players: (p) => `${p} Spieler`,
       difficulty: ['leicht', 'mittel', 'schwer'],
       minutes: (d) => d.replace('min', 'Min.'),
+      filters: {
+        title: 'Filter', region: 'Region', type: 'Spielart', length: 'Dauer', level: 'Schwierigkeit', any: 'Alle',
+        reset: 'Zurücksetzen', shown: (n, total) => `${n} von ${total} Spielen`, empty: 'Keine Spiele passen zu diesen Filtern.',
+        values: {
+          region: { asia: 'Asien', africa: 'Afrika', europe: 'Europa', oceania: 'Ozeanien', americas: 'Amerika' },
+          type: { sowing: 'Mancala', capture: 'Schlagspiel', hunt: 'Jagdspiel', alignment: 'Reihenspiel', blocking: 'Blockadespiel', race: 'Wettlaufspiel' },
+          length: { short: 'Bis 15 Minuten', medium: '15–25 Minuten', long: 'Über 25 Minuten' },
+          level: { 1: 'Leicht', 2: 'Mittel', 3: 'Schwer' },
+        },
+      },
     },
     current: {
       unfinished: 'Partie nicht beendet', resume: 'Partie fortsetzen',

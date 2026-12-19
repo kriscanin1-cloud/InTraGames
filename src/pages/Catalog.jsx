@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { playableGames, games } from '../games/registry';
+import { FILTERS, readFilters, filterGames, optionsOf } from '../games/catalogFilters';
 import { appText, gameTitle, gameRegion } from '../appText';
 import { useCurrentGame } from '../useCurrentGame';
 import BoardGlyph from '../components/platform/BoardGlyph';
@@ -10,6 +11,18 @@ export default function Catalog({ lang }) {
   const t = appText[lang];
   const current = useCurrentGame();
   const currentMeta = current && games.find((g) => g.slug === current.slug);
+  const [params, setParams] = useSearchParams();
+  const filters = readFilters(params);
+  const shown = filterGames(playableGames, filters);
+  const ft = t.catalog.filters;
+  const active = Object.keys(filters).length > 0;
+  // the filters live in the address: they survive a reload and the back button, and a filtered list can be shared
+  const setFilter = (key, value) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value); else next.delete(key);
+    setParams(next, { replace: true });
+  };
+  const reset = () => setParams({}, { replace: true });
 
   return (
     <main className={styles.page}>
@@ -34,14 +47,46 @@ export default function Catalog({ lang }) {
         </section>
       )}
 
+      <section className={styles.filters} aria-label={ft.title}>
+        <div className={styles.filterGrid}>
+          {Object.keys(FILTERS).map((key) => {
+            const options = optionsOf(playableGames, key, filters);
+            if (options.length < 2 && !filters[key]) return null; // nothing to choose between yet
+            return (
+              <label key={key} className={`${styles.filter} ${filters[key] ? styles.filterOn : ''}`}>
+                <span className={styles.filterLabel}>{ft[key]}</span>
+                <select className={styles.select} value={filters[key] ?? ''} onChange={(e) => setFilter(key, e.target.value)}>
+                  <option value="">{ft.any}</option>
+                  {options.map((o) => (
+                    <option key={o.value} value={o.value} disabled={o.count === 0 && filters[key] !== o.value}>
+                      {ft.values[key][o.value]}{filters[key] === o.value ? '' : ` (${o.count})`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+        </div>
+        <div className={styles.filterStatus}>
+          <span role="status" aria-live="polite">{ft.shown(shown.length, playableGames.length)}</span>
+          {active && <button type="button" className={styles.reset} onClick={reset}>{ft.reset}</button>}
+        </div>
+      </section>
+
+      {shown.length === 0 ? (
+        <div className={styles.empty}>
+          <p>{ft.empty}</p>
+          <button type="button" className={styles.play} onClick={reset}>{ft.reset}</button>
+        </div>
+      ) : (
       <ul className={styles.list}>
-        {playableGames.map((g) => {
+        {shown.map((g) => {
           const name = gameTitle(g, lang);
           return (
             <li key={g.slug} className={styles.item}>
               <span className={styles.glyph}><BoardGlyph glyph={g.glyph} /></span>
               <div className={styles.body}>
-                <div className={styles.region}>{gameRegion(g, lang)}</div>
+                <div className={styles.region}>{gameRegion(g, lang)} · {ft.values.type[g.kind]}</div>
                 <h2 className={styles.name}>{name}</h2>
                 <p className={styles.desc}>{g.description[lang]}</p>
                 <div className={styles.meta}>
@@ -56,6 +101,7 @@ export default function Catalog({ lang }) {
           );
         })}
       </ul>
+      )}
     </main>
   );
 }

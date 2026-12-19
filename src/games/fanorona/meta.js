@@ -8,6 +8,8 @@ export default {
   origin: 'Madagascar',
   originRu: 'Мадагаскар',
   originDe: 'Madagaskar',
+  area: 'africa', // catalog filter by region (games/catalogFilters.js)
+  kind: 'capture', // catalog filter by kind of game
   players: '2',
   duration: '15–30 min',
   glyph: 'fanorona', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)

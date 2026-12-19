@@ -8,6 +8,8 @@ export default {
   origin: 'Oceania',
   originRu: 'Океания',
   originDe: 'Ozeanien',
+  area: 'oceania', // catalog filter by region (games/catalogFilters.js)
+  kind: 'blocking', // catalog filter by kind of game
   players: '2',
   duration: '5–15 min',
   glyph: 'star', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)

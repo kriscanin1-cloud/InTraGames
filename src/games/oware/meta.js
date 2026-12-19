@@ -7,6 +7,8 @@ export default {
   origin: 'West Africa',
   originRu: 'Западная Африка',
   originDe: 'Westafrika',
+  area: 'africa', // catalog filter by region (games/catalogFilters.js)
+  kind: 'sowing', // catalog filter by kind of game
   players: '2',
   duration: '15–30 min',
   glyph: 'pits:6', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)

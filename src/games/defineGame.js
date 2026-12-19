@@ -12,6 +12,8 @@
  * A folder with only meta.js shows up in the catalog as "coming soon".
  */
 
+import { AREAS, KINDS, lengthOf } from './catalogFilters.js';
+
 export const LANGS = ['en', 'ru', 'de'];
 
 /** Every game, whatever its board: a move is a non-negative integer (a pit, or an encoded from/to pair). */
@@ -32,6 +34,9 @@ export function validateMeta(meta, slug) {
     if (!isStr(meta[k])) errors.push(`${slug}/meta.js: "${k}" is required (non-empty string)`);
   }
   if (meta.family !== undefined && !FAMILIES.includes(meta.family)) errors.push(`${slug}/meta.js: "family" must be one of ${FAMILIES.join(', ')}`);
+  if (!AREAS.includes(meta.area)) errors.push(`${slug}/meta.js: "area" must be one of ${AREAS.join(', ')}`);
+  if (!KINDS.includes(meta.kind)) errors.push(`${slug}/meta.js: "kind" must be one of ${KINDS.join(', ')}`);
+  if (!lengthOf(meta)) errors.push(`${slug}/meta.js: "duration" must look like "10–20 min"`);
   if (![1, 2, 3].includes(meta.difficulty)) errors.push(`${slug}/meta.js: "difficulty" must be 1, 2 or 3`);
   if (meta.glyph !== undefined && !/^(pits:\d{1,2}(:stores)?|star|morris|alquerque|fanorona)$/.test(meta.glyph)) errors.push(`${slug}/meta.js: "glyph" is not a known board drawing (see components/platform/BoardGlyph.jsx)`);
   for (const l of LANGS) {

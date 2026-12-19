@@ -7,6 +7,8 @@ export default {
   origin: 'Central Asia',
   originRu: 'Центральная Азия',
   originDe: 'Zentralasien',
+  area: 'asia', // catalog filter by region (games/catalogFilters.js)
+  kind: 'sowing', // catalog filter by kind of game
   players: '2',
   duration: '20–40 min',
   glyph: 'pits:9', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)

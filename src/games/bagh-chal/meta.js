@@ -8,6 +8,8 @@ export default {
   origin: 'Himalaya',
   originRu: 'Гималаи',
   originDe: 'Himalaya',
+  area: 'asia', // catalog filter by region (games/catalogFilters.js)
+  kind: 'hunt', // catalog filter by kind of game
   players: '2',
   duration: '15–30 min',
   glyph: 'alquerque', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)

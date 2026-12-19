@@ -114,3 +114,4 @@ The web base path is not hard-coded: `VITE_BASE` (default `/InTraGames/`) feeds 
 - **Games whose sides differ** (Bagh-Chal: goats and tigers): the game's `i18n.js` gives `sides: [player 0, player 1]`. Against the
   computer the player then chooses a side (the computer opens if it has the first side); the score boxes show the side names.
 - A game's `meta.js` may give `glyph` (`pits:9`, `pits:6:stores`, `star`, `morris`, `alquerque`, `fanorona`), the small board drawing in the catalog.
+- Every game also gives `area` (asia, africa, europe, oceania, americas) and `kind` (sowing, capture, hunt, alignment, blocking, race), and `duration` as "10–20 min": the catalog filters by them (`src/games/catalogFilters.js`; filters live in the address, e.g. `?region=asia&type=sowing&length=short&level=2`, unknown values are ignored).

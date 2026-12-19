@@ -8,6 +8,8 @@ export default {
   origin: 'Europe',
   originRu: 'Европа',
   originDe: 'Europa',
+  area: 'europe', // catalog filter by region (games/catalogFilters.js)
+  kind: 'alignment', // catalog filter by kind of game
   players: '2',
   duration: '10–25 min',
   glyph: 'morris', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)
