@@ -20,6 +20,10 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 - Rematch and resign in online games (resign needs a rules path: today only the player on turn may write).
 
 ## iOS / Android
+- **Before the App Store submission: contacts in the privacy policy and support page.** Fill in `CONTACT.email` (a support
+  address, can be a separate one for the app) and `CONTACT.controller` (name of the person responsible, required by the GDPR)
+  in `src/legal/texts.js`, and use the same email in App Store Connect. Until then the only contact is GitHub Issues, which
+  needs a GitHub account. Details: [APP_STORE.md](APP_STORE.md).
 - **React Native version** (decided 2026-12-19): launch on the App Store with Capacitor first; then build a React Native app in this
   repository that reuses the game logic, the AI and the online layer unchanged (`src/games`, `src/ai`, `src/online`) and has
   its own native UI. Release it as an update of the same app (same bundle ID) once it matches the current one; Android comes
