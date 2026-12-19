@@ -29,7 +29,7 @@ function usePosition(game) {
       if (off) return;
       const visual = layout ? graphVisual({ scenario: { state: r.state }, logic, layout }) : pitVisual({ scenario: { state: r.state }, logic });
       const scores = logic.scores ? logic.scores(r.state) : r.state.kazans ?? null;
-      setView({ visual, scores, yourTurn: r.state.currentPlayer === 0 && !r.state.gameOver });
+      setView({ visual, scores, yourTurn: r.state.currentPlayer === (game.side ?? 0) && !r.state.gameOver });
     })();
     return () => { off = true; };
   }, [game]);

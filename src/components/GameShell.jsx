@@ -82,7 +82,10 @@ export default function GameShell({
   const startedAt = useRef(restored?.startedAt ?? Date.now());
   const recorded = useRef(false); // the result of this game has gone into the statistics
   const [mode, setMode] = useState(() => restored?.mode ?? 'ai');
-  const [aiThinking, setAiThinking] = useState(() => Boolean(restored && restored.mode === 'ai' && restored.state.currentPlayer === 1));
+  // Against the computer you may play either side of a game whose sides differ (gt.sides, e.g. goats and tigers).
+  const [humanSeat, setHumanSeat] = useState(() => (restored?.mode === 'ai' ? restored.side : 0));
+  const aiSeat = 1 - humanSeat;
+  const [aiThinking, setAiThinking] = useState(() => Boolean(restored && restored.mode === 'ai' && restored.state.currentPlayer === 1 - restored.side));
   const [level, setLevelState] = useState(() => (restored?.mode === 'ai' ? restored.level : prefs.getLevel()));
   const setLevel = (l) => { setLevelState(l); prefs.setLevel(l); };
   const [animating, setAnimating] = useState([]);
@@ -112,13 +115,13 @@ export default function GameShell({
 
   // Names by player index (0, 1). Online, the seat decides who is "me".
   const playerNames = useMemo(() => {
-    if (mode === 'ai') return [savedName || t.you, t.ai];
+    if (mode === 'ai') return humanSeat === 0 ? [savedName || t.you, t.ai] : [t.ai, savedName || t.you];
     if (!isOnline) return names;
     const opp = online.opponentName || '...';
     return online.playerSeat === 1 ? [opp, online.myName] : [online.myName, opp];
-  }, [mode, isOnline, savedName, t, names, online.opponentName, online.myName, online.playerSeat]);
+  }, [mode, isOnline, savedName, t, names, online.opponentName, online.myName, online.playerSeat, humanSeat]);
   // The board is shown from the viewer's side: your own row is always at the bottom.
-  const seat = isOnline && online.playerSeat === 1 ? 1 : 0;
+  const seat = isOnline ? (online.playerSeat === 1 ? 1 : 0) : mode === 'ai' ? humanSeat : 0;
   const mePlayer = seat;
   const oppPlayer = 1 - seat;
 
@@ -228,7 +231,7 @@ export default function GameShell({
   // Who may move right now, and which moves they have. Online: only the seat whose turn it is. Against the AI: only player 0.
   const canAct = !activeState.gameOver && (isOnline
     ? online.onlineStatus === 'playing' && online.playerSeat !== null && activeState.currentPlayer === online.playerSeat
-    : !aiThinking && (mode === 'pvp' || activeState.currentPlayer === 0));
+    : !aiThinking && (mode === 'pvp' || activeState.currentPlayer === humanSeat));
   const viewerMoves = useMemo(() => (canAct ? legalMoves(activeState) : []), [canAct, activeState, legalMoves]);
 
   const handleMoveRequest = useCallback((move) => {
@@ -238,15 +241,15 @@ export default function GameShell({
       return;
     }
     const newState = handleMove(move, activeState);
-    if (newState && !newState.gameOver && mode === 'ai' && newState.currentPlayer === 1) {
+    if (newState && !newState.gameOver && mode === 'ai' && newState.currentPlayer === aiSeat) {
       setAiThinking(true);
     }
-  }, [viewerMoves, activeState, mode, handleMove, online, isOnline, isLegalMove]);
+  }, [viewerMoves, activeState, mode, handleMove, online, isOnline, isLegalMove, aiSeat]);
 
   // AI move: computed in a Web Worker, so the page stays responsive. A short pause first, so the reply does not feel instant.
   // If anything changes meanwhile (new game, mode switch, another level), the answer is thrown away.
   useEffect(() => {
-    if (!aiThinking || activeState.currentPlayer !== 1 || activeState.gameOver) return;
+    if (!aiThinking || activeState.currentPlayer !== aiSeat || activeState.gameOver) return;
     let cancelled = false;
     const position = activeState;
     const started = Date.now();
@@ -259,10 +262,14 @@ export default function GameShell({
       if (best === -1) { setAiThinking(false); return; }
       const next = handleMove(best, position);
       // the computer may have to move again (it closed a mill and must now remove a piece, or the human has no move)
-      setAiThinking(Boolean(next && !next.gameOver && next.currentPlayer === 1));
+      setAiThinking(Boolean(next && !next.gameOver && next.currentPlayer === aiSeat));
     }, 0);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [aiThinking, activeState, handleMove, ai, level]);
+  }, [aiThinking, activeState, handleMove, ai, level, aiSeat]);
+
+  // The computer's turn with nobody thinking yet (it plays the side that opens, a new game, a restored game): start.
+  const computerToMove = mode === 'ai' && !isOnline && !blocker && !state.gameOver && state.currentPlayer === aiSeat;
+  if (computerToMove && !aiThinking) setAiThinking(true);
 
   // Online: the history is rebuilt from the verified move log (so it survives a reload), and the newest move gets its
   // sound and animation. A state seen for the first time (join, resume) or an undone write plays nothing.
@@ -283,15 +290,15 @@ export default function GameShell({
     if (state.gameOver) {
       if (!recorded.current) {
         recorded.current = true;
-        const result = state.winner === 'draw' ? 'draw' : state.winner === 0 ? 'win' : 'loss';
+        const result = state.winner === 'draw' ? 'draw' : state.winner === (mode === 'pvp' ? 0 : humanSeat) ? 'win' : 'loss';
         progress.record({ slug, mode: mode === 'pvp' ? 'pvp' : 'ai', result, level });
       }
       const cg = progress.currentGame();
       if (cg && cg.slug === slug && cg.mode !== 'online') progress.setCurrentGame(null);
       return;
     }
-    progress.setCurrentGame({ slug, mode: mode === 'pvp' ? 'pvp' : 'ai', level, names, moves: moveLog, startedAt: startedAt.current });
-  }, [moveLog, state, mode, level, names, isOnline, blocker, slug]);
+    progress.setCurrentGame({ slug, mode: mode === 'pvp' ? 'pvp' : 'ai', level, side: humanSeat, names, moves: moveLog, startedAt: startedAt.current });
+  }, [moveLog, state, mode, level, humanSeat, names, isOnline, blocker, slug]);
 
   // Online: the room is the game in progress until it ends; its result counts once.
   const onlineRecorded = useRef('');
@@ -375,6 +382,7 @@ export default function GameShell({
   const scoreBox = (player) => (
     <div className={`playerScore ${activeState.currentPlayer === player && !activeState.gameOver ? 'active' : ''} ${activeState.gameOver && activeState.winner === player ? 'winner' : ''}`}>
       <div className="playerName">{playerNames[player]}</div>
+      {gt.sides && <div className="playerSide">{gt.sides[player]}</div>}
       {hasScores && <div className="scoreVal">{scores[player]}</div>}
     </div>
   );
@@ -405,6 +413,20 @@ export default function GameShell({
           </button>
         </div>
       </div>
+
+      {mode === 'ai' && gt.sides && (
+        <div className="levelBar" role="radiogroup" aria-label={t.playAs}>
+          <span className="levelLabel">{t.playAs}</span>
+          <span className="segment">
+          {[0, 1].map((side) => (
+            <button key={side} role="radio" aria-checked={humanSeat === side} className={`levelBtn ${humanSeat === side ? 'active' : ''}`}
+              onClick={() => { if (side !== humanSeat) { resetGame(); setHumanSeat(side); } }}>
+              {gt.sides[side]}
+            </button>
+          ))}
+          </span>
+        </div>
+      )}
 
       {mode === 'ai' && (
         <div className="levelBar" role="radiogroup" aria-label={t.level.label}>

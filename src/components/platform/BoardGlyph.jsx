@@ -2,6 +2,7 @@
  * A small drawing of a game's board for the catalog and "Playing now", from meta.glyph:
  *   'pits:9'  two rows of 9 pits      'pits:6:stores'  two rows of 6 with a store at each end
  *   'star'    eight points and a centre (Mu Torere)     'morris'  three nested squares
+ *   'alquerque'  5 x 5 points with the diagonals (Bagh-Chal)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -37,6 +38,21 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         {[16, 10.5, 5].map((s) => <rect key={s} x={32 - s} y={20 - s} width={2 * s} height={2 * s} fill="none" stroke="var(--ink)" strokeWidth="0.9" />)}
         <path d="M32 4v10.5M32 25.5V36M16 20h10.5M37.5 20H48" stroke="var(--ink)" strokeWidth="0.9" />
         <circle cx="16" cy="4" r="2.7" fill="var(--stone-a)" /><circle cx="32" cy="9.5" r="2.7" fill="var(--stone-b)" /><circle cx="48" cy="36" r="2.7" fill="var(--stone-a)" />
+      </>
+    );
+  } else if (kind === 'alquerque') {
+    const p = (i) => [20 + i * 6, 8 + i * 6];
+    const lines = [];
+    for (let i = 0; i < 5; i++) {
+      lines.push(<line key={`h${i}`} x1="20" y1={p(i)[1]} x2="44" y2={p(i)[1]} stroke="var(--ink)" strokeWidth="0.7" />);
+      lines.push(<line key={`v${i}`} x1={p(i)[0]} y1="8" x2={p(i)[0]} y2="32" stroke="var(--ink)" strokeWidth="0.7" />);
+    }
+    body = (
+      <>
+        {lines}
+        <path d="M20 8L44 32M44 8L20 32M32 8L44 20L32 32L20 20Z" fill="none" stroke="var(--ink)" strokeWidth="0.7" />
+        {[[20, 8], [44, 8], [20, 32], [44, 32]].map(([x, y]) => <circle key={`t${x}${y}`} cx={x} cy={y} r="2.8" fill="var(--stone-b)" />)}
+        {[[32, 20], [26, 14], [38, 26]].map(([x, y]) => <circle key={`g${x}${y}`} cx={x} cy={y} r="2.3" fill="var(--stone-a)" />)}
       </>
     );
   }

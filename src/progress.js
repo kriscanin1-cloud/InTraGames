@@ -3,7 +3,8 @@
  * store in localStorage (through prefs), so the pages and the game shell share one source of truth.
  *
  * Current game (only one at a time):
- *   local:  { slug, mode: 'ai' | 'pvp', level, names: [a, b], moves: [..], startedAt, updatedAt }
+ *   local:  { slug, mode: 'ai' | 'pvp', level, side, names: [a, b], moves: [..], startedAt, updatedAt }
+ *           side: the player's seat against the computer (0 unless the game's sides differ and they chose the other)
  *           the position is rebuilt by re-playing `moves` with the game's rules, so nothing but numbers is stored
  *   online: { slug, mode: 'online', prefix, code, seat, startedAt, updatedAt }
  *
@@ -84,7 +85,7 @@ export function cleanCurrentGame(raw) {
   const moves = Array.isArray(raw.moves) && raw.moves.length <= 5000 && raw.moves.every((m) => Number.isInteger(m) && m >= 0 && m < 100000) ? raw.moves : null;
   if (!moves) return null;
   const names = Array.isArray(raw.names) && raw.names.length === 2 ? raw.names.map((n) => String(n ?? '').slice(0, 40)) : ['', ''];
-  return { slug: raw.slug, mode: raw.mode, level: LEVELS.includes(raw.level) ? raw.level : 'medium', names, moves, startedAt, updatedAt };
+  return { slug: raw.slug, mode: raw.mode, level: LEVELS.includes(raw.level) ? raw.level : 'medium', side: raw.side === 1 ? 1 : 0, names, moves, startedAt, updatedAt };
 }
 
 /** Re-plays a move list from the start. Returns { state, metas } or null if any move is not legal. */

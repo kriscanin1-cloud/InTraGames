@@ -48,6 +48,7 @@
   transition: border-color 0.25s, box-shadow 0.25s;
 }
 .playerName { font-size: 0.95rem; font-weight: 500; color: var(--ink); }
+.playerSide { font-size: 0.78rem; color: var(--accent); }
 .playerScore.active { border-color: var(--stone-a); box-shadow: 0 0 0 2px color-mix(in srgb, var(--stone-a) 45%, transparent); }
 .playerScore.winner { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent); }
 .scoreVal { font-family: var(--serif); font-size: 2rem; font-weight: 700; color: var(--ink); line-height: 1.1; }
