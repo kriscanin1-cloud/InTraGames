@@ -11,6 +11,9 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 - Hnefatafl: measure the strength of the "Master" level (long games did not fit the time budget of the last check).
 
 ## Platform
+- **GameShell and the React Compiler rules** (eslint-plugin-react-hooks 7.1): 6 warnings in `GameShell.jsx` (setState
+  inside effects, refs read during render, `Date.now()` in render). They work today; rework them (derive state instead of
+  syncing it, move ref updates into effects) and then turn the three rules back into errors in `eslint.config.js`.
 - **Settings**: move the sound switch from the game page into Settings.
 - **More interface languages**: Kazakh, Kyrgyz, Turkish (fonts already cover their letters; each needs a native-speaker check).
 - **Firebase 13** (Dependabot): closes 4 npm-audit findings in Firestore/grpc (not shipped to the browser today).
