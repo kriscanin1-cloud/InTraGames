@@ -45,3 +45,12 @@
   .target, .movable .halo, .landed .stone, .removable .halo { animation: none; }
   .piece { transition: none; }
 }
+
+/* square boards (Hnefatafl): the squares form the grid; the throne and the corners are marked */
+.cell { fill: var(--raised); stroke: var(--line); stroke-width: 0.35; }
+.cell.throne, .cell.refuge { fill: color-mix(in srgb, var(--accent) 22%, var(--raised)); stroke: var(--accent); stroke-width: 0.6; }
+.cell.target { fill: color-mix(in srgb, var(--primary) 22%, var(--raised)); stroke: var(--primary); stroke-width: 0.9; }
+.cell.markTo { stroke: var(--madder); stroke-width: 0.9; }
+.king .stone { stroke-width: 1; }
+.crown { fill: var(--stone-a); stroke: var(--ink); stroke-width: 0.35; stroke-linejoin: round; }
+.p0.king .crown { fill: var(--stone-b); }

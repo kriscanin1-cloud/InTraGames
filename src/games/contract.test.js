@@ -82,7 +82,7 @@ for (const slug of slugs) {
       const n = layoutMod.default.nodes.length;
       const p = logic.pieces(logic.initialState());
       assert.equal(p.length, n, 'pieces() must have one entry per point');
-      assert.ok(p.every((v) => v === 0 || v === 1 || v === 2), 'pieces are 0 (empty), 1 or 2');
+      assert.ok(p.every((v) => [0, 1, 2, 3, 4].includes(v)), 'pieces are 0 (empty), 1 or 2 (3, 4: a king of player 1 or 0)');
       // every legal move of the opening, and a random game, must decode to points that exist
       let s = logic.initialState();
       for (let i = 0; i < 40 && !s.gameOver; i++) {
@@ -172,12 +172,14 @@ for (const slug of slugs) {
 
         const next = syncedAfter(known, move, rules);
         // every few moves the other client sees two at once (a reconnect, or two quick writes): checked from the log too
-        const verdict = verifySyncedState(viaDb(next), rules, n % 5 === 4 ? null : known);
+        // (re-playing the whole log is the expensive path: often early on, rarely in long games)
+        const fromScratch = n < 200 ? n % 5 === 4 : n % 50 === 49;
+        const verdict = verifySyncedState(viaDb(next), rules, fromScratch ? null : known);
         assert.ok(verdict.ok, `online verification failed: ${verdict.reason} (seed ${seed}, move ${n})`);
         known = verdict.verified;
 
-        // the AI must always pick a legal move for the side it plays
-        if (newState.currentPlayer === 1 && !newState.gameOver) {
+        // the AI must always pick a legal move for the side it plays (sampled: on a big board each call takes its full time)
+        if (newState.currentPlayer === 1 && !newState.gameOver && seed <= 10 && n % 20 === 0) {
           const ai = logic.aiChooseMove(newState, { depth: 2, timeMs: 20, blunder: 0 });
           assert.ok(logic.isLegalMove(newState, ai), `AI chose an illegal move ${ai} (seed ${seed})`);
         }

@@ -6,8 +6,9 @@ import styles from './GraphBoard.module.css';
  * Fanorona, ... and grids such as Hnefatafl are just graphs with square-looking nodes). It draws both a live game and
  * a rules illustration, so the picture in the rules is the very board you play on.
  *
- *   layout   { size: [w, h], nodes: [{ x, y, label? }], edges: [[a, b], ...], shape?: 'point' | 'square' }
- *   pieces   one number per node: 0 empty, 1 = player 0, 2 = player 1
+ *   layout   { size: [w, h], nodes: [{ x, y, label? }], edges: [[a, b], ...], shape?: 'point' | 'square',
+ *              pieceRadius?, cellRadius? (half a square), hitRadius?, special?: { [node]: 'throne' | 'refuge' } }
+ *   pieces   one number per node: 0 empty, 1 = player 0, 2 = player 1, 3 = the king of player 1, 4 = the king of player 0
  *   moves    legal moves of the viewer right now: [{ from, to, move, remove?, mark? }]  (from === null: a piece is placed on `to`;
  *            remove: true means `to` is an enemy piece that may be taken, so the piece itself is highlighted;
  *            to === null: not a board move at all (e.g. "end the turn"), the caller offers it as a button.
@@ -66,6 +67,8 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
   const { from = [], to = [], captured = [], arrows = [], landed = [] } = marks;
   const r = (layout.pieceRadius ?? 5.8) * (size === 'small' ? 0.9 : 1);
   const hitR = layout.hitRadius ?? r * 1.7;
+  const cellR = layout.cellRadius ?? r; // squares keep their size: a small board is scaled as a whole
+  const special = layout.special ?? {};
   const interactive = Boolean(onMove);
 
   return (
@@ -84,7 +87,7 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
       {layout.nodes.map((_, i) => {
         const { x, y } = at(i);
         const isTarget = !choice && (targets.has(i) || placements.has(i)) && !removals.has(i);
-        const cls = [styles.point, isTarget && styles.target, to.includes(i) && styles.markTo].filter(Boolean).join(' ');
+        const cls = [styles.point, layout.shape === 'square' && styles.cell, special[i] && styles[special[i]], isTarget && styles.target, to.includes(i) && styles.markTo].filter(Boolean).join(' ');
         // a free point you may move to is a button too, so the whole game can be played with the keyboard or VoiceOver
         const targetProps = isTarget && interactive
           ? { role: 'button', tabIndex: 0, 'aria-label': layout.nodes[i].label ?? String(i + 1), className: styles.focusable, onClick: () => click(i), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) }
@@ -92,7 +95,7 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
         return (
           <g key={i} {...targetProps}>
             {layout.shape === 'square'
-              ? <rect className={cls} x={x - r} y={y - r} width={2 * r} height={2 * r} rx="1" />
+              ? <rect className={cls} x={x - cellR} y={y - cellR} width={2 * cellR} height={2 * cellR} rx="0.8" />
               : <circle className={cls} cx={x} cy={y} r={r * 0.62} />}
             {showLabels && layout.nodes[i].label && (() => {
               // labels sit outside the ring when the layout has a centre, otherwise below the point
@@ -116,7 +119,8 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
         const mine = interactive && sources.has(i);
         const cls = [
           styles.piece,
-          v === 1 ? styles.p0 : styles.p1,
+          v === 1 || v === 4 ? styles.p0 : styles.p1,
+          v >= 3 && styles.king,
           mine && styles.movable,
           selected === i && styles.selected,
           from.includes(i) && styles.markFrom,
@@ -129,7 +133,9 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
             {...(mine || removals.has(i) ? { role: 'button', tabIndex: 0, 'aria-pressed': mine ? selected === i : undefined, 'aria-label': layout.nodes[i].label ?? String(i + 1), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) } : {})}>
             <circle className={styles.halo} r={r + 1.6} />
             <circle className={styles.stone} r={r} />
-            <circle className={styles.shine} cx={-r * 0.28} cy={-r * 0.3} r={r * 0.32} />
+            {v >= 3
+              ? <path className={styles.crown} d={`M${-r * 0.55} ${r * 0.32}L${-r * 0.62} ${-r * 0.3}L${-r * 0.28} ${-r * 0.02}L0 ${-r * 0.5}L${r * 0.28} ${-r * 0.02}L${r * 0.62} ${-r * 0.3}L${r * 0.55} ${r * 0.32}Z`} />
+              : <circle className={styles.shine} cx={-r * 0.28} cy={-r * 0.3} r={r * 0.32} />}
           </g>
         );
       })}

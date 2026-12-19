@@ -4,6 +4,7 @@
  *   'star'    eight points and a centre (Mu Torere)     'morris'  three nested squares
  *   'alquerque'  5 x 5 points with the diagonals (Bagh-Chal)
  *   'fanorona'   9 x 5 points with the diagonals, full of pieces but the centre (Fanorona)
+ *   'tafl'       11 x 11 squares with the starting position, the king on the throne (Hnefatafl)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -78,6 +79,20 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
       <>
         <g stroke="var(--ink)" strokeWidth="0.5">{lines}</g>
         {stones}
+      </>
+    );
+  } else if (kind === 'tafl') {
+    const S = 3.3, x0 = 32 - 5.5 * S, y0 = 20 - 5.5 * S;
+    const att = [3, 4, 5, 6, 7, 16, 33, 44, 55, 66, 77, 56, 43, 54, 65, 76, 87, 64, 113, 114, 115, 116, 117, 104];
+    const def = [38, 48, 49, 50, 58, 59, 61, 62, 70, 71, 72, 82];
+    const dot = (i, fill, r = 1.25) => <circle key={`p${i}`} cx={x0 + (i % 11 + 0.5) * S} cy={y0 + (Math.floor(i / 11) + 0.5) * S} r={r} fill={fill} />;
+    body = (
+      <>
+        <rect x={x0} y={y0} width={11 * S} height={11 * S} fill="var(--raised)" stroke="var(--ink)" strokeWidth="0.5" />
+        {[0, 10, 110, 120, 60].map((i) => <rect key={`s${i}`} x={x0 + (i % 11) * S} y={y0 + Math.floor(i / 11) * S} width={S} height={S} fill="var(--accent)" opacity="0.35" />)}
+        {att.map((i) => dot(i, 'var(--stone-a)'))}
+        {def.map((i) => dot(i, 'var(--stone-b)'))}
+        {dot(60, 'var(--stone-b)', 1.6)}
       </>
     );
   }
