@@ -129,6 +129,16 @@ test('a long game: the move log grows with every move and stays within the rules
   assert.ok(s.moves.length > 50);
 });
 
+test('the move log is bounded: at most 10,000 entries, numbers only', () => {
+  const d = joined();
+  const s1 = move(fresh().state, 0, 0);
+  assert.equal(d.try(A, ROOM + '/state', { ...s1, moves: { 0: 0, 10000: 1 } }), false, 'entry 10000');
+  assert.equal(d.try(A, ROOM + '/state', { ...s1, moves: { 0: 0, x: 1 } }), false, 'odd key');
+  assert.equal(d.try(A, ROOM + '/state', { ...s1, moves: [0, 'a'] }), false, 'not a number');
+  assert.equal(d.try(A, ROOM + '/state', { ...s1, moves: [0, 100000] }), false, 'number too large');
+  assert.ok(d.try(A, ROOM + '/state', s1));
+});
+
 test('state cannot be used as free storage: bounded shape, short strings, small numbers', () => {
   const d = joined();
   const s1 = move(fresh().state, 0, 0);
@@ -153,6 +163,24 @@ test('every game\'s initial state fits the rules (so a new game needs no rules c
     const m = logic.legalMoves(logic.initialState())[0];
     const { newState } = logic.applyMove({ ...logic.initialState() }, m);
     assert.ok(d.try(A, room + '/state', { ...newState, seq: 1, moves: [m], lastMove: { by: 0, move: m }, updatedAt: 2 }), `${slug}: first move`);
+
+    // a whole game, every state written by the player on turn: mid-game states (Fanorona's capture sequences, Mill
+    // removals, ...) must fit the rules too
+    const g = new Db();
+    assert.ok(g.try(A, room, { ...fresh(), state: { ...logic.initialState(), seq: 0, updatedAt: 1 } }));
+    assert.ok(g.try(B, room + '/player1', { name: 'Bob', uid: 'userB' }));
+    let s = { ...logic.initialState() };
+    const log = [];
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    for (let i = 0; i < 400 && !s.gameOver; i++) {
+      const legal = logic.legalMoves(s);
+      const mv = legal[Math.floor(rnd() * legal.length)];
+      const by = s.currentPlayer;
+      s = logic.applyMove(s, mv).newState;
+      log.push(mv);
+      assert.ok(g.try(by === 0 ? A : B, room + '/state', { ...s, seq: log.length, moves: log, lastMove: { by, move: mv }, updatedAt: 2 }), `${slug}: move ${log.length}`);
+    }
   }
   void registry;
 });

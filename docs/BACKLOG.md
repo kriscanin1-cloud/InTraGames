@@ -19,3 +19,5 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 
 ## Sharing
 - "Share invite" button using the system share sheet (navigator.share) next to "Copy link".
+
+- Toguz Korgool and Mangala: a draw rule for endless games (no capture for N moves), so a game always ends well within the 5,000-move log limit (see SECURITY.md, 2026-12-19).

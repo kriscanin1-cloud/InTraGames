@@ -84,12 +84,17 @@ const same = (a, b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
 
 /**
  * The move log of a synced state: every move since the start, in order. The database drops an empty array, so a
- * fresh room has none. Returns null if the log is malformed (not a list of whole numbers in 0..99999).
+ * fresh room has none. Returns null if the log is malformed (not a list of whole numbers in 0..99999, or longer than MAX_LOG).
  */
+export const MAX_LOG = 5000; // longer than any game can last under its own draw rules; the same cap as a saved game
+
 export function movesOf(state) {
   const raw = state?.moves;
   if (raw === undefined || raw === null) return [];
-  const list = Array.isArray(raw) ? raw : (typeof raw === 'object' ? Object.keys(raw).sort((x, y) => x - y).map((k) => raw[k]) : null);
+  // count before sorting or checking anything: a huge log from a tampered client must not freeze this one
+  const size = Array.isArray(raw) ? raw.length : (raw && typeof raw === 'object' ? Object.keys(raw).length : -1);
+  if (size < 0 || size > MAX_LOG) return null;
+  const list = Array.isArray(raw) ? raw : Object.keys(raw).sort((x, y) => x - y).map((k) => raw[k]);
   if (!list || !list.every((m) => Number.isInteger(m) && m >= 0 && m < 100000)) return null;
   return list;
 }

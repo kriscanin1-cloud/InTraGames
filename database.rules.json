@@ -91,6 +91,11 @@
             "updatedAt": {
               ".validate": "newData.isNumber()"
             },
+            "moves": {
+              "$i": {
+                ".validate": "$i.matches(/^[0-9]{1,4}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() < 100000"
+              }
+            },
             "$a": {
               ".validate": "$a.matches(/^[A-Za-z0-9]{1,16}$/) && (newData.isNumber() ? (newData.val() >= -1000000 && newData.val() <= 1000000) : (newData.isBoolean() || (newData.isString() && newData.val().length <= 12) || newData.hasChildren()))",
               "$b": {

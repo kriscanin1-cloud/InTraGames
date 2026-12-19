@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  generateRoomCode, normalizeRoomCode, isValidRoomCode, roomPath, sanitizeName, verifySyncedState, syncedAfter, movesOf, canonicalState, moveOf, firebaseNormalize, findStateHazards,
+  generateRoomCode, normalizeRoomCode, isValidRoomCode, roomPath, sanitizeName, verifySyncedState, syncedAfter, movesOf, canonicalState, moveOf, firebaseNormalize, findStateHazards, MAX_LOG,
 } from './security.js';
 import * as mangala from './games/mangala/logic.js';
 import * as toguz from './games/toguz-korgool/logic.js';
 import * as oware from './games/oware/logic.js';
+import * as fanorona from './games/fanorona/logic.js';
 
 test('new room codes are 4 symbols from the safe alphabet and do not repeat', () => {
   const seen = new Set();
@@ -144,4 +145,37 @@ test('findStateHazards flags what a board-game state must not contain', () => {
   assert.equal(findStateHazards({ captured: [] }).length, 1);            // empty list
   assert.equal(findStateHazards({ meta: { x: undefined } }).length, 1);
   assert.equal(findStateHazards({ n: NaN }).length, 1);
+});
+
+test('Fanorona: a capture sequence is checked step by step, and its state cannot be forged', () => {
+  const rules = rulesOf(fanorona);
+  const opening = [4217, 683, 2010, 3003]; // White ends in the middle of a capture sequence
+  const { state, known } = play(fanorona, opening);
+  assert.ok(state.chain, 'White is in the middle of a sequence');
+  assert.equal(verifySyncedState(fromDb(state), rules).ok, true);
+  // stopping is a genuine move
+  const stopped = syncedAfter(known, fanorona.STOP_MOVE, rules);
+  assert.equal(verifySyncedState(fromDb(stopped), rules).ok, true);
+  assert.equal(stopped.currentPlayer, 1);
+
+  // "stop" when no sequence is going on
+  const early = { ...play(fanorona, [4217]).state };
+  assert.equal(verifySyncedState({ ...early, moves: [4217, fanorona.STOP_MOVE], seq: 2, lastMove: { by: 1, move: fanorona.STOP_MOVE } }, rules).reason, 'illegal-move');
+  // another piece moves in the middle of the sequence
+  const other = fanorona.legalMoves(fanorona.initialState())[0];
+  assert.equal(verifySyncedState({ ...state, moves: [...opening, other], seq: 5, lastMove: { by: 0, move: other } }, rules).reason, 'illegal-move');
+  // the state claims the sequence is over (the turn handed over) or has a different path
+  assert.equal(verifySyncedState({ ...state, chain: null, currentPlayer: 1 }, rules).reason, 'state-mismatch');
+  assert.equal(verifySyncedState({ ...state, chain: { ...state.chain, visited: [state.chain.at] } }, rules).reason, 'state-mismatch');
+  assert.equal(verifySyncedState({ ...state, board: state.board.map((v) => (v === 2 ? 0 : v)) }, rules).reason, 'state-mismatch');
+});
+
+test('an oversized move log is refused before any work is done on it', () => {
+  const rules = rulesOf(toguz);
+  assert.equal(verifySyncedState({ ...toguz.initialState(), seq: MAX_LOG + 1, moves: Array(MAX_LOG + 1).fill(0) }, rules).reason, 'bad-log');
+  const huge = {};
+  for (let i = 0; i < 300000; i++) huge[i] = 0;
+  const t = Date.now();
+  assert.equal(verifySyncedState({ ...toguz.initialState(), seq: 300000, moves: huge }, rules).reason, 'bad-log');
+  assert.ok(Date.now() - t < 500, 'rejected quickly');
 });
