@@ -168,7 +168,8 @@ for (const slug of slugs) {
         assert.ok(moves.every((m) => Number.isInteger(m) && m >= 0 && m < 100000), 'a move must be an integer in 0..99999');
         assert.ok(moves.every((m) => logic.isLegalMove(s, m)), 'isLegalMove disagrees with legalMoves');
         const move = moves[Math.floor(r() * moves.length)];
-        if (family === 'pits') assert.equal(logic.pitOwner(move), s.currentPlayer, 'a legal move must be on the mover\'s side');
+        // a move that is a pit must be on the mover's side (a game with further choices, such as Bao's direction, numbers them above the pits)
+        if (family === 'pits' && move < s.pits.length) assert.equal(logic.pitOwner(move), s.currentPlayer, 'a legal move must be on the mover\'s side');
         const { newState, meta } = logic.applyMove(s, move);
         assert.equal(meta.player, s.currentPlayer, 'meta.player must say who moved (the online check and the history use it)');
         assert.deepEqual(findStateHazards(newState), [], `state would be damaged by Realtime Database (seed ${seed}, move ${n})`);
