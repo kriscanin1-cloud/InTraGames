@@ -155,4 +155,4 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 
 **2026-12-20 (new game: Picaria)**
 - New game folder `src/games/picaria/` plus a catalog drawing (`picaria`, static SVG). No network code, no database rules change (rules need no re-publishing). State: `board` (9 numbers), `hand` (2 numbers), `plies`, `quiet`, and `seen`, the positions of the moving phase for the repetition rule (numbers below 39,366, at most 101 of them because 100 quiet plies end the game; never empty). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass.
-- Picaria check: `npm run security` 181 pass, `npm audit --omit=dev` 0 vulnerabilities.
+- Picaria check: `npm run security` 209 pass, `npm audit --omit=dev` 0 vulnerabilities.
