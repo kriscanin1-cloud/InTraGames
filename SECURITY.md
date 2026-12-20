@@ -209,3 +209,9 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 **2026-12-20 (new game: Congkak)**
 - New game folder `src/games/congkak/` only (the `pits:7:stores` catalog drawing already existed); no network code, no database rules change (rules need no re-publishing). State: `pits` (14 numbers), `kazans` (2), `currentPlayer`, `gameOver`, `winner` (numbers and booleans only); a move is a hole number 0-13. A relay is capped at 1,000 drops so `applyMove` always returns; every turn banks at least one seed in the mover's store, so a game has at most 98 turns, and the stone total (98) is checked by the contract test. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass.
 - `npm run security`: 264 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Bao la Kiswahili)**
+- New game folder `src/games/bao/`; no network code, no database rules change (rules need no re-publishing). State: `pits` (32 numbers), `hand` (2), small integer stage fields and flags; a move is a pit number or one of four stage choices (100..103), all inside the 0..99999 move range. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass, and the seeds are conserved after every move (a capture is taken only when its kichwa choice resolves). A sowing is capped at 2000 drops (a cycle guard), so a game cannot hang a client; 100 plies without a capture is a draw.
+- Shared code: `createPitGame.jsx` renders choice buttons from `logic.CHOICES` as plain React text (no HTML injection); `contract.test.js` checks the pit owner only for pit moves.
+- `npm audit --omit=dev`: 0 vulnerabilities; no new dependencies, no secrets, no CSP change.
+- `npm run security`: 360 pass; `npm audit --omit=dev`: 0 vulnerabilities; strength: 16/16 wins vs random.
