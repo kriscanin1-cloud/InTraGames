@@ -56,29 +56,37 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
         {choices.map((m) => <button key={m} type="button" className="btn primary" onClick={() => onMove(m)}>{gt?.choices?.[m] ?? m}</button>)}
       </div>
     );
-    const storeRow = stores && (
-      <div className="kazanRow">
-        <div className="kazan">
-          <span className="kazanLabel">{stores.label(names[opp])}</span>
-          <span className="kazanVal">{stores.values[opp]}</span>
+    // a store stands at each end of the rows, like the treasures of a mancala board: the opponent's on the left, your own on the
+    // right, where your sowing (from your left to your right along the bottom) reaches it
+    const storeEnd = (p) => {
+      const text = stores.label(names[p]);
+      return (
+        <div className={`kazan ${p === seat ? 'kazanMine' : 'kazanTheirs'}`} role="group" aria-label={`${text}: ${stores.values[p]}`} title={text}>
+          <span className="kazanVal">{stores.values[p]}</span>
+          <span className="kazanLabel" aria-hidden="true">{text}</span>
         </div>
-        <div className="kazanLine" />
-        <div className="kazan">
-          <span className="kazanLabel">{stores.label(names[seat])}</span>
-          <span className="kazanVal">{stores.values[seat]}</span>
-        </div>
+      );
+    };
+    const withStores = (rowsJsx) => (stores ? (
+      <div className="boardStores">
+        {storeEnd(opp)}
+        <div className="boardRows">{rowsJsx}</div>
+        {storeEnd(seat)}
       </div>
-    );
+    ) : rowsJsx);
     if (fourRows) {
       const rows = boardRows4(perSide / 2, seat); // your two rows at the bottom
       return (
         <>
-          {storeRow}
-          <div className="pitRow">{rows[0].map(renderPit)}</div>
-          <div className="pitRow">{rows[1].map(renderPit)}</div>
-          <div className="boardDivider" />
-          <div className="pitRow">{rows[2].map(renderPit)}</div>
-          <div className="pitRow">{rows[3].map(renderPit)}</div>
+          {withStores(
+            <>
+              <div className="pitRow">{rows[0].map(renderPit)}</div>
+              <div className="pitRow">{rows[1].map(renderPit)}</div>
+              <div className="boardDivider" />
+              <div className="pitRow">{rows[2].map(renderPit)}</div>
+              <div className="pitRow">{rows[3].map(renderPit)}</div>
+            </>,
+          )}
           {choiceRow}
         </>
       );
@@ -86,20 +94,13 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
     const rows = boardRows(perSide, seat); // your row is at the bottom
     return (
       <>
-        <div className="kazanRow">
-          <div className="kazan">
-            <span className="kazanLabel">{t.kazanOf(names[opp])}</span>
-            <span className="kazanVal">{state.kazans[opp]}</span>
-          </div>
-          <div className="kazanLine" />
-          <div className="kazan">
-            <span className="kazanLabel">{t.kazanOf(names[seat])}</span>
-            <span className="kazanVal">{state.kazans[seat]}</span>
-          </div>
-        </div>
-        <div className="pitRow">{rows.top.map(renderPit)}</div>
-        <div className="boardDivider" />
-        <div className="pitRow">{rows.bottom.map(renderPit)}</div>
+        {withStores(
+          <>
+            <div className="pitRow">{rows.top.map(renderPit)}</div>
+            <div className="boardDivider" />
+            <div className="pitRow">{rows.bottom.map(renderPit)}</div>
+          </>,
+        )}
         {choiceRow}
       </>
     );
