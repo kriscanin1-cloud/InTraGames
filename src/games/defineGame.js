@@ -13,6 +13,7 @@
  */
 
 import { AREAS, KINDS, lengthOf } from './catalogFilters.js';
+import { validatePieceKinds } from './pieces.js';
 
 export const LANGS = ['en', 'ru', 'de'];
 
@@ -24,6 +25,10 @@ export const PIT_LOGIC = ['pitOwner', 'TOTAL_STONES'];
 export const BOARD_LOGIC = ['pieces', 'decodeMove'];
 export const FAMILIES = ['pits', 'board'];
 export const familyOf = (meta) => meta?.family ?? 'pits';
+/** How a board draws its points (GraphBoard): small circles on lines, squares of a grid, or hexagonal cells. */
+export const SHAPES = ['point', 'square', 'hex'];
+/** Marked points or cells a layout may name in `special` (each has its own colour in GraphBoard.module.css). */
+export const SPECIALS = ['throne', 'refuge', 'river', 'trap', 'den', 'rosette', 'castle', 'mountain'];
 
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 
@@ -38,7 +43,7 @@ export function validateMeta(meta, slug) {
   if (!KINDS.includes(meta.kind)) errors.push(`${slug}/meta.js: "kind" must be one of ${KINDS.join(', ')}`);
   if (!lengthOf(meta)) errors.push(`${slug}/meta.js: "duration" must look like "10–20 min"`);
   if (![1, 2, 3].includes(meta.difficulty)) errors.push(`${slug}/meta.js: "difficulty" must be 1, 2 or 3`);
-  if (meta.glyph !== undefined && !/^(pits:\d{1,2}(:stores)?|star|morris|alquerque|fanorona|tafl|surakarta|grid)$/.test(meta.glyph)) errors.push(`${slug}/meta.js: "glyph" is not a known board drawing (see components/platform/BoardGlyph.jsx)`);
+  if (meta.glyph !== undefined && !/^(pits:\d{1,2}(:stores)?|star|morris|alquerque|fanorona|tafl|surakarta|grid|pits:8x4|hex)$/.test(meta.glyph)) errors.push(`${slug}/meta.js: "glyph" is not a known board drawing (see components/platform/BoardGlyph.jsx)`);
   for (const l of LANGS) {
     if (!isStr(meta.description?.[l])) errors.push(`${slug}/meta.js: description.${l} is required`);
   }
@@ -115,5 +120,11 @@ export function validateLayout(layout, slug) {
   });
   const ok = (i) => Number.isInteger(i) && i >= 0 && i < layout.nodes.length;
   (layout.edges ?? []).forEach(([a, b], i) => { if (!ok(a) || !ok(b) || a === b) errors.push(`${where}: edge ${i} joins unknown points`); });
+  if (layout.shape !== undefined && !SHAPES.includes(layout.shape)) errors.push(`${where}: "shape" must be one of ${SHAPES.join(', ')}`);
+  for (const [node, kind] of Object.entries(layout.special ?? {})) {
+    if (!ok(Number(node))) errors.push(`${where}: special point ${node} does not exist`);
+    if (!SPECIALS.includes(kind)) errors.push(`${where}: special "${kind}" is not one of ${SPECIALS.join(', ')}`);
+  }
+  errors.push(...validatePieceKinds(layout.pieceKinds, where));
   return errors;
 }

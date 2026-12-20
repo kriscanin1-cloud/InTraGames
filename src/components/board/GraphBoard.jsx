@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import styles from './GraphBoard.module.css';
+import { pieceOwner, pieceKind, isLegacyKing } from '../../games/pieces.js';
 
 /**
  * SVG path data for a route over the board: [{ p, around? }], straight from point to point, and three quarters of a circle
@@ -41,15 +42,37 @@ function routePath(route, pos, trimStart = 0, trimEnd = 0) {
   return d;
 }
 
+/** Corners of a pointy-top hexagon round (x, y) with corner radius R, for an SVG polygon. */
+function hexPoints(x, y, R) {
+  const f = (n) => Math.round(n * 100) / 100;
+  return Array.from({ length: 6 }, (_, k) => {
+    const t = ((60 * k - 30) * Math.PI) / 180;
+    return `${f(x + R * Math.cos(t))},${f(y + R * Math.sin(t))}`;
+  }).join(' ');
+}
+
+/** The body of a piece of radius r: a round stone, or the shape its kind asks for (Rithmomachia: triangles and squares). */
+function pieceBody(shape = 'round', r, className) {
+  if (shape === 'square') return <rect className={className} x={-r * 0.9} y={-r * 0.9} width={r * 1.8} height={r * 1.8} rx={r * 0.18} />;
+  if (shape === 'triangle') return <polygon className={className} points={`0,${-r * 1.08} ${r * 1.02},${r * 0.72} ${-r * 1.02},${r * 0.72}`} strokeLinejoin="round" />;
+  if (shape === 'hex') return <polygon className={className} points={hexPoints(0, 0, r * 1.02)} strokeLinejoin="round" />;
+  return <circle className={className} r={r} />;
+}
+
 /**
  * One board for every game whose board is a set of points joined by lines (Mu Torere, Nine Men's Morris, Bagh-Chal,
  * Fanorona, ... and grids such as Hnefatafl are just graphs with square-looking nodes). It draws both a live game and
  * a rules illustration, so the picture in the rules is the very board you play on.
  *
- *   layout   { size: [w, h], nodes: [{ x, y, label? }], edges: [[a, b], ...], shape?: 'point' | 'square',
- *              pieceRadius?, cellRadius? (half a square), hitRadius?, special?: { [node]: 'throne' | 'refuge' },
+ *   layout   { size: [w, h], nodes: [{ x, y, label? }], edges: [[a, b], ...], shape?: 'point' | 'square' | 'hex',
+ *              pieceRadius?, cellRadius? (half a square, or the corner radius of a hexagon), hitRadius?,
+ *              special?: { [node]: one of SPECIALS (throne, refuge, river, trap, den, rosette, castle, mountain) },
+ *              pieceKinds?: { [kind]: { text?, shape?, crown? } }  how pieces of each kind are drawn (see games/pieces.js),
  *              circuits?: [{ route: [{ p, around? }], tone: 'a' | 'b' }]  lines with corner loops (Surakarta), see routePath }
- *   pieces   one number per node: 0 empty, 1 = player 0, 2 = player 1, 3 = the king of player 1, 4 = the king of player 0
+ *   pieces   one number per node: 0 empty, 1 = player 0, 2 = player 1, 3 = the king of player 1, 4 = the king of player 0,
+ *            kind * 10 + side for a piece of a named kind (games/pieces.js)
+ *   pieceText  optional, one short string per node written on the piece (Rithmomachia: its number); overrides the kind's text
+ *   pieceNames optional { [kind]: name } read out by screen readers after the point's label
  *   moves    legal moves of the viewer right now: [{ from, to, move, remove?, mark? }]  (from === null: a piece is placed on `to`;
  *            remove: true means `to` is an enemy piece that may be taken, so the piece itself is highlighted;
  *            to === null: not a board move at all (e.g. "end the turn"), the caller offers it as a button.
@@ -62,10 +85,10 @@ function routePath(route, pos, trimStart = 0, trimEnd = 0) {
  *   An enemy piece that the selected piece can move onto (a capture by replacement, as in Surakarta) is highlighted.
  *   caption/aria text come from the caller
  */
-export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = false, marks = {}, size = 'normal', showLabels = false, ariaLabel }) {
+export default function GraphBoard({ layout, pieces, pieceText, pieceNames, moves = [], onMove, flip = false, marks = {}, size = 'normal', showLabels = false, ariaLabel }) {
   const [w, h] = layout.size;
   // the selection belongs to one position: when the pieces change it is simply no longer valid
-  const pieceKey = pieces.join('');
+  const pieceKey = pieces.join(',');
   const [pick, setPick] = useState({ key: '', node: null, choice: null });
   const current = pick.key === pieceKey ? pick : { node: null, choice: null };
   const boardMoves = useMemo(() => moves.filter((m) => m.to !== null && m.to !== undefined), [moves]);
@@ -131,7 +154,7 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
       {layout.nodes.map((_, i) => {
         const { x, y } = at(i);
         const isTarget = !choice && (targets.has(i) || placements.has(i)) && !removals.has(i) && !pieces[i]; // an occupied target: the piece itself is the button
-        const cls = [styles.point, layout.shape === 'square' && styles.cell, special[i] && styles[special[i]], isTarget && styles.target, to.includes(i) && styles.markTo].filter(Boolean).join(' ');
+        const cls = [styles.point, (layout.shape === 'square' || layout.shape === 'hex') && styles.cell, special[i] && styles[special[i]], isTarget && styles.target, to.includes(i) && styles.markTo].filter(Boolean).join(' ');
         // a free point you may move to is a button too, so the whole game can be played with the keyboard or VoiceOver
         const targetProps = isTarget && interactive
           ? { role: 'button', tabIndex: 0, 'aria-label': layout.nodes[i].label ?? String(i + 1), className: styles.focusable, onClick: () => click(i), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) }
@@ -140,7 +163,9 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
           <g key={i} {...targetProps}>
             {layout.shape === 'square'
               ? <rect className={cls} x={x - cellR} y={y - cellR} width={2 * cellR} height={2 * cellR} rx="0.8" />
-              : <circle className={cls} cx={x} cy={y} r={r * 0.62} />}
+              : layout.shape === 'hex'
+                ? <polygon className={cls} points={hexPoints(x, y, cellR)} />
+                : <circle className={cls} cx={x} cy={y} r={r * 0.62} />}
             {showLabels && layout.nodes[i].label && (() => {
               // labels sit outside the ring when the layout has a centre, otherwise below the point
               const [cx, cy] = layout.center ? (flip ? [w - layout.center[0], h - layout.center[1]] : layout.center) : [x, y + 1];
@@ -162,10 +187,14 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
         const { x, y } = at(i);
         const mine = interactive && sources.has(i);
         const takeable = interactive && !choice && selected !== null && targets.has(i); // the selected piece can land on it
+        const kind = pieceKind(v);
+        const def = kind ? layout.pieceKinds?.[kind] ?? {} : {};
+        const text = pieceText?.[i] || def.text || '';
+        const crowned = isLegacyKing(v) || def.crown;
         const cls = [
           styles.piece,
-          v === 1 || v === 4 ? styles.p0 : styles.p1,
-          v >= 3 && styles.king,
+          pieceOwner(v) === 0 ? styles.p0 : styles.p1,
+          crowned && styles.king,
           mine && styles.movable,
           selected === i && styles.selected,
           from.includes(i) && styles.markFrom,
@@ -173,14 +202,17 @@ export default function GraphBoard({ layout, pieces, moves = [], onMove, flip = 
           landed.includes(i) && styles.landed,
           (removals.has(i) || takeable) && styles.removable,
         ].filter(Boolean).join(' ');
+        const name = kind && pieceNames?.[kind];
+        const label = `${layout.nodes[i].label ?? String(i + 1)}${name ? `, ${name}` : ''}`;
         return (
           <g key={i} className={cls} transform={`translate(${x} ${y})`}
-            {...(mine || removals.has(i) || takeable ? { role: 'button', tabIndex: 0, 'aria-pressed': mine ? selected === i : undefined, 'aria-label': layout.nodes[i].label ?? String(i + 1), onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) } : {})}>
+            {...(mine || removals.has(i) || takeable ? { role: 'button', tabIndex: 0, 'aria-pressed': mine ? selected === i : undefined, 'aria-label': label, onKeyDown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click(i)) } : {})}>
             <circle className={styles.halo} r={r + 1.6} />
-            <circle className={styles.stone} r={r} />
-            {v >= 3
+            {pieceBody(def.shape, r, styles.stone)}
+            {crowned && !text
               ? <path className={styles.crown} d={`M${-r * 0.55} ${r * 0.32}L${-r * 0.62} ${-r * 0.3}L${-r * 0.28} ${-r * 0.02}L0 ${-r * 0.5}L${r * 0.28} ${-r * 0.02}L${r * 0.62} ${-r * 0.3}L${r * 0.55} ${r * 0.32}Z`} />
-              : <circle className={styles.shine} cx={-r * 0.28} cy={-r * 0.3} r={r * 0.32} />}
+              : !text && (def.shape ?? 'round') === 'round' && <circle className={styles.shine} cx={-r * 0.28} cy={-r * 0.3} r={r * 0.32} />}
+            {text && <text className={`${styles.pieceText} ${crowned ? styles.crownedText : ''}`} y={r * 0.36} fontSize={r * (text.length > 2 ? 0.72 : text.length > 1 ? 0.92 : 1.08)}>{text}</text>}
           </g>
         );
       })}

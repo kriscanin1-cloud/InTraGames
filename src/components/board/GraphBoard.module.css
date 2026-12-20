@@ -60,3 +60,22 @@
 .king .stone { stroke-width: 1; }
 .crown { fill: var(--stone-a); stroke: var(--ink); stroke-width: 0.35; stroke-linejoin: round; }
 .p0.king .crown { fill: var(--stone-b); }
+
+/* pieces of named kinds (games/pieces.js): a letter, sign or number on the piece */
+.pieceText { font-family: var(--serif, serif); font-weight: 700; text-anchor: middle; pointer-events: none; }
+.p0 .pieceText { fill: #13211D; } /* dark on amber in both themes */
+.p1 .pieceText { fill: var(--surface); } /* the second colour flips with the theme, so does its text */
+.crownedText { text-decoration: underline; }
+
+/* special cells and points (layout.special): water, traps, dens, safe squares, fortresses, high ground */
+.cell.river, .point.river { fill: color-mix(in srgb, #3A86C8 34%, var(--raised)); stroke: color-mix(in srgb, #3A86C8 70%, var(--ink)); }
+.cell.trap, .point.trap { fill: color-mix(in srgb, var(--danger) 16%, var(--raised)); stroke: var(--danger); stroke-dasharray: 1.2 0.8; }
+.cell.den, .point.den { fill: color-mix(in srgb, var(--accent) 34%, var(--raised)); stroke: var(--accent); stroke-width: 0.8; }
+.cell.rosette, .point.rosette { fill: color-mix(in srgb, var(--primary) 26%, var(--raised)); stroke: var(--primary); stroke-width: 0.8; }
+.cell.castle, .point.castle { fill: color-mix(in srgb, var(--ink) 16%, var(--raised)); stroke: var(--ink-soft); stroke-width: 0.8; }
+.cell.mountain, .point.mountain { fill: color-mix(in srgb, #7A6A55 32%, var(--raised)); stroke: #7A6A55; }
+.point.throne, .point.refuge { fill: color-mix(in srgb, var(--accent) 30%, var(--point)); stroke: var(--accent); stroke-width: 0.8; }
+/* a target or the last move stays visible on a special cell too */
+.cell.target { fill: color-mix(in srgb, var(--primary) 22%, var(--raised)); stroke: var(--primary); stroke-width: 0.9; stroke-dasharray: none; }
+.point.target:not(.cell) { fill: color-mix(in srgb, var(--primary) 18%, var(--surface)); stroke: var(--primary); stroke-width: 1.2; stroke-dasharray: none; }
+.cell.markTo, .point.markTo { stroke: var(--madder); stroke-dasharray: none; }
