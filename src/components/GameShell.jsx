@@ -92,6 +92,9 @@ export default function GameShell({
   const [landed, setLanded] = useState([]);
   const [history, setHistory] = useState(() => (restored ? restored.metas.map((m) => describeMove(m)) : []));
   const [soundOn, setSoundOn] = useState(() => prefs.getSound());
+  // two people at one screen: the board turns to the player to move (so "my side" is at the bottom), unless switched off
+  const [followTurn, setFollowTurnState] = useState(() => prefs.getFollowTurn());
+  const setFollowTurn = (on) => { setFollowTurnState(on); prefs.setFollowTurn(on); };
   const [names, setNames] = useState(() => (restored?.mode === 'pvp' ? restored.names : ['Player 1', 'Player 2']));
   const [showModal, setShowModal] = useState(false);
   // ?rules=1 (from the catalog's "Rules") opens the rules straight away
@@ -121,7 +124,9 @@ export default function GameShell({
     return online.playerSeat === 1 ? [opp, online.myName] : [online.myName, opp];
   }, [mode, isOnline, savedName, t, names, online.opponentName, online.myName, online.playerSeat, humanSeat]);
   // The board is shown from the viewer's side: your own row is always at the bottom.
-  const seat = isOnline ? (online.playerSeat === 1 ? 1 : 0) : mode === 'ai' ? humanSeat : 0;
+  const seat = isOnline ? (online.playerSeat === 1 ? 1 : 0)
+    : mode === 'ai' ? humanSeat
+      : followTurn && activeState.currentPlayer === 1 ? 1 : 0;
   const mePlayer = seat;
   const oppPlayer = 1 - seat;
 
@@ -426,6 +431,17 @@ export default function GameShell({
               {gt.sides[side]}
             </button>
           ))}
+          </span>
+        </div>
+      )}
+
+      {mode === 'pvp' && !isOnline && (
+        <div className="levelBar" role="radiogroup" aria-label={t.boardView.label}>
+          <span className="levelLabel">{t.boardView.label}</span>
+          <span className="segment">
+            {[[true, t.boardView.follow], [false, t.boardView.fixed]].map(([on, text]) => (
+              <button key={String(on)} role="radio" aria-checked={followTurn === on} className={`levelBtn ${followTurn === on ? 'active' : ''}`} onClick={() => setFollowTurn(on)}>{text}</button>
+            ))}
           </span>
         </div>
       )}

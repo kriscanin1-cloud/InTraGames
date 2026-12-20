@@ -63,3 +63,15 @@ test('works with no storage at all and with storage that throws', () => {
   assert.doesNotThrow(() => { p.setLang('ru'); p.setName('A'); p.setSession('g', null); });
   assert.equal(p.getName(), '');
 });
+
+test('two-players board view: turns with the move unless switched off', () => {
+  const s = memory();
+  const p = createPrefs(s);
+  assert.equal(p.getFollowTurn(), true);
+  p.setFollowTurn(false);
+  assert.equal(p.getFollowTurn(), false);
+  p.setFollowTurn(true);
+  assert.equal(p.getFollowTurn(), true);
+  s.setItem('intragames:followTurn', '"junk"');
+  assert.equal(p.getFollowTurn(), true); // junk counts as the default
+});

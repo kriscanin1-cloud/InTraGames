@@ -91,6 +91,9 @@ One engine for every game: iterative-deepening minimax with alpha-beta pruning a
 - Presence: each player has an `online` flag that the server flips to `false` on disconnect (`onDisconnect`), so the other side sees "opponent is offline".
 - `GameShell` is independent of how a game scores: it uses `getScores(state)`, `legalMoves` and `isLegalMove`, and rebuilds the online history from the verified move log (it survives a reload) instead of diffing pits and kazans.
 - The board is drawn from the viewer's seat (`games/boardLayout.js`): your own row is always at the bottom and numbered 1..N from your left, on the board and in the history.
+  The viewer's seat (`GameShell`): online, your seat; against the computer, the side you chose; two players at one screen, the player to move
+  (a "Board: turns with the move / fixed" switch, saved in `prefs`, on by default). Every game uses it through `renderBoard({ seat })`, so a game
+  needs nothing of its own; `games/orientation.test.js` checks that player 0 starts at the bottom of every board game's layout.
 
 ## Performance
 

@@ -51,6 +51,10 @@ export function createPrefs(storage) {
     read,
     write,
 
+    /** Two players at one screen: does the board turn to the player to move? On unless switched off. */
+    getFollowTurn: () => read('followTurn') !== false,
+    setFollowTurn: (on) => write('followTurn', Boolean(on)),
+
     getSound: () => read('sound') !== false, // on unless explicitly switched off
     setSound: (on) => write('sound', Boolean(on)),
 
