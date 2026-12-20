@@ -9,7 +9,9 @@
  *   'grid'       6 x 6 points joined by straight lines, light and dark stones alternating, two holes (Konane)
  *   'serpent'    three long rows of points with crossing diagonals, both armies in place, the centre empty (Awithlaknannai Mosona)
  *   'pits:8x4'   four rows of 8 pits, two rows per player (Bao, Omweso)
+ *   'jungle'     7 x 9 squares with the two rivers and the two dens (Jungle)
  *   'hex'        a hexagon of hexagonal cells round a marked centre (Agon)
+ *   'hare'       the 11-point spearhead board, three hounds on the left, the hare in the middle (Hare and Hounds)
  *   'picaria'    3 x 3 points with the long diagonals and the diamond through the side midpoints, three stones each (Picaria)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
@@ -150,6 +152,24 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         {stones}
       </>
     );
+  } else if (kind === 'jungle') {
+    // drawn sideways to fit the catalog's wide box: 9 columns x 7 rows, the dens at the left and right ends
+    const S = 4.2, x0 = 32 - 4.5 * S, y0 = 20 - 3.5 * S;
+    const cells = [];
+    for (let c = 0; c < 9; c++) for (let r = 0; r < 7; r++) {
+      const river = c >= 3 && c <= 5 && [1, 2, 4, 5].includes(r);
+      const den = r === 3 && (c === 0 || c === 8);
+      const trap = (r === 3 && (c === 1 || c === 7)) || ((r === 2 || r === 4) && (c === 0 || c === 8));
+      cells.push(<rect key={`${c}-${r}`} x={x0 + c * S} y={y0 + r * S} width={S} height={S} fill={river ? '#7FB2DD' : den ? 'var(--accent)' : trap ? 'color-mix(in srgb, var(--danger) 25%, var(--raised))' : 'var(--raised)'} stroke="var(--ink)" strokeWidth="0.3" />);
+    }
+    const dot = (c, r, fill) => <circle key={`p${c}${r}`} cx={x0 + (c + 0.5) * S} cy={y0 + (r + 0.5) * S} r="1.4" fill={fill} />;
+    body = (
+      <>
+        {cells}
+        {[[0, 0], [0, 6], [1, 1], [1, 5], [2, 0], [2, 2], [2, 4], [2, 6]].map(([c, r]) => dot(c, r, 'var(--stone-a)'))}
+        {[[8, 0], [8, 6], [7, 1], [7, 5], [6, 0], [6, 2], [6, 4], [6, 6]].map(([c, r]) => dot(c, r, 'var(--stone-b)'))}
+      </>
+    );
   } else if (kind === 'serpent') {
     const S = 6.6, X = (k) => 32 + (k - 4) * S, Y = [11, 20, 29];
     const lines = [<line key="m" x1={X(0)} y1={Y[1]} x2={X(8)} y2={Y[1]} />];
@@ -181,6 +201,17 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         {cells}
         {[[3, -3], [2, -2], [3, -1]].map(([q, r]) => { const [x, y] = at(q, r); return <circle key={`a${q}${r}`} cx={x} cy={y} r="1.5" fill="var(--stone-a)" />; })}
         {[[-3, 3], [-2, 2], [-3, 1]].map(([q, r]) => { const [x, y] = at(q, r); return <circle key={`b${q}${r}`} cx={x} cy={y} r="1.5" fill="var(--stone-b)" />; })}
+      </>
+    );
+  } else if (kind === 'hare') {
+    const X = [8, 20, 32, 44, 56], Y = [10, 20, 30];
+    const P = [[X[0], Y[1]], [X[1], Y[0]], [X[1], Y[1]], [X[1], Y[2]], [X[2], Y[0]], [X[2], Y[1]], [X[2], Y[2]], [X[3], Y[0]], [X[3], Y[1]], [X[3], Y[2]], [X[4], Y[1]]];
+    const E = [[0, 1], [0, 2], [0, 3], [7, 10], [8, 10], [9, 10], [1, 2], [2, 3], [4, 5], [5, 6], [7, 8], [8, 9], [1, 4], [4, 7], [2, 5], [5, 8], [3, 6], [6, 9], [1, 5], [5, 9], [3, 5], [5, 7]];
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.6" opacity="0.85">{E.map(([a, b]) => <line key={`${a}-${b}`} x1={P[a][0]} y1={P[a][1]} x2={P[b][0]} y2={P[b][1]} />)}</g>
+        {[0, 1, 3].map((i) => <circle key={`h${i}`} cx={P[i][0]} cy={P[i][1]} r="2.6" fill="var(--stone-a)" />)}
+        <circle cx={P[5][0]} cy={P[5][1]} r="2.6" fill="var(--stone-b)" />
       </>
     );
   } else if (kind === 'picaria') {
