@@ -7,8 +7,8 @@ export const owareTranslations = {
       { title: 'The Board', text: 'The board has 12 pits — 6 per player — plus a kazan on each side. Each pit starts with 4 stones. 48 stones total.' },
       { title: 'Making a Move', text: 'Pick any of your pits and take all stones. Distribute them one by one counter-clockwise into all pits except the source pit if you have more than 11 stones.' },
       { title: 'Capture', text: 'If your last stone makes an opponent\'s pit exactly 2 or 3 — you capture all stones from that pit. The chain continues backwards as long as opponent\'s pits have 2 or 3 stones.' },
-      { title: 'Grand Slam', text: 'If your move would capture ALL of your opponent\'s stones — it\'s a Grand Slam. The stones are NOT captured and remain on the board. This prevents leaving the opponent with nothing.' },
-      { title: 'Winning', text: 'If your opponent has no stones, you must make a move that gives them some. If no such move exists, the game ends and you keep the stones on your side. If 60 moves in a row pass without a capture, the game also ends and each player keeps their own side. Whoever has 25 or more stones wins. 24:24 is a draw.' },
+      { title: 'Grand Slam', text: 'If your move would capture ALL of your opponent\'s stones — it\'s a Grand Slam. The stones are NOT captured and remain on the board. This prevents leaving the opponent with nothing. (Traditions differ on this case: here the move is allowed but takes nothing. This is a rule of this app.)' },
+      { title: 'Winning', text: 'If your opponent has no stones, you must make a move that gives them some. If no such move exists, the game ends and you keep the stones on your side. If 60 moves in a row pass without a capture, the game also ends and each player keeps their own side (a rule of this app, so that a game cannot go on forever). Whoever has 25 or more stones wins. 24:24 is a draw.' },
     ],
     captions: [
       '12 pits · 4 stones each · 48 total',
@@ -28,8 +28,8 @@ export const owareTranslations = {
       { title: 'Поле', text: 'Доска — 12 лунок, по 6 у каждого, и казан с каждой стороны. В начале 4 камешка в каждой лунке. Всего 48.' },
       { title: 'Ход', text: 'Выбери любую свою лунку и возьми все камешки. Раскладывай по одному против часовой стрелки, пропуская исходную лунку если камешков больше 11.' },
       { title: 'Захват', text: 'Если последний камешек сделал лунку соперника равной 2 или 3 — забираешь её. Цепочка идёт назад — если предыдущая лунка соперника тоже 2 или 3, захватываешь и её.' },
-      { title: 'Гранд Слэм', text: 'Если ход захватывает ВСЕ камешки соперника — это Гранд Слэм. Камешки НЕ захватываются и остаются на доске. Нельзя оставлять соперника без камешков.' },
-      { title: 'Победа', text: 'Если у соперника нет камешков, ты обязан сделать ход, который даст ему камешки. Если такого хода нет, игра заканчивается и ты забираешь камешки со своей стороны. Если 60 ходов подряд проходят без захвата, игра тоже заканчивается, каждый забирает свою сторону. У кого 25 и больше — победа. 24:24 — ничья.' },
+      { title: 'Гранд Слэм', text: 'Если ход захватывает ВСЕ камешки соперника — это Гранд Слэм. Камешки НЕ захватываются и остаются на доске. Нельзя оставлять соперника без камешков. (В традициях этот случай решают по-разному: здесь ход разрешён, но ничего не берёт. Это правило приложения.)' },
+      { title: 'Победа', text: 'Если у соперника нет камешков, ты обязан сделать ход, который даст ему камешки. Если такого хода нет, игра заканчивается и ты забираешь камешки со своей стороны. Если 60 ходов подряд проходят без захвата, игра тоже заканчивается, каждый забирает свою сторону (правило приложения, чтобы игра не тянулась бесконечно). У кого 25 и больше — победа. 24:24 — ничья.' },
     ],
     captions: [
       '12 лунок · по 4 камешка · 48 всего',
@@ -49,8 +49,8 @@ export const owareTranslations = {
       { title: 'Das Spielfeld', text: 'Das Brett hat 12 Mulden — 6 pro Spieler — plus einen Kazan auf jeder Seite. Jede Mulde beginnt mit 4 Steinen. Insgesamt 48.' },
       { title: 'Ein Zug', text: 'Wähle eine deiner Mulden und nimm alle Steine. Verteile sie einzeln gegen den Uhrzeigersinn, überspringe die Ausgangsmulde bei mehr als 11 Steinen.' },
       { title: 'Capture', text: 'Wenn dein letzter Stein eine Gegnermulde auf genau 2 oder 3 bringt — nimmst du sie. Die Kette geht rückwärts — wenn die vorherige Gegnermulde auch 2 oder 3 hat, nimmst du sie auch.' },
-      { title: 'Grand Slam', text: 'Wenn ein Zug ALLE Steine des Gegners erfassen würde — ist es ein Grand Slam. Die Steine werden NICHT genommen und bleiben auf dem Brett.' },
-      { title: 'Sieg', text: 'Hat der Gegner keine Steine, musst du einen Zug machen, der ihm welche gibt. Gibt es keinen solchen Zug, endet das Spiel und du behältst die Steine auf deiner Seite. Vergehen 60 Züge in Folge ohne Capture, endet das Spiel ebenfalls und jeder behält seine Seite. Wer 25 oder mehr hat, gewinnt. 24:24 ist Unentschieden.' },
+      { title: 'Grand Slam', text: 'Wenn ein Zug ALLE Steine des Gegners erfassen würde — ist es ein Grand Slam. Die Steine werden NICHT genommen und bleiben auf dem Brett. (Die Traditionen behandeln diesen Fall verschieden: Hier ist der Zug erlaubt, nimmt aber nichts. Das ist eine Regel dieser App.)' },
+      { title: 'Sieg', text: 'Hat der Gegner keine Steine, musst du einen Zug machen, der ihm welche gibt. Gibt es keinen solchen Zug, endet das Spiel und du behältst die Steine auf deiner Seite. Vergehen 60 Züge in Folge ohne Capture, endet das Spiel ebenfalls und jeder behält seine Seite (Regel dieser App, damit ein Spiel nicht ewig dauert). Wer 25 oder mehr hat, gewinnt. 24:24 ist Unentschieden.' },
     ],
     captions: [
       '12 Mulden · 4 Steine je · 48 insgesamt',
