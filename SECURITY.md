@@ -161,4 +161,7 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 
 **2026-12-20 (new game: Dara)**
 - New game folder `src/games/dara/` only; no network code, no database rules change (rules need no re-publishing). State: `board` (30 numbers), `hand` (2 numbers), `removing` (0/1), `plies`, `quiet` (numbers only); moves are integers below 10,030 (placing 0-29, a step 100 and above, taking a piece 10,000 + point). Closing a row keeps `currentPlayer`, so only the player in the middle of the turn can write; the taking is a separate move in the log. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; the game length is bounded (placing ends after 24 moves, then each 50 plies without a piece taken end it).
+
+**2026-12-20 (new game: Yoté)**
+- New game folder `src/games/yote/` only; no network code, no database rules change (rules need no re-publishing). State: `board` (30 numbers), `hand` (2 numbers), `removing` (0/1), `plies`, `quiet` (numbers only); moves are integers below 10,030 (placing 0-29, a step or jump 100 and above, the extra taking 10,000 + point). A jump keeps `currentPlayer` for the extra taking, so only that player can write; the taking is a separate move in the log. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; the game length is bounded (100 plies without a capture is a draw; each capture removes pieces for good).
 - `npm run security`: 209 pass; `npm audit --omit=dev`: 0 vulnerabilities.
