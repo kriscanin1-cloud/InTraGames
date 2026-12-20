@@ -5,7 +5,8 @@ import GraphBoard from './board/GraphBoard';
  * Builds the page for a game played on a graph board (see GraphBoard). The rules module supplies, besides the usual
  * contract: pieces(state) -> one number per point, decodeMove(move) -> { from, to } (from === null for placing a piece;
  * to === null for a move that is not on the board, such as ending a capture sequence: it is offered as a button labelled
- * with the game's `endTurn` text), and optionally scores(state) -> [a, b]; the layout supplies the geometry.
+ * with the game's `endTurn` text), and optionally scores(state) -> [a, b] and pieceText(state) -> a short string per point
+ * written on the pieces (see GraphBoard); the layout supplies the geometry, and layout.pieceKinds how each kind of piece looks.
  *
  * @param {object} cfg
  * @param {string} cfg.slug          the game's folder name (the computer player loads its logic by it)
@@ -28,6 +29,8 @@ export default function createBoardGame({ slug, prefix, translations, logic, lay
       <GraphBoard
         layout={layout}
         pieces={logic.pieces(state)}
+        pieceText={logic.pieceText ? logic.pieceText(state) : undefined}
+        pieceNames={gt.pieceNames}
         moves={moves}
         onMove={onMove}
         flip={seat === 1}

@@ -1,10 +1,15 @@
 import GameShell from './GameShell';
 import Pit from './Pit';
-import { boardRows, pitLabelOf } from '../games/boardLayout';
+import { boardRows, boardRows4, pitLabelOf } from '../games/boardLayout';
 
 /**
- * Builds the page for any two-row "pits and kazans" game (Toguz Korgool, Mangala, Oware, Bao, ...).
+ * Builds the page for any pit game (Toguz Korgool, Mangala, Oware, Bao, Omweso, ...).
  * The board is derived from the rules module: pits per side from initialState(), tuz markers if the state has `tuz`.
+ * Optional exports of the rules module:
+ *   ROWS = 4            four rows, two per player (boardRows4: your two rows at the bottom); default two rows
+ *   scores(state)       [a, b] shown as the score; default the kazans
+ *   pitBadges(state)    { [pit]: 'short text' } a badge on a pit (Bao: the nyumba)
+ * The kazans are shown when the state has `kazans`, the seeds still in hand when it has `hand` (Bao).
  *
  * @param {object} cfg
  * @param {string} cfg.slug          the game's folder name (the computer player loads its logic by it)
@@ -15,9 +20,11 @@ import { boardRows, pitLabelOf } from '../games/boardLayout';
  */
 export default function createPitGame({ slug, prefix, translations, logic, rulesVisuals }) {
   const perSide = logic.initialState().pits.length / 2;
+  const fourRows = logic.ROWS === 4;
 
   function PitBoard({ state, seat = 0, legalMoves, onMove, animating, landed, name1, name2, t }) {
     const tuz = state.tuz || [];
+    const badges = logic.pitBadges ? logic.pitBadges(state) : {};
     const names = [name1, name2];
     const labelOf = (idx) => pitLabelOf(idx, perSide);
     const renderPit = (idx) => (
@@ -30,14 +37,43 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
         clickable={legalMoves.includes(idx)}
         tuz={tuz.includes(idx)}
         tuzLabel={tuz[0] === idx ? 'T1' : 'T2'}
+        badge={badges[idx]}
         ariaLabel={t.pitAria(labelOf(idx), state.pits[idx], tuz.includes(idx))}
         animating={animating.includes(idx)}
         landed={landed.includes(idx)}
         onClick={() => onMove(idx)}
       />
     );
-    const rows = boardRows(perSide, seat); // your row is at the bottom
     const opp = 1 - seat;
+    // a store per player above the board: the kazans, or the seeds still in hand
+    const stores = state.kazans ? { values: state.kazans, label: t.kazanOf } : state.hand ? { values: state.hand, label: t.handOf } : null;
+    const storeRow = stores && (
+      <div className="kazanRow">
+        <div className="kazan">
+          <span className="kazanLabel">{stores.label(names[opp])}</span>
+          <span className="kazanVal">{stores.values[opp]}</span>
+        </div>
+        <div className="kazanLine" />
+        <div className="kazan">
+          <span className="kazanLabel">{stores.label(names[seat])}</span>
+          <span className="kazanVal">{stores.values[seat]}</span>
+        </div>
+      </div>
+    );
+    if (fourRows) {
+      const rows = boardRows4(perSide / 2, seat); // your two rows at the bottom
+      return (
+        <>
+          {storeRow}
+          <div className="pitRow">{rows[0].map(renderPit)}</div>
+          <div className="pitRow">{rows[1].map(renderPit)}</div>
+          <div className="boardDivider" />
+          <div className="pitRow">{rows[2].map(renderPit)}</div>
+          <div className="pitRow">{rows[3].map(renderPit)}</div>
+        </>
+      );
+    }
+    const rows = boardRows(perSide, seat); // your row is at the bottom
     return (
       <>
         <div className="kazanRow">
@@ -77,7 +113,7 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
         aiChooseMove={logic.aiChooseMove}
         legalMoves={logic.legalMoves}
         isLegalMove={logic.isLegalMove}
-        getScores={(st) => st.kazans}
+        getScores={logic.scores ?? ((st) => st.kazans)}
         scoreMax={logic.TOTAL_STONES}
         describeMove={describeMove}
         formatEntry={formatEntry}

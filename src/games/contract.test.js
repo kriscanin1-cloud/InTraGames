@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateMeta, validateLogic, validateTranslations, validateScenarios, validateLayout, familyOf } from './defineGame.js';
+import { isValidPiece } from './pieces.js';
 import { verifySyncedState, syncedAfter, firebaseNormalize, findStateHazards } from '../security.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
@@ -16,6 +17,8 @@ const slugs = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDir
 const load = (slug, file) => (fs.existsSync(path.join(dir, slug, file)) ? import(pathToFileURL(path.join(dir, slug, file)).href) : null);
 
 const sum = (a) => a.reduce((x, y) => x + y, 0);
+// every stone of a pit game is in a pit, a kazan or a player's hand (Bao: seeds not yet brought in)
+const stones = (s) => sum(s.pits) + sum(s.kazans ?? []) + sum(s.hand ?? []);
 function rng(seed) { return () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296; }
 function deepFreeze(o) { Object.values(o).forEach((v) => typeof v === 'object' && v && deepFreeze(v)); return Object.freeze(o); }
 // what Realtime Database does to a state: see firebaseNormalize in src/security.js
@@ -82,7 +85,10 @@ for (const slug of slugs) {
       const n = layoutMod.default.nodes.length;
       const p = logic.pieces(logic.initialState());
       assert.equal(p.length, n, 'pieces() must have one entry per point');
-      assert.ok(p.every((v) => [0, 1, 2, 3, 4].includes(v)), 'pieces are 0 (empty), 1 or 2 (3, 4: a king of player 1 or 0)');
+      const layout = layoutMod.default;
+      const badPiece = (pcs) => pcs.find((v) => !isValidPiece(v, layout));
+      assert.equal(badPiece(p), undefined, 'pieces are 0 (empty), 1 or 2 (3, 4: a king of player 1 or 0), or kind * 10 + side with the kind in layout.pieceKinds');
+      if (logic.pieceText) assert.equal(logic.pieceText(logic.initialState()).length, n, 'pieceText() must have one entry per point');
       // every legal move of the opening, and a random game, must decode to points that exist
       let s = logic.initialState();
       for (let i = 0; i < 40 && !s.gameOver; i++) {
@@ -95,6 +101,7 @@ for (const slug of slugs) {
         }
         s = logic.applyMove(s, moves[i % moves.length]).newState;
         assert.equal(logic.pieces(s).length, n);
+        assert.equal(badPiece(logic.pieces(s)), undefined, `a piece code the board cannot draw after ${i + 1} moves`);
       }
     });
   }
@@ -129,8 +136,9 @@ for (const slug of slugs) {
     assert.equal(s.gameOver, false);
     assert.deepEqual(findStateHazards(s), []);
     if (family === 'pits') {
-      assert.equal(s.kazans.length, 2);
-      assert.equal(sum(s.pits) + sum(s.kazans), logic.TOTAL_STONES);
+      if ((logic.ROWS ?? 2) === 2 || s.kazans !== undefined) assert.equal(s.kazans.length, 2);
+      assert.equal(stones(s), logic.TOTAL_STONES);
+      assert.equal(s.pits.length % (logic.ROWS ?? 2), 0, 'pits must fill ROWS equal rows');
     }
     if (logic.checkInvariants) assert.deepEqual(logic.checkInvariants(s), []);
   });
@@ -165,7 +173,7 @@ for (const slug of slugs) {
         assert.equal(meta.player, s.currentPlayer, 'meta.player must say who moved (the online check and the history use it)');
         assert.deepEqual(findStateHazards(newState), [], `state would be damaged by Realtime Database (seed ${seed}, move ${n})`);
         if (family === 'pits') {
-          assert.equal(sum(newState.pits) + sum(newState.kazans), logic.TOTAL_STONES, `stones not conserved (seed ${seed})`);
+          assert.equal(stones(newState), logic.TOTAL_STONES, `stones not conserved (seed ${seed})`);
           assert.ok(newState.pits.every((p) => Number.isInteger(p) && p >= 0), 'invalid pit value');
         }
         if (logic.checkInvariants) assert.deepEqual(logic.checkInvariants(newState), [], `invariant broken (seed ${seed})`);
