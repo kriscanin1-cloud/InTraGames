@@ -178,6 +178,10 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - OWASP Top 10 pass: no change to access rules, auth, CSP or dependencies; animal signs are fixed emoji in the layout, drawn as SVG text by React; `applyMove` rejects every move outside `legalMoves` (contract-tested), so a peer cannot slip in a leap past a rat or a move into its own den.
 - `npm run security`: 181 pass; `npm audit --omit=dev`: 0 vulnerabilities.
 
+**2026-12-20 (new game: Pallanguzhi)**
+- New game folder `src/games/pallanguzhi/` only (the `pits:7` catalog drawing already existed); no network code, no database rules change (rules need no re-publishing). State: `pits` (14 numbers), `kazans` (2), `quiet`, `currentPlayer`, `gameOver`, `winner` (numbers and booleans only); a move is a pit number 0-13. A relay is capped at 1,000 drops so `applyMove` always returns; 50 moves each without a seed won end the game, so it is bounded; the seed total (84) is checked by the contract test. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass.
+- `npm run security`: 306 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
 **2026-12-20 (new game: Buga-shadara)**
 - New game folder `src/games/buga-shadara/` only (plus a catalog drawing `buga` in `BoardGlyph.jsx`, its name in the `defineGame.js` glyph check); no network code, no database rules change (rules need no re-publishing). State: `board` (43 numbers), `hand`, `taken`, `plies`, `quiet` (numbers only); moves are integers below 2,000 (a drop is the point, a step or jump is 100 + from * 43 + to). The game length is bounded: the dogs drop at most 16 times, then 60 moves without a capture is a draw, and every capture removes a dog for good. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass.
 - `npm run security`: 265 pass; `npm audit --omit=dev`: 0 vulnerabilities.
