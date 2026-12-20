@@ -125,6 +125,7 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - New state field `seen` (Bagh-Chal only): a flat list of numbers, three per earlier position (the board read in base 3, in three parts, each below 19,683). It lets every client refuse a move that would bring back a position (rule of the source). Two nesting levels and numbers well inside the database limits, so the rules accept it unchanged. The contract test (150 random games through the Firebase normalisation and the move-log check) and `src/attacks.test.js` cover it; the list is pruned after every goat is placed and eaten goats make older positions unreachable, so it stays short (checked: at most 200 positions in random games).
 - The log of moves stays the authority: peers re-play it and compare the state including `seen`, so a forged `seen` is detected like any other forged field.
 - `npm audit --omit=dev`: 0 vulnerabilities.
+
 **2026-12-20 (games 3–9: requirements audit)**
 - Tests and rules text only: new `logic.test.js` for Hnefatafl, Mangala, Toguz Korgool, Mu Torere, Fanorona and more for Surakarta and Oware; the rules texts of Oware and Fanorona now name the app's own rules. No game logic, state shape, network code or database rules changed (rules need no re-publishing).
 - `npm run security`: 153 pass; `npm audit --omit=dev`: 0 vulnerabilities.
