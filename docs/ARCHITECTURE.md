@@ -9,6 +9,7 @@ src/games/<slug>/
   meta.js          catalog entry (required)                     -> home page + catalog
   logic.js         pure rules                                   -> AI, hot-seat, online, tests
   i18n.js          { en, ru, de } rules text and captions
+  about.js         "About the game": history, meaning, cultural context (en/ru/de) + sources   -> About dialog, loaded on demand
   rulesVisuals.js  illustrations as data
   GamePage.jsx     createPitGame({ prefix, translations, logic, rulesVisuals })   (~5 lines)
 ```
@@ -22,7 +23,7 @@ npm run new-game -- bao "Bao"      # scaffolds a working placeholder game; npm t
 ```
 
 1. Edit `logic.js` and implement the real rules. Keep `applyMove(state, move) -> { newState, meta }` pure (no randomness, no mutation).
-2. Fill in `meta.js`, `i18n.js` (en/ru/de) and `rulesVisuals.js` (one illustration per rules step).
+2. Fill in `meta.js`, `i18n.js` (en/ru/de), `about.js` and `rulesVisuals.js` (one illustration per rules step).
 3. Fill in `rulesScenarios.js`: a worked example for each rule you describe (a start position, a move, what must happen). `npm test` replays them against `logic.js`, so the rules text, the illustrations and the real rules cannot drift apart.
 4. `npm test`. The contract tests tell you precisely what is wrong. Play it with `npm run dev`.
 
@@ -49,6 +50,7 @@ Why strict purity: the online layer does not trust the other player. Every synce
 
 - the catalog entry is complete (titles, origin, three descriptions, difficulty, tags)
 - translations exist in en/ru/de with identical structure, and there is one illustration per rules step
+- `about.js` is complete in en/ru/de (same number of sections, a `note`, at least one source, no section over 1600 characters) and names no modern state (`about.test.js`, `MODERN_STATES` in `defineGame.js`)
 - initial state is well formed, safe for Firebase, and (pit family) conserves stones
 - every rules scenario in `rulesScenarios.js` gives exactly the result it claims
 - `applyMove` does not mutate its input (the state is deep-frozen), is deterministic, and is JSON-safe
@@ -58,6 +60,23 @@ Why strict purity: the online layer does not trust the other player. Every synce
 - the AI always chooses a legal move
 
 Beyond the contract tests, every game should have its own `logic.test.js` for the rules that the worked examples do not cover (see `src/games/*/logic.test.js`), and a rule that is the app's own decision (a draw after a quiet stretch, who wins when nobody can move) is named "a rule of this app" in the rules text in all three languages. Every game must have a proven upper bound on its length: a counter in the state (`quiet`, plies since a capture or since a stone went into a treasury) ends it, or each move removes something permanently.
+
+## "About the game" (`about.js`)
+
+Every game has a dialog with its history, meaning and cultural context, opened by the "About" button next to "Rules" (or `?about=1`). The text is `src/games/<slug>/about.js`:
+
+```js
+export default {
+  sources: ['Author, title (year): what it was used for'],
+  en: { sections: [{ title, text }, ...], note },   // ru and de the same
+};
+```
+
+- It is **not** part of the game's chunk: `games/aboutRegistry.js` discovers the files and `components/AboutModal.jsx` loads one when the dialog opens. A game without `about.js` simply has no button.
+- Paragraphs inside a `text` are separated by a blank line; everything is rendered as text, never as HTML.
+- Write about the **people, culture, region and era**, not a modern state: the game is "of the Zuni" or "of the Swahili coast", not "from <country>". `npm test` refuses state names (`about.test.js`).
+- `note` says honestly what is known, what is reconstructed and what is disputed. A rule that is only the app's decision is named as such. Do not repeat claims that no source supports (a great age, a famous inventor); say they are unproven instead.
+- `sources` lists what the text rests on. A claim should be traceable to one of them.
 
 ## Layers
 
