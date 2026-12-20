@@ -12,6 +12,6 @@ export default [
   draw(3, 3),            // only the loose piece can be taken
   draw(4, 5),            // sliding
   draw(5, 7),            // flying
-  draw(6, 9, true),      // blocked
+  draw(6, 8, true),      // two pieces left
   draw(7, 10),           // draw
 ];
