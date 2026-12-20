@@ -172,3 +172,8 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 **2026-12-20 (new game: Cờ gánh)**
 - New game folder `src/games/co-ganh/` only (its `layout.js` re-uses the Bagh-Chal board geometry); no network code, no database rules change (rules need no re-publishing). State: `board` (25 numbers), `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 2500). A move is a single step, so there are no multi-step turns. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; pieces are conserved (16) and the game is bounded: 60 plies without a conversion is a draw, and 200 plies in all end it (found by the contract test: without this cap random games could convert back and forth for ever).
 - `npm run security`: 265 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Jungle / Dou Shou Qi)**
+- New game folder `src/games/jungle/` plus the catalog glyph `jungle`; no network code, no database rules change (rules need no re-publishing). State: `board` (63 numbers, piece codes up to 81), `quiet`, `plies`; moves are `from * 100 + to` (below 6300). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; every game ends (a capture is permanent, 60 plies without one is a draw).
+- OWASP Top 10 pass: no change to access rules, auth, CSP or dependencies; animal signs are fixed emoji in the layout, drawn as SVG text by React; `applyMove` rejects every move outside `legalMoves` (contract-tested), so a peer cannot slip in a leap past a rat or a move into its own den.
+- `npm run security`: 181 pass; `npm audit --omit=dev`: 0 vulnerabilities.
