@@ -48,4 +48,7 @@ export default [
   { step: 4, name: '81 to 81 is a draw',
     state: { pits: zeros({ 0: 1 }), kazans: [80, 81] }, move: 0,
     expect: { gameOver: true, winner: 'draw', kazans: [81, 81] } },
+  { step: 4, name: 'fifty moves each with no stone into a kazan end the game the same way (a rule of this app)',
+    state: { pits: zeros({ 0: 2, 4: 1, 12: 3 }), kazans: [10, 10], quiet: 99 }, move: 4,
+    expect: { gameOver: true, winner: 'draw', kazans: [13, 13] } },
 ];

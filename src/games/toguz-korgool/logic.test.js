@@ -96,3 +96,41 @@ test('TK-6: the game ends when the player to move has no stones; each side keeps
   assert.equal(r.newState.gameOver, true);
   assert.equal(sum(r.newState.kazans), 146);
 });
+
+test('app rule: 50 moves each (100 plies) without a stone into a kazan end the game; everyone keeps their own side', () => {
+  const pits = Array(18).fill(0);
+  pits[0] = 2; pits[4] = 1; pits[12] = 3;
+  const s = { ...L.initialState(), pits, kazans: [10, 10], quiet: L.QUIET_LIMIT - 1 };
+  const r = L.applyMove(s, 4).newState;
+  assert.equal(r.gameOver, true);
+  assert.deepEqual(r.kazans, [13, 13]);
+  assert.equal(r.winner, 'draw');
+});
+
+test('app rule: a stone into a kazan (a capture or a tuz) resets the count', () => {
+  const pits = Array(18).fill(0);
+  pits[0] = 1; pits[1] = 5; pits[9] = 1; pits[10] = 1;
+  // pit 0 -> pit 1 is own side: no progress
+  const s = { ...L.initialState(), pits, quiet: 10 };
+  assert.equal(L.applyMove(s, 0).newState.quiet, 11);
+  // pit 8 holds 2 stones: the last lands in pit 9 (1 -> 2, even): captured
+  const p2 = Array(18).fill(0);
+  p2[8] = 2; p2[9] = 1; p2[0] = 1;
+  const r = L.applyMove({ ...L.initialState(), pits: p2, quiet: 10 }, 8).newState;
+  assert.equal(r.quiet, 0);
+});
+
+test('GEN-5: every random game ends, within the proven bound (stones x limit)', () => {
+  let seed = 11;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let g = 0; g < 200; g++) {
+    let s = L.initialState();
+    let n = 0;
+    while (!s.gameOver) {
+      const m = L.legalMoves(s);
+      s = L.applyMove(s, m[Math.floor(rnd() * m.length)]).newState;
+      assert.ok(++n <= L.TOTAL_STONES * L.QUIET_LIMIT);
+    }
+    assert.equal(s.kazans[0] + s.kazans[1], L.TOTAL_STONES, 'no stone is lost');
+  }
+});

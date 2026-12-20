@@ -129,3 +129,7 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 **2026-12-20 (games 3–9: requirements audit)**
 - Tests and rules text only: new `logic.test.js` for Hnefatafl, Mangala, Toguz Korgool, Mu Torere, Fanorona and more for Surakarta and Oware; the rules texts of Oware and Fanorona now name the app's own rules. No game logic, state shape, network code or database rules changed (rules need no re-publishing).
 - `npm run security`: 153 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (Mangala and Toguz Korgool: game length limit)**
+- New state field `quiet` (a number, plies since a stone last went into a treasure) in both games. It fits the existing state limits (key name, depth, size); the contract test with Firebase normalisation passes, and old states without it count from 0. Peers re-play the move log and compare the state including `quiet`, so a forged value is detected. Database rules need no re-publishing.
+- `npm run security`: 153 pass; `npm audit --omit=dev`: 0 vulnerabilities.

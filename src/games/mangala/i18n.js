@@ -9,7 +9,7 @@ export const mangalaTranslations = {
       { title: 'Another Turn', text: 'If your last stone lands in your own treasure, you move again.' },
       { title: 'Even Capture', text: 'If your last stone lands in an opponent\'s pit and makes it even (2, 4, 6 ...), you take every stone in that pit into your treasure.' },
       { title: 'Empty Pit', text: 'If your last stone lands in an empty pit on your side, you take it together with all the stones in the opponent\'s pit across. If that pit is empty, your stone stays where it is.' },
-      { title: 'The End', text: 'The game ends as soon as one side has no stones. The player whose side is empty takes every stone left on the other side. More stones in the treasure wins; 24 each is a draw.' },
+      { title: 'The End', text: 'The game ends as soon as one side has no stones. The player whose side is empty takes every stone left on the other side. If 50 moves each pass without a stone going into a treasure, the game also ends and everyone keeps their own side (a rule of this app, so that a game cannot go on forever). More stones in the treasure wins; 24 each is a draw.' },
     ],
     captions: [
       '6 pits each, 4 stones per pit, treasures empty',
@@ -31,7 +31,7 @@ export const mangalaTranslations = {
       { title: 'Ещё ход', text: 'Если последний камень попал в ваш казан, вы ходите ещё раз.' },
       { title: 'Чётное число', text: 'Если последний камень попал в лунку соперника и число камней в ней стало чётным (2, 4, 6 …), вы забираете все камни этой лунки в свой казан.' },
       { title: 'Пустая лунка', text: 'Если последний камень попал в пустую лунку на вашей стороне, вы забираете его вместе со всеми камнями из лунки соперника напротив. Если та лунка пуста, камень остаётся на месте.' },
-      { title: 'Конец партии', text: 'Партия заканчивается, как только на одной из сторон не осталось камней. Тот, чья сторона опустела, забирает все камни, оставшиеся на другой стороне. Побеждает тот, у кого больше в казане; по 24 — ничья.' },
+      { title: 'Конец партии', text: 'Партия заканчивается, как только на одной из сторон не осталось камней. Тот, чья сторона опустела, забирает все камни, оставшиеся на другой стороне. Если по 50 ходов у каждого проходят без камня в казан, партия тоже заканчивается, и каждый забирает камни со своей стороны (правило приложения, чтобы игра не тянулась бесконечно). Побеждает тот, у кого больше в казане; по 24 — ничья.' },
     ],
     captions: [
       'По 6 лунок, по 4 камня, казаны пусты',
@@ -53,7 +53,7 @@ export const mangalaTranslations = {
       { title: 'Noch ein Zug', text: 'Landet dein letzter Stein in deiner eigenen Schatzmulde, ziehst du noch einmal.' },
       { title: 'Gerade Zahl', text: 'Landet dein letzter Stein in einer Mulde des Gegners und macht die Zahl gerade (2, 4, 6 …), nimmst du alle Steine dieser Mulde in deine Schatzmulde.' },
       { title: 'Leere Mulde', text: 'Landet dein letzter Stein in einer leeren Mulde auf deiner Seite, nimmst du ihn zusammen mit allen Steinen der gegenüberliegenden Mulde des Gegners. Ist diese leer, bleibt dein Stein liegen.' },
-      { title: 'Das Ende', text: 'Die Partie endet, sobald eine Seite keine Steine mehr hat. Wessen Seite leer ist, der nimmt alle Steine, die auf der anderen Seite übrig sind. Mehr Steine in der Schatzmulde gewinnt; 24 zu 24 ist unentschieden.' },
+      { title: 'Das Ende', text: 'Die Partie endet, sobald eine Seite keine Steine mehr hat. Wessen Seite leer ist, der nimmt alle Steine, die auf der anderen Seite übrig sind. Vergehen je 50 Züge, ohne dass ein Stein in eine Schatzmulde kommt, endet die Partie ebenfalls und jeder nimmt die Steine seiner Seite (Regel dieser App, damit ein Spiel nicht ewig dauert). Mehr Steine in der Schatzmulde gewinnt; 24 zu 24 ist unentschieden.' },
     ],
     captions: [
       'Je 6 Mulden, 4 Steine pro Mulde, Schatzmulden leer',

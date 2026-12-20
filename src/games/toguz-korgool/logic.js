@@ -1,6 +1,7 @@
 import { chooseMove, DEFAULT_LEVEL } from '../../ai/search.js';
 export const TOTAL_STONES = 162;
 export const WIN_THRESHOLD = 82;
+export const QUIET_LIMIT = 100; // rule of this app: 50 moves each with no stone going into a kazan ends the game
 
 export function pitOwner(i) {
   return i < 9 ? 0 : 1;
@@ -26,6 +27,7 @@ export function initialState() {
     currentPlayer: 0,
     gameOver: false,
     winner: null,
+    quiet: 0,
   };
 }
 
@@ -119,7 +121,10 @@ export function applyMove(state, pitIdx) {
   let gameOver = false;
   let winner = null;
 
-  if (checkOver(pits, kazans, 1 - currentPlayer)) {
+  // Plies since a stone last went into a kazan. Kazans only grow, so this bounds the game.
+  const quiet = kazans[0] + kazans[1] > state.kazans[0] + state.kazans[1] ? 0 : (state.quiet || 0) + 1;
+
+  if (checkOver(pits, kazans, 1 - currentPlayer) || quiet >= QUIET_LIMIT) {
     const fin = finalizePits(pits, kazans);
     pits = fin.pits;
     kazans = fin.kazans;
@@ -130,7 +135,7 @@ export function applyMove(state, pitIdx) {
   const nextPlayer = gameOver ? currentPlayer : 1 - currentPlayer;
 
   return {
-    newState: { pits, kazans, tuz, currentPlayer: nextPlayer, gameOver, winner },
+    newState: { pits, kazans, tuz, currentPlayer: nextPlayer, gameOver, winner, quiet },
     meta: { pitIdx, player: currentPlayer, captured, newTuz, lastPit: cur, path: [...new Set(path)] },
   };
 }

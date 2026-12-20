@@ -102,3 +102,38 @@ test('random games conserve stones', () => {
     }
   }
 });
+
+test('app rule: 50 moves each (100 plies) without a stone into a treasure end the game; everyone keeps their own side', () => {
+  // pit 0 moves one stone into the empty pit 1; the pit across (10) is empty, so nothing is taken
+  const s = { ...state([1, 0, 0, 2, 0, 0, 0, 0, 1, 0, 0, 0], [3, 2]), quiet: L.QUIET_LIMIT - 1 };
+  const r = L.applyMove(s, 0).newState;
+  assert.equal(r.gameOver, true);
+  assert.deepEqual(r.kazans, [6, 3]);
+  assert.equal(r.winner, 0);
+  assert.equal(r.pits.reduce((a, b) => a + b, 0), 0);
+});
+
+test('app rule: a stone into a treasure resets the count; a state without the count starts from 0', () => {
+  // 3 stones from pit 4 end in the own treasure (pit 4 -> 4, 5, treasure)
+  const s = { ...state([0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 4], [0, 0]), quiet: 50 };
+  const r = L.applyMove(s, 4).newState;
+  assert.equal(r.quiet, 0);
+  const { quiet, ...old } = state([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+  assert.equal(L.applyMove(old, 0).newState.quiet, 1);
+  assert.equal(quiet, 0);
+});
+
+test('GEN-5: every random game ends, within the proven bound (stones x limit)', () => {
+  let seed = 7;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let g = 0; g < 300; g++) {
+    let s = L.initialState();
+    let n = 0;
+    while (!s.gameOver) {
+      const m = L.legalMoves(s);
+      s = L.applyMove(s, m[Math.floor(rnd() * m.length)]).newState;
+      assert.ok(++n <= L.TOTAL_STONES * L.QUIET_LIMIT);
+    }
+    assert.equal(s.kazans[0] + s.kazans[1], L.TOTAL_STONES, 'no stone is lost');
+  }
+});
