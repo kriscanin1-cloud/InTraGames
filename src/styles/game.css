@@ -30,6 +30,19 @@
 .modeBtn.active, .levelBtn.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow); }
 .levelBar { display: flex; justify-content: center; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .levelLabel { font-size: 0.85rem; color: var(--muted); }
+.explainToggle { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+.explainToggle input { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+
+/* the computer's latest move and why: a fixed-height slot, so the board does not jump */
+.aiNoteSlot { min-height: 4.4rem; display: flex; justify-content: center; align-items: stretch; }
+.aiNote {
+  display: flex; flex-direction: column; gap: 0.15rem; justify-content: center; width: 100%; max-width: 34rem;
+  padding: 0.5rem 0.9rem; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+  text-align: center;
+}
+.aiNoteTitle { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.aiNoteMove { font-size: 0.9rem; color: var(--ink); font-weight: 600; }
+.aiNoteWhy { font-size: 0.95rem; color: var(--primary-strong); }
 
 .rightControls { display: flex; align-items: center; gap: 0.4rem; }
 .rulesBtn, .soundBtn {

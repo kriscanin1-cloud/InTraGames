@@ -128,6 +128,7 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
         scoreMax={logic.TOTAL_STONES}
         describeMove={describeMove}
         formatEntry={formatEntry}
+        explainUnit="stones"
         rulesVisuals={rulesVisuals}
         renderBoard={(props) => <PitBoard {...props} />}
       />

@@ -88,3 +88,10 @@
   font-size: 0.75rem;
   font-weight: 500;
 }
+/* why the computer played this move */
+.why {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-style: italic;
+  line-height: 1.35;
+}

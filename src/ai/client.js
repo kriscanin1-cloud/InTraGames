@@ -2,9 +2,12 @@
  * Asks the computer player for a move without blocking the page: in a Web Worker (src/ai/worker.js) when the browser
  * has one, otherwise (tests, very old browsers, a worker that failed to start) on the main thread with `fallback`.
  *
- *   const ai = createAiClient(slug, logic.aiChooseMove);
+ *   const ai = createAiClient(slug, logic.aiChooseMove, logic);
  *   const move = await ai.choose(state, 'hard');
+ *   const { move, why } = await ai.chooseExplained(state, 'hard');   // why: [{ id, n? }] or null (src/ai/explain.js)
  */
+import { cleanWhy, explainMove } from './explain.js';
+
 let worker = null;
 let workerBroken = false;
 let nextId = 1;
@@ -22,7 +25,7 @@ function getWorker() {
       const p = pending.get(data.id);
       if (!p) return;
       pending.delete(data.id);
-      if (data.error) p.fallback(); else p.resolve(data.move);
+      if (data.error) p.fallback(); else p.resolve({ move: data.move, why: cleanWhy(data.why) });
     };
     worker.onerror = () => {
       // the worker could not start or crashed: answer every waiting request on the main thread from now on
@@ -38,17 +41,23 @@ function getWorker() {
   return worker;
 }
 
-export function createAiClient(slug, fallbackChoose) {
+/** `rules` (the game's legalMoves and applyMove) lets the page explain a move itself when there is no worker. */
+export function createAiClient(slug, fallbackChoose, rules) {
+  const chooseExplained = (state, level) => new Promise((resolve) => {
+    const fallback = () => {
+      const move = fallbackChoose(state, level);
+      let why = null;
+      try { why = move === -1 || !rules ? null : cleanWhy(explainMove(rules, state, move)); } catch { /* no explanation */ }
+      resolve({ move, why });
+    };
+    const w = getWorker();
+    if (!w) { fallback(); return; }
+    const id = nextId++;
+    pending.set(id, { resolve, fallback });
+    w.postMessage({ id, slug, state, level });
+  });
   return {
-    choose(state, level) {
-      return new Promise((resolve) => {
-        const fallback = () => resolve(fallbackChoose(state, level));
-        const w = getWorker();
-        if (!w) { fallback(); return; }
-        const id = nextId++;
-        pending.set(id, { resolve, fallback });
-        w.postMessage({ id, slug, state, level });
-      });
-    },
+    chooseExplained,
+    choose: async (state, level) => (await chooseExplained(state, level)).move,
   };
 }

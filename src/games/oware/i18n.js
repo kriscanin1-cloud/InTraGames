@@ -19,6 +19,7 @@ export const owareTranslations = {
     ],
     captionCapture: '→ kazan!',
     captionTuz: '',
+    explain: { grandSlam: () => 'Grand Slam: by the rules nothing is taken' },
   },
   ru: {
     title: 'Овари',
@@ -40,6 +41,7 @@ export const owareTranslations = {
     ],
     captionCapture: '→ казан!',
     captionTuz: '',
+    explain: { grandSlam: () => 'Гранд-слэм: по правилам ничего не забирается' },
   },
   de: {
     title: 'Oware',
@@ -61,5 +63,6 @@ export const owareTranslations = {
     ],
     captionCapture: '→ Kazan!',
     captionTuz: '',
+    explain: { grandSlam: () => 'Grand Slam: nach den Regeln wird nichts genommen' },
   },
 };
