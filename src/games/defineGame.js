@@ -32,11 +32,38 @@ export const SPECIALS = ['throne', 'refuge', 'river', 'trap', 'den', 'rosette', 
 
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 
+/**
+ * The app presents games by people, culture, region and era, never by a present-day country (a game is older than the
+ * state that happens to hold its land today). These stems are matched at the start of a word, in en / ru / de.
+ */
+const MODERN_COUNTRY = new RegExp(
+  '(?<![\\p{L}])(' + [
+    'united states', 'usa', 'canada', 'mexic', 'brazil', 'brasil', 'argentin', 'peru\\b', 'chile\\b', 'colombia',
+    'england', 'english', 'britain', 'british', 'scotland', 'ireland', 'france', 'french', 'german(?:y|\\b)', 'spain', 'spanish', 'ital(?:y|ian)',
+    'portugal', 'netherlands', 'dutch', 'sweden', 'swedish', 'norway', 'norwegian', 'denmark', 'danish', 'finland', 'finnish', 'poland', 'polish',
+    'russia', 'ukrain', 'turkey', 'turkish', 'greece', 'greek', 'egypt', 'iran\\b', 'iraq', 'syria', 'israel', 'india\\b', 'indian(?! ocean)\\b',
+    'pakistan', 'nepal', 'sri lanka', 'china', 'chinese', 'japan', 'korea', 'vietnam', 'thailand', 'indonesia', 'malaysia', 'philippine',
+    'myanmar', 'burma', 'cambodia', 'laos', 'mongolia', 'kazakh', 'kyrgyz', 'uzbek', 'nigeria', 'niger\\b', 'ghana', 'senegal', 'mali\\b',
+    'uganda', 'kenya', 'tanzania', 'ethiopia', 'sudan', 'madagascar', 'south africa', 'morocco', 'algeria', 'tunisia', 'hawaii\\b',
+    'росси', 'русск', 'англи', 'британ', 'франц', 'герман', 'немецк', 'испани', 'испанск', 'итали', 'турци', 'турецк', 'греци', 'греческ', 'египет',
+    'индия', 'индийск(?!ий океан)', 'китай', 'япони', 'коре', 'вьетнам', 'таиланд', 'индонез', 'малайзи', 'бразил', 'мексик', 'сша', 'нигери', 'уганд',
+    'кени', 'танзани', 'сенегал', 'мадагаскар', 'гавайи(?!\\p{L})', 'гавайев', 'казахстан', 'киргиз', 'кыргыз', 'тыва(?!\\p{L})', 'тува(?!\\p{L})',
+    'frankreich', 'französisch', 'england', 'englisch', 'deutschland', 'spanien', 'spanisch', 'italien', 'türkei', 'türkisch', 'griechenland',
+    'ägypten', 'indien', 'indisch(?!er ozean)', 'china', 'chinesisch', 'japan', 'korea', 'vietnam', 'thailand', 'thailändisch', 'indonesien', 'malaysia',
+    'brasilien', 'mexiko', 'russland', 'russisch', 'tansania', 'senegal', 'madagaskar', 'hawaii\\b', 'tuwa\\b',
+  ].join('|') + ')', 'iu');
+export const modernCountryIn = (text) => (typeof text === 'string' ? MODERN_COUNTRY.exec(text)?.[1] ?? null : null);
+
 export function validateMeta(meta, slug) {
   const errors = [];
   if (!meta || typeof meta !== 'object') return [`${slug}/meta.js: default export must be an object`];
   for (const k of ['title', 'titleRu', 'titleDe', 'origin', 'originRu', 'originDe', 'players', 'duration']) {
     if (!isStr(meta[k])) errors.push(`${slug}/meta.js: "${k}" is required (non-empty string)`);
+  }
+  for (const k of ['origin', 'originRu', 'originDe', ...LANGS.map((l) => `description.${l}`)]) {
+    const text = k.startsWith('description.') ? meta.description?.[k.slice(12)] : meta[k];
+    const hit = modernCountryIn(text);
+    if (hit) errors.push(`${slug}/meta.js: "${k}" names a present-day country ("${hit}"): describe the people, culture, region and era instead`);
   }
   if (meta.family !== undefined && !FAMILIES.includes(meta.family)) errors.push(`${slug}/meta.js: "family" must be one of ${FAMILIES.join(', ')}`);
   if (!AREAS.includes(meta.area)) errors.push(`${slug}/meta.js: "area" must be one of ${AREAS.join(', ')}`);

@@ -4,9 +4,9 @@ export default {
   title: 'Mangala',
   titleRu: 'Мангала',
   titleDe: 'Mangala',
-  origin: 'Middle East',
-  originRu: 'Ближний Восток',
-  originDe: 'Naher Osten',
+  origin: 'Ottoman world, Middle East',
+  originRu: 'Османский мир, Ближний Восток',
+  originDe: 'Osmanische Welt, Naher Osten',
   area: 'asia', // catalog filter by region (games/catalogFilters.js)
   kind: 'sowing', // catalog filter by kind of game
   players: '2',

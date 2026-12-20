@@ -4,9 +4,9 @@ export default {
   title: 'Toguz Korgool',
   titleRu: 'Тогуз Коргоол',
   titleDe: 'Toguz Korgool',
-  origin: 'Central Asia',
-  originRu: 'Центральная Азия',
-  originDe: 'Zentralasien',
+  origin: 'Nomadic peoples, Central Asia',
+  originRu: 'Кочевые народы, Центральная Азия',
+  originDe: 'Nomadenvölker, Zentralasien',
   area: 'asia', // catalog filter by region (games/catalogFilters.js)
   kind: 'sowing', // catalog filter by kind of game
   players: '2',

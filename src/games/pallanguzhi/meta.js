@@ -4,9 +4,9 @@ export default {
   title: 'Pallanguzhi',
   titleRu: 'Палланкули',
   titleDe: 'Pallanguzhi',
-  origin: 'South India (Tamil Nadu)',
-  originRu: 'Южная Индия (Тамилнад)',
-  originDe: 'Südindien (Tamil Nadu)',
+  origin: 'Tamil people, South Asia',
+  originRu: 'Тамилы, Южная Азия',
+  originDe: 'Tamilen, Südasien',
   area: 'asia', // catalog filter by region (games/catalogFilters.js)
   kind: 'sowing', // catalog filter by kind of game
   players: '2',
@@ -21,5 +21,5 @@ export default {
     ru: 'Раскладывайте по шесть семян из лунок вокруг двух рядов по семь. Остановились перед пустой лункой — берёте следующую за ней; лунка, в которой стало ровно четыре, достаётся хозяину.',
     de: 'Säe je sechs Samen aus den Mulden rund um zwei Reihen zu sieben. Endest du vor einer leeren Mulde, nimmst du die dahinter; eine Mulde mit genau vier Samen gehört als Preis ihrem Besitzer.',
   },
-  tags: ['strategy', 'mancala', 'india', 'asia'],
+  tags: ['strategy', 'mancala', 'tamil', 'asia'],
 };

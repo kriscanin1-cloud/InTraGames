@@ -26,7 +26,7 @@ const files = {
   title: '${title}',
   titleRu: '${title}',
   titleDe: '${title}',
-  origin: 'TODO',
+  origin: 'TODO', // the people, culture, region and era ("Tuvans, Inner Asia"), never a present-day country: validateMeta rejects those
   originRu: 'TODO',
   originDe: 'TODO',
   players: '2',

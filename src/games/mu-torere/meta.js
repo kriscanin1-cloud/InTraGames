@@ -5,9 +5,9 @@ export default {
   title: 'Mū Tōrere',
   titleRu: 'Му торере',
   titleDe: 'Mū Tōrere',
-  origin: 'Oceania',
-  originRu: 'Океания',
-  originDe: 'Ozeanien',
+  origin: 'Māori, Polynesia',
+  originRu: 'Маори, Полинезия',
+  originDe: 'Māori, Polynesien',
   area: 'oceania', // catalog filter by region (games/catalogFilters.js)
   kind: 'blocking', // catalog filter by kind of game
   players: '2',
@@ -19,5 +19,5 @@ export default {
     ru: 'Восемь лучей звезды и свободный центр. Фигуры не бьют друг друга: побеждает тот, кто лишит соперника хода.',
     de: 'Acht Spitzen eines Sterns und ein freies Zentrum. Nichts wird geschlagen: Wer dem Gegner den Zug nimmt, gewinnt.',
   },
-  tags: ['strategy', 'blocking', 'oceania'],
+  tags: ['strategy', 'blocking', 'maori'],
 };

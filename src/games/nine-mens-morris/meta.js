@@ -5,9 +5,9 @@ export default {
   title: "Nine Men's Morris",
   titleRu: 'Мельница',
   titleDe: 'Mühle',
-  origin: 'Europe',
-  originRu: 'Европа',
-  originDe: 'Europa',
+  origin: 'Europe, since Roman times',
+  originRu: 'Европа, со времён Рима',
+  originDe: 'Europa, seit der Römerzeit',
   area: 'europe', // catalog filter by region (games/catalogFilters.js)
   kind: 'alignment', // catalog filter by kind of game
   players: '2',

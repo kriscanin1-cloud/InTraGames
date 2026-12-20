@@ -5,9 +5,9 @@ export default {
   title: 'Agon',
   titleRu: 'Агон',
   titleDe: 'Agon',
-  origin: 'England',
-  originRu: 'Англия',
-  originDe: 'England',
+  origin: 'Europe, 19th century',
+  originRu: 'Европа, XIX век',
+  originDe: 'Europa, 19. Jahrhundert',
   area: 'europe', // catalog filter by region (games/catalogFilters.js)
   kind: 'position', // catalog filter by kind of game
   players: '2',
@@ -21,5 +21,5 @@ export default {
     ru: 'Первая игра на шестиугольной доске. Приведите свою королеву на трон в центре и соберите вокруг неё всех шестерых стражей, пока соперник пытается зажать ваши фигуры между своими.',
     de: 'Das erste Spiel auf einem Sechseckbrett. Bringe deine Königin auf den Thron in der Mitte und versammle alle sechs Wächter um sie, während der Gegner deine Figuren zwischen zwei seiner einklemmt.',
   },
-  tags: ['strategy', 'hexagonal', 'england', 'europe'],
+  tags: ['strategy', 'hexagonal', '19th-century', 'europe'],
 };
