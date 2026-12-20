@@ -137,3 +137,10 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 **2026-12-20 (new game: Kōnane)**
 - New game folder `src/games/konane/` only; no network code, no database rules change (rules need no re-publishing). State: `board` (36 numbers), `phase`, `chainFrom`, `chainDir`, `plies` (all numbers, -1 for "none"); moves are integers below 100000 (the log limit is unchanged). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass.
 - `npm run security`: 167 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (platform for wave 2: kinds of pieces, special points, hexagonal and four-row boards)**
+- Display and contract only: `games/pieces.js`, `games/hexGrid.js`, GraphBoard, createPitGame, the rules illustrations and the contract test. No network code, no change to `security.js`, `database.rules.json` or the CSP; rules need no re-publishing.
+- Piece codes and `pieceText` are derived from the verified state on each client and drawn as SVG text by React (escaped); nothing new is read from the other player. The contract test now refuses piece codes the board cannot draw, also during random games.
+- A pit game may keep `hand` (seeds not yet brought in) in its state: an array of numbers within the existing state limits, and counted in the stone total that the contract test checks after every move.
+- OWASP Top 10 pass for this change: A01/A07 (access, identity) untouched; A03 no `innerHTML`/`eval` (grep); A04 peer verification unchanged, contract stricter; A05 CSP unchanged; A06/A08 no new dependencies, lockfile unchanged; A02/A09/A10 not affected. No secrets in the diff.
+- `npm run security`: 167 pass; `npm audit --omit=dev`: 0 vulnerabilities.

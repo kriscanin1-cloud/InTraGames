@@ -13,6 +13,21 @@ export function boardRows(perSide, seat = 0) {
 }
 
 /**
+ * Four-row board (Bao, Omweso), seen from a seat: each player owns 2 * perRow pits, numbered round their own two rows in
+ * the sowing direction, counter-clockwise as the owner sees it: the back row from the owner's left to right
+ * (own pits 0..perRow-1), then the front row from right to left (perRow..2*perRow-1).
+ * Player 0 has pits 0..2n-1, player 1 has 2n..4n-1. Returns the four rows from top to bottom, each from left to right:
+ * the opponent's back row, the opponent's front row, your front row, your back row.
+ * In a column, your front pit (base + 2n - 1 - c) faces the opponent's front pit (oppBase + n + c).
+ */
+export function boardRows4(perRow, seat = 0) {
+  const n = perRow;
+  const own = seat * 2 * n, opp = (1 - seat) * 2 * n;
+  const run = (from, step) => Array.from({ length: n }, (_, i) => from + step * i);
+  return [run(opp + n - 1, -1), run(opp + n, 1), run(own + 2 * n - 1, -1), run(own, 1)];
+}
+
+/**
  * Pit number as its owner counts it: 1..n from the owner's own left, which is also the sowing direction.
  * Used on the board and in the move history so both always agree.
  */

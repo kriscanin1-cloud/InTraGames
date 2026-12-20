@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import styles from './Pit.module.css';
 
-export default function Pit({ count, index, playerOwner, clickable, tuz, tuzLabel, label: labelProp, ariaLabel, animating, landed, onClick }) {
+export default function Pit({ count, index, playerOwner, clickable, tuz, tuzLabel, badge, label: labelProp, ariaLabel, animating, landed, onClick }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -31,6 +31,7 @@ export default function Pit({ count, index, playerOwner, clickable, tuz, tuzLabe
       {tuz && (
         <div className={styles.tuzBadge}>{tuzLabel}</div>
       )}
+      {badge && !tuz && <div className={styles.tuzBadge}>{badge}</div>}
       <span className={styles.count}>{count}</span>
       <span className={styles.idx}>{label}</span>
     </button>

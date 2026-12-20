@@ -33,7 +33,7 @@ export default function RulesVisual({ visual, t }) {
   if (visual.type === 'graph') {
     return (
       <div className={styles.visual}>
-        <GraphBoard layout={visual.layout} pieces={visual.pieces} marks={visual.marks} size="small" ariaLabel={t.captions?.[visual.caption]} />
+        <GraphBoard layout={visual.layout} pieces={visual.pieces} pieceText={visual.pieceText} pieceNames={t.pieceNames} marks={visual.marks} size="small" ariaLabel={t.captions?.[visual.caption]} />
         {caption}
       </div>
     );
@@ -51,6 +51,24 @@ export default function RulesVisual({ visual, t }) {
           <div className={styles.scoreBox}>
             <div className={styles.scoreNum}>{visual.b}</div>
             <div className={styles.scoreLabel}>{t.player2}</div>
+          </div>
+        </div>
+        {caption}
+      </div>
+    );
+  }
+
+  // four rows of pits (Bao, Omweso): the opponent's two rows, a divider, your two rows
+  if (visual.rows) {
+    return (
+      <div className={styles.visual}>
+        <div className={styles.visualBoard}>
+          <div className={styles.visualRows}>
+            <Row row={visual.rows[0]} t={t} />
+            <Row row={visual.rows[1]} t={t} />
+            <div className={styles.visualDivider} />
+            <Row row={visual.rows[2]} t={t} />
+            <Row row={visual.rows[3]} t={t} />
           </div>
         </div>
         {caption}
