@@ -144,3 +144,7 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - A pit game may keep `hand` (seeds not yet brought in) in its state: an array of numbers within the existing state limits, and counted in the stone total that the contract test checks after every move.
 - OWASP Top 10 pass for this change: A01/A07 (access, identity) untouched; A03 no `innerHTML`/`eval` (grep); A04 peer verification unchanged, contract stricter; A05 CSP unchanged; A06/A08 no new dependencies, lockfile unchanged; A02/A09/A10 not affected. No secrets in the diff.
 - `npm run security`: 167 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Adugo)**
+- New game folder `src/games/adugo/` only; no network code, no database rules change (rules need no re-publishing). State: `board` (31 numbers), `eaten`, `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 3100). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; `applyMove` rejects every move outside `legalMoves`. The game length is bounded by `quiet` (120 plies without a capture is a draw).
+- `npm run security`: 181 pass; `npm audit --omit=dev`: 0 vulnerabilities.
