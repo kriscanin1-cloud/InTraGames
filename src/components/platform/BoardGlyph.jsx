@@ -9,6 +9,7 @@
  *   'grid'       6 x 6 points joined by straight lines, light and dark stones alternating, two holes (Konane)
  *   'pits:8x4'   four rows of 8 pits, two rows per player (Bao, Omweso)
  *   'hex'        a hexagon of hexagonal cells round a marked centre (Agon)
+ *   'picaria'    3 x 3 points with the long diagonals and the diamond through the side midpoints, three stones each (Picaria)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -163,6 +164,18 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         {cells}
         {[[3, -3], [2, -2], [3, -1]].map(([q, r]) => { const [x, y] = at(q, r); return <circle key={`a${q}${r}`} cx={x} cy={y} r="1.5" fill="var(--stone-a)" />; })}
         {[[-3, 3], [-2, 2], [-3, 1]].map(([q, r]) => { const [x, y] = at(q, r); return <circle key={`b${q}${r}`} cx={x} cy={y} r="1.5" fill="var(--stone-b)" />; })}
+      </>
+    );
+  } else if (kind === 'picaria') {
+    const X = (c) => 18 + c * 14, Y = (r) => 6 + r * 14;
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.7" fill="none">
+          <rect x={X(0)} y={Y(0)} width="28" height="28" />
+          <path d={`M${X(1)} ${Y(0)}V${Y(2)}M${X(0)} ${Y(1)}H${X(2)}M${X(0)} ${Y(0)}L${X(2)} ${Y(2)}M${X(2)} ${Y(0)}L${X(0)} ${Y(2)}M${X(1)} ${Y(0)}L${X(2)} ${Y(1)}L${X(1)} ${Y(2)}L${X(0)} ${Y(1)}Z`} />
+        </g>
+        {[[0, 0], [2, 0], [1, 2]].map(([c, r]) => <circle key={`a${c}${r}`} cx={X(c)} cy={Y(r)} r="2.8" fill="var(--stone-a)" />)}
+        {[[0, 2], [2, 2], [1, 0]].map(([c, r]) => <circle key={`b${c}${r}`} cx={X(c)} cy={Y(r)} r="2.8" fill="var(--stone-b)" />)}
       </>
     );
   }
