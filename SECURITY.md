@@ -144,3 +144,8 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - A pit game may keep `hand` (seeds not yet brought in) in its state: an array of numbers within the existing state limits, and counted in the stone total that the contract test checks after every move.
 - OWASP Top 10 pass for this change: A01/A07 (access, identity) untouched; A03 no `innerHTML`/`eval` (grep); A04 peer verification unchanged, contract stricter; A05 CSP unchanged; A06/A08 no new dependencies, lockfile unchanged; A02/A09/A10 not affected. No secrets in the diff.
 - `npm run security`: 167 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Jungle / Dou Shou Qi)**
+- New game folder `src/games/jungle/` plus the catalog glyph `jungle`; no network code, no database rules change (rules need no re-publishing). State: `board` (63 numbers, piece codes up to 81), `quiet`, `plies`; moves are `from * 100 + to` (below 6300). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; every game ends (a capture is permanent, 60 plies without one is a draw).
+- OWASP Top 10 pass: no change to access rules, auth, CSP or dependencies; animal signs are fixed emoji in the layout, drawn as SVG text by React; `applyMove` rejects every move outside `legalMoves` (contract-tested), so a peer cannot slip in a leap past a rat or a move into its own den.
+- `npm run security`: 181 pass; `npm audit --omit=dev`: 0 vulnerabilities.

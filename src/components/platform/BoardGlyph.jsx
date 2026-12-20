@@ -8,6 +8,7 @@
  *   'surakarta'  6 x 6 points with the two circuits looping round the corners, both armies in place (Surakarta)
  *   'grid'       6 x 6 points joined by straight lines, light and dark stones alternating, two holes (Konane)
  *   'pits:8x4'   four rows of 8 pits, two rows per player (Bao, Omweso)
+ *   'jungle'     7 x 9 squares with the two rivers and the two dens (Jungle)
  *   'hex'        a hexagon of hexagonal cells round a marked centre (Agon)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
@@ -146,6 +147,24 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
       <>
         <g stroke="var(--ink)" strokeWidth="0.45" opacity="0.8">{lines}</g>
         {stones}
+      </>
+    );
+  } else if (kind === 'jungle') {
+    // drawn sideways to fit the catalog's wide box: 9 columns x 7 rows, the dens at the left and right ends
+    const S = 4.2, x0 = 32 - 4.5 * S, y0 = 20 - 3.5 * S;
+    const cells = [];
+    for (let c = 0; c < 9; c++) for (let r = 0; r < 7; r++) {
+      const river = c >= 3 && c <= 5 && [1, 2, 4, 5].includes(r);
+      const den = r === 3 && (c === 0 || c === 8);
+      const trap = (r === 3 && (c === 1 || c === 7)) || ((r === 2 || r === 4) && (c === 0 || c === 8));
+      cells.push(<rect key={`${c}-${r}`} x={x0 + c * S} y={y0 + r * S} width={S} height={S} fill={river ? '#7FB2DD' : den ? 'var(--accent)' : trap ? 'color-mix(in srgb, var(--danger) 25%, var(--raised))' : 'var(--raised)'} stroke="var(--ink)" strokeWidth="0.3" />);
+    }
+    const dot = (c, r, fill) => <circle key={`p${c}${r}`} cx={x0 + (c + 0.5) * S} cy={y0 + (r + 0.5) * S} r="1.4" fill={fill} />;
+    body = (
+      <>
+        {cells}
+        {[[0, 0], [0, 6], [1, 1], [1, 5], [2, 0], [2, 2], [2, 4], [2, 6]].map(([c, r]) => dot(c, r, 'var(--stone-a)'))}
+        {[[8, 0], [8, 6], [7, 1], [7, 5], [6, 0], [6, 2], [6, 4], [6, 6]].map(([c, r]) => dot(c, r, 'var(--stone-b)'))}
       </>
     );
   } else if (kind === 'hex') {
