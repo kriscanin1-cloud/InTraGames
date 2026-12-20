@@ -349,7 +349,9 @@ export default function GameShell({
 
   // Status line
   const [score0, score1] = hasScores ? getScores(activeState) : [null, null];
-  const winnerText = (winner) => (winner === 'draw' ? t.draw : hasScores ? t.winPlayer(playerNames[winner], score0, score1) : t.winName(playerNames[winner]));
+  // the final score in the same order as the score boxes above it (opponent on the left, the viewer on the right)
+  const boxScores = seat === 1 ? [score0, score1] : [score1, score0];
+  const winnerText = (winner) => (winner === 'draw' ? t.draw : hasScores ? t.winPlayer(playerNames[winner], ...boxScores) : t.winName(playerNames[winner]));
   let statusText;
   let statusClass = '';
   if (isOnline && online.onlineStatus === 'error') {
