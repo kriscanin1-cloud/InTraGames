@@ -144,3 +144,7 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - A pit game may keep `hand` (seeds not yet brought in) in its state: an array of numbers within the existing state limits, and counted in the stone total that the contract test checks after every move.
 - OWASP Top 10 pass for this change: A01/A07 (access, identity) untouched; A03 no `innerHTML`/`eval` (grep); A04 peer verification unchanged, contract stricter; A05 CSP unchanged; A06/A08 no new dependencies, lockfile unchanged; A02/A09/A10 not affected. No secrets in the diff.
 - `npm run security`: 167 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Awithlaknannai Mosona)**
+- New game folder `src/games/awithlaknannai/` plus a catalog drawing (`serpent` in `BoardGlyph.jsx`, static SVG, and the glyph list in `defineGame.js`). No network code, no database rules change (rules need no re-publishing). State: `board` (25 numbers), `chainFrom` (-1 or a point), `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 2500). A capture chain keeps `currentPlayer`, so only the player in the middle of it can write; every leap is a separate move in the log. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass. The game length is bounded by `quiet` (40 plies without a capture end the game).
+- `npm run security`: 181 pass; `npm audit --omit=dev`: 0 vulnerabilities.
