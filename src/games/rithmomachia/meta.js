@@ -9,7 +9,7 @@ export default {
   originRu: 'Средневековая Европа',
   originDe: 'Mittelalterliches Europa',
   area: 'europe', // catalog filter by region (games/catalogFilters.js)
-  kind: 'capture', // catalog filter by kind of game
+  kind: 'war', // catalog filter by kind of game
   players: '2',
   duration: '30–60 min',
   glyph: 'grid', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)
