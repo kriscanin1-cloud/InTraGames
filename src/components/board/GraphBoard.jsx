@@ -42,6 +42,9 @@ function routePath(route, pos, trimStart = 0, trimEnd = 0) {
   return d;
 }
 
+/** Characters as a person counts them (an emoji is one, not two UTF-16 units). */
+const glyphs = (text) => [...text].length;
+
 /** Corners of a pointy-top hexagon round (x, y) with corner radius R, for an SVG polygon. */
 function hexPoints(x, y, R) {
   const f = (n) => Math.round(n * 100) / 100;
@@ -212,7 +215,7 @@ export default function GraphBoard({ layout, pieces, pieceText, pieceNames, move
             {crowned && !text
               ? <path className={styles.crown} d={`M${-r * 0.55} ${r * 0.32}L${-r * 0.62} ${-r * 0.3}L${-r * 0.28} ${-r * 0.02}L0 ${-r * 0.5}L${r * 0.28} ${-r * 0.02}L${r * 0.62} ${-r * 0.3}L${r * 0.55} ${r * 0.32}Z`} />
               : !text && (def.shape ?? 'round') === 'round' && <circle className={styles.shine} cx={-r * 0.28} cy={-r * 0.3} r={r * 0.32} />}
-            {text && <text className={`${styles.pieceText} ${crowned ? styles.crownedText : ''}`} y={r * 0.36} fontSize={r * (text.length > 2 ? 0.72 : text.length > 1 ? 0.92 : 1.08)}>{text}</text>}
+            {text && <text className={`${styles.pieceText} ${crowned ? styles.crownedText : ''}`} y={r * 0.36} fontSize={r * (glyphs(text) > 2 ? 0.72 : glyphs(text) > 1 ? 0.92 : 1.08)}>{text}</text>}
           </g>
         );
       })}
