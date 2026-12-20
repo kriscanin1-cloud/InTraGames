@@ -196,3 +196,4 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 **2026-12-20 (new game: Rithmomachia)**
 - New game folder `src/games/rithmomachia/` only; no network code, no database rules change (rules need no re-publishing). State: `board` and `num` (128 numbers each), `cap` (2), small integers; a move is `from * 128 + to` (at most 16383, inside the 0..99999 range). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; pieces on the board plus captured pieces always equal 48. Every move is re-checked by `isLegalMove` on both sides; 100 plies without a capture is a draw, so a game cannot run forever.
 - Piece numbers are drawn as text by the existing SVG board (React text nodes, no HTML injection).
+- `npm run security`: 361 pass; `npm audit --omit=dev`: 0 vulnerabilities. Bot vs random (medium, 4 games per side): 5 won, 3 drawn, 0 lost.
