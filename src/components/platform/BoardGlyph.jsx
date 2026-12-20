@@ -11,6 +11,7 @@
  *   'pits:8x4'   four rows of 8 pits, two rows per player (Bao, Omweso)
  *   'hex'        a hexagon of hexagonal cells round a marked centre (Agon)
  *   'hare'       the 11-point spearhead board, three hounds on the left, the hare in the middle (Hare and Hounds)
+ *   'picaria'    3 x 3 points with the long diagonals and the diamond through the side midpoints, three stones each (Picaria)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -192,6 +193,18 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         <g stroke="var(--ink)" strokeWidth="0.6" opacity="0.85">{E.map(([a, b]) => <line key={`${a}-${b}`} x1={P[a][0]} y1={P[a][1]} x2={P[b][0]} y2={P[b][1]} />)}</g>
         {[0, 1, 3].map((i) => <circle key={`h${i}`} cx={P[i][0]} cy={P[i][1]} r="2.6" fill="var(--stone-a)" />)}
         <circle cx={P[5][0]} cy={P[5][1]} r="2.6" fill="var(--stone-b)" />
+      </>
+    );
+  } else if (kind === 'picaria') {
+    const X = (c) => 18 + c * 14, Y = (r) => 6 + r * 14;
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.7" fill="none">
+          <rect x={X(0)} y={Y(0)} width="28" height="28" />
+          <path d={`M${X(1)} ${Y(0)}V${Y(2)}M${X(0)} ${Y(1)}H${X(2)}M${X(0)} ${Y(0)}L${X(2)} ${Y(2)}M${X(2)} ${Y(0)}L${X(0)} ${Y(2)}M${X(1)} ${Y(0)}L${X(2)} ${Y(1)}L${X(1)} ${Y(2)}L${X(0)} ${Y(1)}Z`} />
+        </g>
+        {[[0, 0], [2, 0], [1, 2]].map(([c, r]) => <circle key={`a${c}${r}`} cx={X(c)} cy={Y(r)} r="2.8" fill="var(--stone-a)" />)}
+        {[[0, 2], [2, 2], [1, 0]].map(([c, r]) => <circle key={`b${c}${r}`} cx={X(c)} cy={Y(r)} r="2.8" fill="var(--stone-b)" />)}
       </>
     );
   }
