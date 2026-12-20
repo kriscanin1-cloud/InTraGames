@@ -137,3 +137,7 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 **2026-12-20 (new game: Kōnane)**
 - New game folder `src/games/konane/` only; no network code, no database rules change (rules need no re-publishing). State: `board` (36 numbers), `phase`, `chainFrom`, `chainDir`, `plies` (all numbers, -1 for "none"); moves are integers below 100000 (the log limit is unchanged). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass.
 - `npm run security`: 167 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Adugo)**
+- New game folder `src/games/adugo/` only; no network code, no database rules change (rules need no re-publishing). State: `board` (31 numbers), `eaten`, `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 3100). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; `applyMove` rejects every move outside `legalMoves`. The game length is bounded by `quiet` (120 plies without a capture is a draw).
+- `npm run security`: 181 pass; `npm audit --omit=dev`: 0 vulnerabilities.
