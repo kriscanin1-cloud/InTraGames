@@ -9,6 +9,8 @@ import { boardRows, boardRows4, pitLabelOf } from '../games/boardLayout';
  *   ROWS = 4            four rows, two per player (boardRows4: your two rows at the bottom); default two rows
  *   scores(state)       [a, b] shown as the score; default the kazans
  *   pitBadges(state)    { [pit]: 'short text' } a badge on a pit (Bao: the nyumba)
+ *   CHOICES = [100, ...] moves that are not pits but a choice that the player makes next (Bao: the direction of a sowing); they are
+ *                       shown as buttons below the board, labelled by the game's translations `choices[move]`
  * The kazans are shown when the state has `kazans`, the seeds still in hand when it has `hand` (Bao).
  *
  * @param {object} cfg
@@ -22,7 +24,7 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
   const perSide = logic.initialState().pits.length / 2;
   const fourRows = logic.ROWS === 4;
 
-  function PitBoard({ state, seat = 0, legalMoves, onMove, animating, landed, name1, name2, t }) {
+  function PitBoard({ state, seat = 0, legalMoves, onMove, animating, landed, name1, name2, t, gt }) {
     const tuz = state.tuz || [];
     const badges = logic.pitBadges ? logic.pitBadges(state) : {};
     const names = [name1, name2];
@@ -47,6 +49,13 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
     const opp = 1 - seat;
     // a store per player above the board: the kazans, or the seeds still in hand
     const stores = state.kazans ? { values: state.kazans, label: t.kazanOf } : state.hand ? { values: state.hand, label: t.handOf } : null;
+    // moves that are choices, not pits (Bao): buttons, only while the viewer may make them
+    const choices = (logic.CHOICES ?? []).filter((m) => legalMoves.includes(m));
+    const choiceRow = choices.length > 0 && onMove && (
+      <div className="boardActions">
+        {choices.map((m) => <button key={m} type="button" className="btn primary" onClick={() => onMove(m)}>{gt?.choices?.[m] ?? m}</button>)}
+      </div>
+    );
     const storeRow = stores && (
       <div className="kazanRow">
         <div className="kazan">
@@ -70,6 +79,7 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
           <div className="boardDivider" />
           <div className="pitRow">{rows[2].map(renderPit)}</div>
           <div className="pitRow">{rows[3].map(renderPit)}</div>
+          {choiceRow}
         </>
       );
     }
@@ -90,6 +100,7 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
         <div className="pitRow">{rows.top.map(renderPit)}</div>
         <div className="boardDivider" />
         <div className="pitRow">{rows.bottom.map(renderPit)}</div>
+        {choiceRow}
       </>
     );
   }
