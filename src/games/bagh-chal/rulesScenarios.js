@@ -1,7 +1,7 @@
 // Worked examples of the rules text (rulesSteps in i18n.js), replayed against logic.js by npm test and drawn in the
 // rules dialog (rulesVisuals.js). Points are named like on a chess board: a5 top left, e1 bottom right, c3 the centre.
 import layout from './layout.js';
-import { encodePlace, encodeMove, POINTS } from './logic.js';
+import { encodePlace, encodeMove, positionKey, movesOf, POINTS } from './logic.js';
 
 const at = (label) => {
   const i = layout.nodes.findIndex((n) => n.label === label);
@@ -16,6 +16,7 @@ const board = (goats, tigers = 'a5 e5 a1 e1') => {
 };
 const sorted = (a) => [...a].sort((x, y) => x - y);
 const corners = [at('a5'), at('e5'), at('a1'), at('e1')];
+const afterRepeat = board('c3', 'b5 e5 a1 e1');
 const ring = 'b5 c5 d5 a4 b4 c4 d4 e4 a3 c3 e3 a2 b2 d2 e2 b1 d1'; // around every corner, and behind each neighbour
 
 export default [
@@ -37,14 +38,19 @@ export default [
     state: { board: board('c3'), toPlace: 0, eaten: 0, plies: 40 }, move: encodeMove(at('c3'), at('c4')),
     expect: { pieces: { [at('c3')]: 0, [at('c4')]: 1 }, state: { currentPlayer: 1 } } },
 
-  { step: 4, name: 'the fifth goat eaten wins the game for the tigers',
+  { step: 4, name: 'after c3-c2, a5-b5, c2-c3 the tiger may not go back to a5: that would repeat the position after the first goat move',
+    state: { board: afterRepeat, toPlace: 0, eaten: 0, currentPlayer: 1, plies: 43,
+      seen: [...positionKey(board('c3')), ...positionKey(board('c2')), ...positionKey(board('c2', 'b5 e5 a1 e1')), ...positionKey(afterRepeat)] },
+    expect: { legalMoves: movesOf(afterRepeat, 0, 1).filter((m) => m !== encodeMove(at('b5'), at('a5'))) } },
+
+  { step: 5, name: 'the fifth goat eaten wins the game for the tigers',
     state: { board: board('b4'), toPlace: 0, eaten: 4, currentPlayer: 1, plies: 60 }, move: encodeMove(at('a5'), at('c3')),
     expect: { state: { gameOver: true, winner: 1, eaten: 5 } } },
-  { step: 4, name: 'the goats win when no tiger can move or jump',
+  { step: 5, name: 'the goats win when no tiger can move or jump',
     state: { board: board(ring + ' c2'), toPlace: 0, eaten: 2, plies: 70 }, move: encodeMove(at('c2'), at('c1')),
     expect: { state: { gameOver: true, winner: 0 } } },
 
-  { step: 5, name: 'after all goats are placed, 60 moves each without eating is a draw',
+  { step: 6, name: 'after all goats are placed, 60 moves each without eating is a draw',
     state: { board: board('c3'), toPlace: 0, eaten: 0, plies: 200, quiet: 119 }, move: encodeMove(at('c3'), at('c4')),
     expect: { state: { gameOver: true, winner: 'draw' } } },
 ];
