@@ -7,6 +7,7 @@
  *   'tafl'       11 x 11 squares with the starting position, the king on the throne (Hnefatafl)
  *   'surakarta'  6 x 6 points with the two circuits looping round the corners, both armies in place (Surakarta)
  *   'grid'       6 x 6 points joined by straight lines, light and dark stones alternating, two holes (Konane)
+ *   'serpent'    three long rows of points with crossing diagonals, both armies in place, the centre empty (Awithlaknannai Mosona)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -129,6 +130,22 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
       if ((r === 2 && c === 2) || (r === 2 && c === 3)) continue; // the two holes of the opening
       stones.push(<circle key={`s${r}${c}`} cx={X(c)} cy={Y(r)} r="1.9" fill={(r + c) % 2 === 0 ? 'var(--stone-a)' : 'var(--stone-b)'} />);
     }
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.45" opacity="0.8">{lines}</g>
+        {stones}
+      </>
+    );
+  } else if (kind === 'serpent') {
+    const S = 6.6, X = (k) => 32 + (k - 4) * S, Y = [11, 20, 29];
+    const lines = [<line key="m" x1={X(0)} y1={Y[1]} x2={X(8)} y2={Y[1]} />];
+    for (const y of [Y[0], Y[2]]) {
+      lines.push(<line key={`o${y}`} x1={X(0.5)} y1={y} x2={X(7.5)} y2={y} />);
+      for (let k = 0; k < 8; k++) lines.push(<line key={`a${y}${k}`} x1={X(k + 0.5)} y1={y} x2={X(k)} y2={Y[1]} />, <line key={`b${y}${k}`} x1={X(k + 0.5)} y1={y} x2={X(k + 1)} y2={Y[1]} />);
+    }
+    const stones = [];
+    for (let k = 0; k < 8; k++) stones.push(<circle key={`t${k}`} cx={X(k + 0.5)} cy={Y[0]} r="1.9" fill="var(--stone-b)" />, <circle key={`u${k}`} cx={X(k + 0.5)} cy={Y[2]} r="1.9" fill="var(--stone-a)" />);
+    for (let k = 0; k < 9; k++) if (k !== 4) stones.push(<circle key={`m${k}`} cx={X(k)} cy={Y[1]} r="1.9" fill={k < 4 ? 'var(--stone-b)' : 'var(--stone-a)'} />);
     body = (
       <>
         <g stroke="var(--ink)" strokeWidth="0.45" opacity="0.8">{lines}</g>
