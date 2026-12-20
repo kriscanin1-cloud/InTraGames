@@ -148,3 +148,7 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 **2026-12-20 (new game: Adugo)**
 - New game folder `src/games/adugo/` only; no network code, no database rules change (rules need no re-publishing). State: `board` (31 numbers), `eaten`, `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 3100). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; `applyMove` rejects every move outside `legalMoves`. The game length is bounded by `quiet` (120 plies without a capture is a draw).
 - `npm run security`: 181 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Awithlaknannai Mosona)**
+- New game folder `src/games/awithlaknannai/` plus a catalog drawing (`serpent` in `BoardGlyph.jsx`, static SVG, and the glyph list in `defineGame.js`). No network code, no database rules change (rules need no re-publishing). State: `board` (25 numbers), `chainFrom` (-1 or a point), `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 2500). A capture chain keeps `currentPlayer`, so only the player in the middle of it can write; every leap is a separate move in the log. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass. The game length is bounded by `quiet` (40 plies without a capture end the game).
+- `npm run security`: 181 pass; `npm audit --omit=dev`: 0 vulnerabilities.
