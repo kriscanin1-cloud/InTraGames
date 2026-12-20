@@ -10,6 +10,7 @@
  *   'serpent'    three long rows of points with crossing diagonals, both armies in place, the centre empty (Awithlaknannai Mosona)
  *   'pits:8x4'   four rows of 8 pits, two rows per player (Bao, Omweso)
  *   'hex'        a hexagon of hexagonal cells round a marked centre (Agon)
+ *   'hare'       the 11-point spearhead board, three hounds on the left, the hare in the middle (Hare and Hounds)
  *   'picaria'    3 x 3 points with the long diagonals and the diamond through the side midpoints, three stones each (Picaria)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
@@ -181,6 +182,17 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         {cells}
         {[[3, -3], [2, -2], [3, -1]].map(([q, r]) => { const [x, y] = at(q, r); return <circle key={`a${q}${r}`} cx={x} cy={y} r="1.5" fill="var(--stone-a)" />; })}
         {[[-3, 3], [-2, 2], [-3, 1]].map(([q, r]) => { const [x, y] = at(q, r); return <circle key={`b${q}${r}`} cx={x} cy={y} r="1.5" fill="var(--stone-b)" />; })}
+      </>
+    );
+  } else if (kind === 'hare') {
+    const X = [8, 20, 32, 44, 56], Y = [10, 20, 30];
+    const P = [[X[0], Y[1]], [X[1], Y[0]], [X[1], Y[1]], [X[1], Y[2]], [X[2], Y[0]], [X[2], Y[1]], [X[2], Y[2]], [X[3], Y[0]], [X[3], Y[1]], [X[3], Y[2]], [X[4], Y[1]]];
+    const E = [[0, 1], [0, 2], [0, 3], [7, 10], [8, 10], [9, 10], [1, 2], [2, 3], [4, 5], [5, 6], [7, 8], [8, 9], [1, 4], [4, 7], [2, 5], [5, 8], [3, 6], [6, 9], [1, 5], [5, 9], [3, 5], [5, 7]];
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.6" opacity="0.85">{E.map(([a, b]) => <line key={`${a}-${b}`} x1={P[a][0]} y1={P[a][1]} x2={P[b][0]} y2={P[b][1]} />)}</g>
+        {[0, 1, 3].map((i) => <circle key={`h${i}`} cx={P[i][0]} cy={P[i][1]} r="2.6" fill="var(--stone-a)" />)}
+        <circle cx={P[5][0]} cy={P[5][1]} r="2.6" fill="var(--stone-b)" />
       </>
     );
   } else if (kind === 'picaria') {
