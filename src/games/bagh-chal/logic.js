@@ -1,6 +1,7 @@
 // Bagh-Chal ("moving tigers"): pure rules. Player 0 has the 20 goats and moves first, player 1 the 4 tigers.
 // board[i]: 0 empty, 1 goat, 2 tiger (25 points, see layout.js). toPlace: goats still to be put on the board.
 // A move is one number:  0..24 place a goat there  |  100 + from * 25 + to  move a piece (a tiger's jump included).
+// seen: earlier positions that may not come back once all goats are placed (see `seen` below).
 import { chooseMove, DEFAULT_LEVEL } from '../../ai/search.js';
 import { SIZE, directions } from './layout.js';
 
@@ -20,7 +21,46 @@ export function decodeMove(move) {
 export function initialState() {
   const board = Array(POINTS).fill(0);
   for (const corner of [0, SIZE - 1, POINTS - SIZE, POINTS - 1]) board[corner] = TIGER;
-  return { board, toPlace: GOATS, eaten: 0, currentPlayer: 0, gameOver: false, winner: null, plies: 0, quiet: 0 };
+  return { board, toPlace: GOATS, eaten: 0, currentPlayer: 0, gameOver: false, winner: null, plies: 0, quiet: 0, seen: positionKey(board) };
+}
+
+// No repeats: once all goats are placed, no move may bring back a board position that has been on the board before.
+// A position is kept as three numbers, the points 0-8, 9-17 and 18-24 read in base 3 (each below 3^9 = 19,683, inside the
+// database rules' number limit), and `seen` is a flat list of such triples. After placing, goats can only become fewer, so a
+// position with more goats than the board now has can never return and is dropped: the list stays short (positions since the
+// last goat was eaten, plus placing-phase positions with no more goats than now).
+const CHUNKS = [[0, 9], [9, 18], [18, 25]];
+export function positionKey(board) {
+  return CHUNKS.map(([a, b]) => {
+    let n = 0;
+    for (let i = b - 1; i >= a; i--) n = n * 3 + board[i];
+    return n;
+  });
+}
+function goatsInKey(seen, k) {
+  let goats = 0;
+  for (let j = k; j < k + 3; j++) for (let n = seen[j]; n > 0; n = Math.floor(n / 3)) if (n % 3 === GOAT) goats++;
+  return goats;
+}
+function wasSeen(seen, key) {
+  for (let k = 0; k + 2 < seen.length; k += 3) if (seen[k] === key[0] && seen[k + 1] === key[1] && seen[k + 2] === key[2]) return true;
+  return false;
+}
+function boardAfter(board, move) {
+  const { from, to } = decodeMove(move);
+  const next = [...board];
+  if (from === null) { next[to] = GOAT; return next; }
+  next[to] = next[from];
+  next[from] = 0;
+  const r1 = Math.floor(from / SIZE), c1 = from % SIZE, r2 = Math.floor(to / SIZE), c2 = to % SIZE;
+  if (Math.abs(r2 - r1) === 2 || Math.abs(c2 - c1) === 2) next[((r1 + r2) / 2) * SIZE + (c1 + c2) / 2] = 0;
+  return next;
+}
+/** The moves of `player`, without those that would repeat a position once every goat is placed. */
+function allowedMoves(board, toPlace, player, seen) {
+  const moves = movesOf(board, toPlace, player);
+  if (toPlace > 0 || !seen) return moves;
+  return moves.filter((m) => !wasSeen(seen, positionKey(boardAfter(board, m))));
 }
 
 const step = (i, [dr, dc], n = 1) => i + n * (dr * SIZE + dc);
@@ -54,7 +94,7 @@ export function movesOf(board, toPlace, player) {
 }
 
 export function legalMoves(state) {
-  return state.gameOver ? [] : movesOf(state.board, state.toPlace, state.currentPlayer);
+  return state.gameOver ? [] : allowedMoves(state.board, state.toPlace, state.currentPlayer, state.seen);
 }
 export const isLegalMove = (state, move) => legalMoves(state).includes(move);
 
@@ -85,14 +125,21 @@ export function applyMove(state, move) {
   const placing = toPlace > 0;
   const quiet = captured || placing ? 0 : state.quiet + 1;
   const plies = state.plies + 1;
+  const key = positionKey(board);
+  let seen = state.seen ?? [];
+  if (toPlace === 0) {
+    const goatsNow = board.filter((v) => v === GOAT).length;
+    seen = seen.filter((_, j, all) => goatsInKey(all, j - (j % 3)) <= goatsNow);
+  }
+  if (!wasSeen(seen, key)) seen = [...seen, ...key];
   let winner = null;
   if (eaten >= TIGERS_WIN_AT) winner = 1;
-  else if (movesOf(board, toPlace, next).length === 0) winner = player; // the side to move is trapped (all tigers, or all goats)
+  else if (allowedMoves(board, toPlace, next, seen).length === 0) winner = player; // the side to move is trapped (all tigers, or all goats)
   else if (quiet >= QUIET_LIMIT) winner = 'draw';
   const gameOver = winner !== null;
 
   return {
-    newState: { board, toPlace, eaten, currentPlayer: gameOver ? player : next, gameOver, winner, plies, quiet },
+    newState: { board, toPlace, eaten, currentPlayer: gameOver ? player : next, gameOver, winner, plies, quiet, seen },
     meta: { player, move, from, to, captured, jumped, path: [to] },
   };
 }
@@ -107,6 +154,8 @@ export function checkInvariants(state) {
   const tigers = state.board.filter((v) => v === TIGER).length;
   if (tigers !== 4) errors.push('there are always 4 tigers');
   if (goats + state.toPlace + state.eaten !== GOATS) errors.push('goats on the board + to place + eaten must be 20');
+  if (!Array.isArray(state.seen) || state.seen.length === 0 || state.seen.length % 3 !== 0) errors.push('seen is a non-empty list of position triples');
+  else if (!wasSeen(state.seen, positionKey(state.board))) errors.push('the current position is in seen');
   return errors;
 }
 
