@@ -13,6 +13,7 @@
  *   'hex'        a hexagon of hexagonal cells round a marked centre (Agon)
  *   'hare'       the 11-point spearhead board, three hounds on the left, the hare in the middle (Hare and Hounds)
  *   'picaria'    3 x 3 points with the long diagonals and the diamond through the side midpoints, three stones each (Picaria)
+ *   'buga'       an alquerque board with a small square board on each side, two deer at the joins, dogs round the centre (Buga-shadara)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -224,6 +225,22 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         </g>
         {[[0, 0], [2, 0], [1, 2]].map(([c, r]) => <circle key={`a${c}${r}`} cx={X(c)} cy={Y(r)} r="2.8" fill="var(--stone-a)" />)}
         {[[0, 2], [2, 2], [1, 0]].map(([c, r]) => <circle key={`b${c}${r}`} cx={X(c)} cy={Y(r)} r="2.8" fill="var(--stone-b)" />)}
+      </>
+    );
+  } else if (kind === 'buga') {
+    const X = (c) => 4 + c * 5.6, Y = (r) => 8 + r * 6;
+    const box = (c0, r0, n) => `M${X(c0)} ${Y(r0)}H${X(c0 + n)}V${Y(r0 + n)}H${X(c0)}Z`;
+    const cross = (c0, r0, n) => { let d = ''; for (let k = 1; k < n; k++) d += `M${X(c0 + k)} ${Y(r0)}V${Y(r0 + n)}M${X(c0)} ${Y(r0 + k)}H${X(c0 + n)}`; return d; };
+    const diag = (c0, r0, n) => `M${X(c0)} ${Y(r0)}L${X(c0 + n)} ${Y(r0 + n)}M${X(c0 + n)} ${Y(r0)}L${X(c0)} ${Y(r0 + n)}`;
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.6" fill="none" opacity="0.9">
+          <path d={`${box(3, 0, 4)}${cross(3, 0, 4)}${diag(3, 0, 4)}M${X(5)} ${Y(0)}L${X(7)} ${Y(2)}L${X(5)} ${Y(4)}L${X(3)} ${Y(2)}Z`} />
+          <path d={`${box(0, 1, 2)}${cross(0, 1, 2)}${diag(0, 1, 2)}M${X(2)} ${Y(2)}H${X(3)}`} />
+          <path d={`${box(8, 1, 2)}${cross(8, 1, 2)}${diag(8, 1, 2)}M${X(7)} ${Y(2)}H${X(8)}`} />
+        </g>
+        {[[2, 2], [8, 2]].map(([c, r]) => <circle key={`d${c}`} cx={X(c)} cy={Y(r)} r="2.3" fill="var(--stone-a)" />)}
+        {[[4, 1], [5, 1], [6, 1], [4, 2], [6, 2], [4, 3], [5, 3], [6, 3]].map(([c, r]) => <circle key={`g${c}${r}`} cx={X(c)} cy={Y(r)} r="1.7" fill="var(--stone-b)" />)}
       </>
     );
   }
