@@ -6,6 +6,7 @@
  *   'fanorona'   9 x 5 points with the diagonals, full of pieces but the centre (Fanorona)
  *   'tafl'       11 x 11 squares with the starting position, the king on the throne (Hnefatafl)
  *   'surakarta'  6 x 6 points with the two circuits looping round the corners, both armies in place (Surakarta)
+ *   'grid'       6 x 6 points joined by straight lines, light and dark stones alternating, two holes (Konane)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -116,6 +117,21 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         <g stroke="var(--ink)" strokeWidth="0.35" opacity="0.7">{lines}</g>
         <path d={loops(1)} fill="none" stroke="var(--danger)" strokeWidth="0.8" />
         <path d={loops(2)} fill="none" stroke="var(--accent)" strokeWidth="0.8" />
+        {stones}
+      </>
+    );
+  } else if (kind === 'grid') {
+    const S = 5.2, x0 = 32 - 2.5 * S, y0 = 20 - 2.5 * S, X = (c) => x0 + c * S, Y = (r) => y0 + r * S;
+    const lines = [];
+    for (let i = 0; i < 6; i++) lines.push(<line key={`h${i}`} x1={X(0)} y1={Y(i)} x2={X(5)} y2={Y(i)} />, <line key={`v${i}`} x1={X(i)} y1={Y(0)} x2={X(i)} y2={Y(5)} />);
+    const stones = [];
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+      if ((r === 2 && c === 2) || (r === 2 && c === 3)) continue; // the two holes of the opening
+      stones.push(<circle key={`s${r}${c}`} cx={X(c)} cy={Y(r)} r="1.9" fill={(r + c) % 2 === 0 ? 'var(--stone-a)' : 'var(--stone-b)'} />);
+    }
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.45" opacity="0.8">{lines}</g>
         {stones}
       </>
     );
