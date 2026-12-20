@@ -1,0 +1,47 @@
+export const pallanguzhiTranslations = {
+  en: {
+    title: 'Pallanguzhi',
+    subtitle: 'The sowing game of South India',
+    rulesTitle: 'How to Play Pallanguzhi',
+    rulesSteps: [
+      { title: 'The Board', text: 'Two rows of seven pits, one row each. Every pit starts with six seeds, 84 in all. The seeds you win are counted off the board.' },
+      { title: 'Sowing', text: 'Take all the seeds from one of your pits and drop them one by one, counter-clockwise, into the following pits on both sides.' },
+      { title: 'Keep Going', text: 'After the last seed, if the next pit has seeds, take them all and keep sowing.' },
+      { title: 'Capturing', text: 'If the next pit is empty, take the seeds from the pit just after it, and your turn ends. If the next two pits are both empty, your turn ends with nothing taken.' },
+      { title: 'Four Is a Prize', text: 'Whenever a pit reaches exactly four seeds, its owner takes them at once, even if the other player dropped the seed.' },
+      { title: 'The End', text: 'When the player to move has no seeds left to sow, the game ends and each player keeps the seeds on their own side. Whoever has won more seeds wins; 42 each is a draw. If 50 moves each pass without a seed being won, the game ends the same way, and a turn stops after 1,000 seeds (rules of this app, so that a game cannot go on forever).' },
+    ],
+    captions: ['Seven pits each, six seeds in every pit', 'Seeds are dropped one by one, counter-clockwise', 'The next pit has seeds: lift them and sow on', 'The next pit is empty: take the pit beyond it', 'A pit that reaches exactly four goes to its owner', 'No seeds left to sow: the game ends'],
+    captionCapture: '→ taken!',
+  },
+  ru: {
+    title: 'Палланкули',
+    subtitle: 'Игра в посев из Южной Индии',
+    rulesTitle: 'Как играть в Палланкули',
+    rulesSteps: [
+      { title: 'Доска', text: 'Два ряда по семь лунок, по ряду у каждого игрока. В каждой лунке в начале по шесть семян, всего 84. Выигранные семена откладываются с доски.' },
+      { title: 'Посев', text: 'Возьмите все семена из одной своей лунки и раскладывайте по одному против часовой стрелки в следующие лунки обеих сторон.' },
+      { title: 'Сеем дальше', text: 'После последнего семени, если в следующей лунке есть семена, возьмите их все и продолжайте посев.' },
+      { title: 'Взятие', text: 'Если следующая лунка пуста, заберите семена из лунки сразу за ней, и ход заканчивается. Если две следующие лунки пусты, ход заканчивается, ничего не взято.' },
+      { title: 'Четыре — приз', text: 'Когда в лунке становится ровно четыре семени, их сразу забирает хозяин лунки, даже если семя положил другой игрок.' },
+      { title: 'Конец партии', text: 'Когда у игрока, чей ход, нет семян для посева, партия заканчивается, и каждый забирает семена со своей стороны. Побеждает тот, кто выиграл больше семян; по 42 — ничья. Если по 50 ходов у каждого проходят без выигранного семени, партия заканчивается так же, а ход прекращается после 1000 семян (правила приложения, чтобы игра не тянулась бесконечно).' },
+    ],
+    captions: ['По семь лунок, в каждой по шесть семян', 'Семена кладут по одному против часовой стрелки', 'В следующей лунке есть семена: берём и сеем дальше', 'Следующая лунка пуста: берём лунку за ней', 'Лунка, где стало ровно четыре, достаётся хозяину', 'Сеять нечего: партия окончена'],
+    captionCapture: '→ взято!',
+  },
+  de: {
+    title: 'Pallanguzhi',
+    subtitle: 'Das Säespiel aus Südindien',
+    rulesTitle: 'So spielt man Pallanguzhi',
+    rulesSteps: [
+      { title: 'Das Brett', text: 'Zwei Reihen zu sieben Mulden, je eine Reihe pro Spieler. Jede Mulde beginnt mit sechs Samen, insgesamt 84. Gewonnene Samen werden neben dem Brett gezählt.' },
+      { title: 'Säen', text: 'Nimm alle Samen aus einer deiner Mulden und lege sie einzeln gegen den Uhrzeigersinn in die folgenden Mulden beider Seiten.' },
+      { title: 'Weitersäen', text: 'Liegen nach dem letzten Samen in der nächsten Mulde Samen, nimm sie alle und säe weiter.' },
+      { title: 'Nehmen', text: 'Ist die nächste Mulde leer, nimm die Samen aus der Mulde direkt dahinter, und dein Zug endet. Sind die nächsten zwei Mulden leer, endet dein Zug ohne Beute.' },
+      { title: 'Vier ist ein Preis', text: 'Sobald eine Mulde genau vier Samen enthält, nimmt sie ihr Besitzer sofort, auch wenn der andere Spieler den Samen gelegt hat.' },
+      { title: 'Das Ende', text: 'Hat der Spieler am Zug keine Samen zum Säen mehr, endet die Partie, und jeder behält die Samen auf seiner Seite. Wer mehr Samen gewonnen hat, gewinnt; je 42 sind remis. Vergehen je 50 Züge ohne gewonnenen Samen, endet die Partie ebenso, und ein Zug endet nach 1000 Samen (Regeln dieser App, damit eine Partie nicht ewig dauert).' },
+    ],
+    captions: ['Je sieben Mulden, in jeder sechs Samen', 'Die Samen werden einzeln gegen den Uhrzeigersinn gelegt', 'Die nächste Mulde hat Samen: aufnehmen und weitersäen', 'Die nächste Mulde ist leer: nimm die dahinter', 'Eine Mulde mit genau vier geht an ihren Besitzer', 'Keine Samen zum Säen: die Partie endet'],
+    captionCapture: '→ genommen!',
+  },
+};
