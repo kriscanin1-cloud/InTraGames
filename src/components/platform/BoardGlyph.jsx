@@ -9,6 +9,7 @@
  *   'grid'       6 x 6 points joined by straight lines, light and dark stones alternating, two holes (Konane)
  *   'serpent'    three long rows of points with crossing diagonals, both armies in place, the centre empty (Awithlaknannai Mosona)
  *   'pits:8x4'   four rows of 8 pits, two rows per player (Bao, Omweso)
+ *   'dablot'     6 x 7 points with the diagonals of every square, full of pieces on both sides (Dablot Prejjesne)
  *   'hex'        a hexagon of hexagonal cells round a marked centre (Agon)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
@@ -163,6 +164,26 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
       <>
         <g stroke="var(--ink)" strokeWidth="0.45" opacity="0.8">{lines}</g>
         {stones}
+      </>
+    );
+  } else if (kind === 'dablot') {
+    // 6 x 7 points (5 x 6 squares) with both diagonals, five rows of pieces on each side
+    const S = 4.6, x0 = 32 - 2.5 * S, y0 = 20 - 3 * S, X = (c) => x0 + c * S, Y = (r) => y0 + r * S;
+    const lines = [];
+    for (let r = 0; r <= 6; r++) lines.push(<line key={`h${r}`} x1={X(0)} y1={Y(r)} x2={X(5)} y2={Y(r)} />);
+    for (let c = 0; c <= 5; c++) lines.push(<line key={`v${c}`} x1={X(c)} y1={Y(0)} x2={X(c)} y2={Y(6)} />);
+    for (let c = 0; c < 5; c++) for (let r = 0; r < 6; r++) {
+      lines.push(<line key={`d${c}${r}`} x1={X(c)} y1={Y(r)} x2={X(c + 1)} y2={Y(r + 1)} />, <line key={`e${c}${r}`} x1={X(c + 1)} y1={Y(r)} x2={X(c)} y2={Y(r + 1)} />);
+    }
+    const dots = [];
+    for (let r = 0; r <= 6; r++) for (let c = 0; c <= 5; c++) {
+      if (r === 3) continue;
+      dots.push(<circle key={`s${r}${c}`} cx={X(c)} cy={Y(r)} r="0.95" fill={r < 3 ? 'var(--stone-b)' : 'var(--stone-a)'} />);
+    }
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.3" opacity="0.7">{lines}</g>
+        {dots}
       </>
     );
   } else if (kind === 'hex') {
