@@ -12,10 +12,10 @@ export default {
       },
       {
         title: 'The nyumba and a game of two phases',
-        text: `The most striking feature of Bao la Kiswahili is the nyumba, "the house", a special pit in each player's front row that is guarded by its own rules. Play falls into two stages: in the first, seeds still in hand are brought into the game one by one, and in the second all seeds are already on the board and are sown on.\n\nThe rules that we know today were written down in the 1990s by the Dutch scholar Alex de Voogt, who learned them from Zanzibari masters and showed how deep the game's strategy goes.`,
+        text: `The most striking feature of Bao la Kiswahili is the nyumba, "the house", a special pit in each player's front row that is guarded by its own rules. Play falls into two stages: in the first, seeds still in hand are brought into the game one by one, and in the second all seeds are already on the board and are sown on.\n\nThe rules that we know today were written down in the 1990s by the scholar Alex de Voogt, who learned them from Zanzibari masters and showed how deep the game's strategy goes.`,
       },
     ],
-    note: `Known: the game is established on the Swahili coast and in its islands, and its clearest early written trace there is the poem of the 1820s. Travellers of 1658 described mancala games on the island of Anjouan and in Madagascar, but scholars are careful about calling those bao. Not known: how old the game is. Most boards were wood, and wood does not last, so very early evidence is unlikely to survive.\n\nWe reproduce the main rules of Bao la Kiswahili, but local players and clubs have their own variants and customs, and a game of this depth takes years to master; this app is only an introduction.`,
+    note: `Known: the game is established on the Swahili coast and in its islands, and its clearest early written trace there is the poem of the 1820s. Travellers of 1658 described mancala games on the island of Anjouan and among the Malagasy, but scholars are careful about calling those bao. Not known: how old the game is. Most boards were wood, and wood does not last, so very early evidence is unlikely to survive.\n\nWe reproduce the main rules of Bao la Kiswahili, but local players and clubs have their own variants and customs, and a game of this depth takes years to master; this app is only an introduction.`,
   },
   ru: {
     sections: [
@@ -25,10 +25,10 @@ export default {
       },
       {
         title: 'Ньюмба и две фазы игры',
-        text: `Самая заметная особенность бао ла кисвахили — ньюмба, «дом»: особая лунка в переднем ряду каждого игрока, которая защищена собственными правилами. Партия делится на два этапа: на первом камешки из руки вводятся в игру по одному, на втором все камешки уже на доске и их продолжают раскладывать.\n\nПравила, известные сегодня, записал в 1990-х годах нидерландский учёный Алекс де Воогт, выучивший их у занзибарских мастеров и показавший, как глубока стратегия игры.`,
+        text: `Самая заметная особенность бао ла кисвахили — ньюмба, «дом»: особая лунка в переднем ряду каждого игрока, которая защищена собственными правилами. Партия делится на два этапа: на первом камешки из руки вводятся в игру по одному, на втором все камешки уже на доске и их продолжают раскладывать.\n\nПравила, известные сегодня, записал в 1990-х годах учёный Алекс де Воогт, выучивший их у занзибарских мастеров и показавший, как глубока стратегия игры.`,
       },
     ],
-    note: `Известно: игра укоренена на побережье суахили и его островах, и самый ясный ранний письменный след там — поэма 1820-х годов. Путешественники 1658 года описали игры манкала на острове Анжуан и на Мадагаскаре, но учёные осторожны, называя их бао. Неизвестно: возраст игры. Доски были в основном деревянными, а дерево не сохраняется, так что очень раннее свидетельство вряд ли уцелеет.\n\nМы воспроизводим основные правила бао ла кисвахили, но у местных игроков и клубов свои варианты и обычаи, а игру такой глубины осваивают годами; приложение — лишь введение.`,
+    note: `Известно: игра укоренена на побережье суахили и его островах, и самый ясный ранний письменный след там — поэма 1820-х годов. Путешественники 1658 года описали игры манкала на острове Анжуан и у малагасийцев, но учёные осторожны, называя их бао. Неизвестно: возраст игры. Доски были в основном деревянными, а дерево не сохраняется, так что очень раннее свидетельство вряд ли уцелеет.\n\nМы воспроизводим основные правила бао ла кисвахили, но у местных игроков и клубов свои варианты и обычаи, а игру такой глубины осваивают годами; приложение — лишь введение.`,
   },
   de: {
     sections: [
@@ -38,9 +38,9 @@ export default {
       },
       {
         title: 'Die Nyumba und ein Spiel in zwei Phasen',
-        text: `Das auffälligste Merkmal von Bao la Kiswahili ist die nyumba, „das Haus“, eine besondere Mulde in der vorderen Reihe jedes Spielers, die eigene Regeln schützen. Die Partie hat zwei Abschnitte: Im ersten werden Samen aus der Hand einzeln ins Spiel gebracht, im zweiten liegen alle Samen schon auf dem Brett und werden weiter gesät.\n\nDie Regeln, die wir heute kennen, schrieb in den 1990er Jahren der niederländische Forscher Alex de Voogt auf, der sie von Meistern auf Sansibar lernte und zeigte, wie tief die Strategie des Spiels reicht.`,
+        text: `Das auffälligste Merkmal von Bao la Kiswahili ist die nyumba, „das Haus“, eine besondere Mulde in der vorderen Reihe jedes Spielers, die eigene Regeln schützen. Die Partie hat zwei Abschnitte: Im ersten werden Samen aus der Hand einzeln ins Spiel gebracht, im zweiten liegen alle Samen schon auf dem Brett und werden weiter gesät.\n\nDie Regeln, die wir heute kennen, schrieb in den 1990er Jahren der Forscher Alex de Voogt auf, der sie von Meistern auf Sansibar lernte und zeigte, wie tief die Strategie des Spiels reicht.`,
       },
     ],
-    note: `Bekannt: Das Spiel ist an der Suaheli-Küste und auf ihren Inseln fest verwurzelt, und seine früheste klare schriftliche Spur dort ist das Gedicht der 1820er Jahre. Reisende beschrieben 1658 Mancala-Spiele auf der Insel Anjouan und auf Madagaskar, doch die Forschung ist vorsichtig, sie Bao zu nennen. Unbekannt: das Alter des Spiels. Die meisten Bretter waren aus Holz, und Holz hält nicht, so dass sehr frühe Belege kaum erhalten sein dürften.\n\nWir bilden die Hauptregeln von Bao la Kiswahili nach, aber Spieler und Vereine vor Ort haben eigene Varianten und Bräuche, und ein Spiel dieser Tiefe braucht Jahre; diese App ist nur eine Einführung.`,
+    note: `Bekannt: Das Spiel ist an der Suaheli-Küste und auf ihren Inseln fest verwurzelt, und seine früheste klare schriftliche Spur dort ist das Gedicht der 1820er Jahre. Reisende beschrieben 1658 Mancala-Spiele auf der Insel Anjouan und bei den Malagasy, doch die Forschung ist vorsichtig, sie Bao zu nennen. Unbekannt: das Alter des Spiels. Die meisten Bretter waren aus Holz, und Holz hält nicht, so dass sehr frühe Belege kaum erhalten sein dürften.\n\nWir bilden die Hauptregeln von Bao la Kiswahili nach, aber Spieler und Vereine vor Ort haben eigene Varianten und Bräuche, und ein Spiel dieser Tiefe braucht Jahre; diese App ist nur eine Einführung.`,
   },
 };

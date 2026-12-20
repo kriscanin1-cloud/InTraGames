@@ -33,7 +33,7 @@ export default {
   de: {
     sections: [
       {
-        title: 'Ein Spiel der Hawaii-Inseln',
+        title: 'Ein Spiel der hawaiischen Inseln',
         text: `Kōnane ist ein Spiel, das die Native Hawaiians, die Kānaka Maoli, erfunden haben und spielen. Es wurde auf einem großen, in einen flachen Felsen geschnittenen Brett gespielt, mit schwarzen Steinen aus Lava und weißen aus Koralle. Ein solches Steinbrett ist im Pu'uhonua o Hōnaunau National Historical Park zu sehen, einem Zufluchtsort auf der Insel Hawai'i.\n\nDas Spiel heißt auch mū, ein Wort, das nach Ansicht von William Tufts Brigham vom Bishop Museum (1906) das Nehmen von Menschen bezeichnet haben könnte. Die Idee des Spiels ist ein Zweikampf des Schlagens: Jeder Zug ist ein Sprung über einen gegnerischen Stein, und wer zuerst nicht mehr ziehen kann, verliert.`,
       },
       {

@@ -15,7 +15,7 @@ export default {
         text: `We could find no early record of Cờ gánh, no author and no date. Games played on a simple drawn board leave little behind, and a sowing game of the same people, ô ăn quan, is described in more places than this one.\n\nSo what we can honestly say is limited to the game, its rules and the meaning of its terms.`,
       },
     ],
-    note: `Known: the game is a Vietnamese folk game, and the two capture rules and their names. Not known: its age, where it first appeared, who played it and how it is thought of among its players. We did not find a source for the claim that it is mainly a children's game.\n\nThe rules in this app follow modern descriptions. The draw rules (sixty moves without a change of colour, and the count after a hundred moves each) are decisions of this app.`,
+    note: `Known: the game is a folk game of the Việt people, and the two capture rules and their names. Not known: its age, where it first appeared, who played it and how it is thought of among its players. We did not find a source for the claim that it is mainly a children's game.\n\nThe rules in this app follow modern descriptions. The draw rules (sixty moves without a change of colour, and the count after a hundred moves each) are decisions of this app.`,
   },
   ru: {
     sections: [
@@ -28,7 +28,7 @@ export default {
         text: `Мы не нашли ни ранней записи о Ко ганх, ни автора, ни даты. Игры на простой начерченной доске оставляют мало следов, а игра с раскладкой того же народа, ô ăn quan, описана в большем числе мест, чем эта.\n\nПоэтому честно сказать мы можем лишь об игре, её правилах и значении её терминов.`,
       },
     ],
-    note: `Известно: это вьетнамская народная игра, а также два правила захвата и их названия. Неизвестно: её возраст, где она появилась, кто в неё играл и как к ней относятся сами игроки. Источника для утверждения, что это в основном детская игра, мы не нашли.\n\nПравила в приложении следуют современным описаниям. Правила ничьей (шестьдесят ходов без смены цвета и подсчёт после ста ходов каждого) — решения приложения.`,
+    note: `Известно: это народная игра вьетов, а также два правила захвата и их названия. Неизвестно: её возраст, где она появилась, кто в неё играл и как к ней относятся сами игроки. Источника для утверждения, что это в основном детская игра, мы не нашли.\n\nПравила в приложении следуют современным описаниям. Правила ничьей (шестьдесят ходов без смены цвета и подсчёт после ста ходов каждого) — решения приложения.`,
   },
   de: {
     sections: [
@@ -41,6 +41,6 @@ export default {
         text: `Wir fanden keine frühe Aufzeichnung von Cờ gánh, keinen Autor und kein Datum. Spiele auf einem einfach gezeichneten Brett hinterlassen wenig, und ein Säespiel desselben Volkes, ô ăn quan, ist an mehr Stellen beschrieben als dieses.\n\nWas wir ehrlich sagen können, beschränkt sich daher auf das Spiel, seine Regeln und die Bedeutung seiner Begriffe.`,
       },
     ],
-    note: `Bekannt: Es ist ein vietnamesisches Volksspiel, dazu die beiden Schlagregeln und ihre Namen. Unbekannt: sein Alter, wo es zuerst auftrat, wer es spielte und wie seine Spieler es selbst sehen. Für die Behauptung, es sei vor allem ein Kinderspiel, fanden wir keine Quelle.\n\nDie Regeln in dieser App folgen heutigen Beschreibungen. Die Remisregeln (sechzig Züge ohne Farbwechsel und die Zählung nach je hundert Zügen) sind Entscheidungen der App.`,
+    note: `Bekannt: Es ist ein Volksspiel der Việt, dazu die beiden Schlagregeln und ihre Namen. Unbekannt: sein Alter, wo es zuerst auftrat, wer es spielte und wie seine Spieler es selbst sehen. Für die Behauptung, es sei vor allem ein Kinderspiel, fanden wir keine Quelle.\n\nDie Regeln in dieser App folgen heutigen Beschreibungen. Die Remisregeln (sechzig Züge ohne Farbwechsel und die Zählung nach je hundert Zügen) sind Entscheidungen der App.`,
   },
 };

@@ -12,7 +12,7 @@ export default {
       },
       {
         title: 'A family of local games',
-        text: `Local forms are still known in Anatolian towns, under names such as Pıç, Altıev and Meneli Taş. Related games are known in the neighbouring lands: the Iraqi halusa, the Palestinian al-manqala and even, far to the north, the Bohnenspiel of the Baltic Germans.\n\nThe Arabian Nights mention a "mancala" on the fifteenth night; whether it is directly the game we know is a possibility, not a fact.`,
+        text: `Local forms are still known in Anatolian towns, under names such as Pıç, Altıev and Meneli Taş. Related games are known in the neighbouring lands: the halusa of Mesopotamia, the al-manqala of the Levant and even, far to the north, the Bohnenspiel of the Baltic Germans.\n\nThe Arabian Nights mention a "mancala" on the fifteenth night; whether it is directly the game we know is a possibility, not a fact.`,
       },
     ],
     note: `Known: the 16th-century miniatures, Hyde's 1694 description and the 18th-century pictures. Not known: where mangala began and how it relates to other mancala games of the Middle East. Some of our comparisons with other local forms are not supported by firm references.\n\nWe do not describe how or where mangala is played socially, since our sources do not. The rules in this app follow the description given above and add the app's own draw rules.`,
@@ -25,7 +25,7 @@ export default {
       },
       {
         title: 'Семья местных игр',
-        text: `Местные формы известны в анатолийских городках под такими названиями, как Пыч, Алтыев и Менели Таш. Родственные игры известны в соседних землях: иракская халуса, палестинская аль-манкала и даже далеко на севере Bohnenspiel прибалтийских немцев.\n\nВ «Тысяче и одной ночи» на пятнадцатой ночи упоминается «манкала»; та ли это самая игра, что мы знаем, — возможность, а не факт.`,
+        text: `Местные формы известны в анатолийских городках под такими названиями, как Пыч, Алтыев и Менели Таш. Родственные игры известны в соседних землях: халуса Месопотамии, аль-манкала Леванта и даже далеко на севере Bohnenspiel прибалтийских немцев.\n\nВ «Тысяче и одной ночи» на пятнадцатой ночи упоминается «манкала»; та ли это самая игра, что мы знаем, — возможность, а не факт.`,
       },
     ],
     note: `Известно: миниатюры XVI века, описание Хайда 1694 года и картины XVIII века. Неизвестно: где возникла мангала и как она связана с другими играми манкала Ближнего Востока. Часть наших сравнений с другими местными формами не подтверждена твёрдыми ссылками.\n\nМы не описываем, как и где в мангалу играют в обществе, потому что наши источники об этом молчат. Правила в приложении следуют описанию выше и добавляют собственные правила ничьей.`,
@@ -38,7 +38,7 @@ export default {
       },
       {
         title: 'Eine Familie örtlicher Spiele',
-        text: `Örtliche Formen sind in anatolischen Städten noch bekannt, unter Namen wie Pıç, Altıev und Meneli Taş. Verwandte Spiele kennt man in den Nachbarländern: das irakische Halusa, das palästinensische Al-manqala und sogar, weit im Norden, das Bohnenspiel der Baltendeutschen.\n\nDie Erzählungen aus Tausendundeiner Nacht erwähnen in der fünfzehnten Nacht ein „Mancala“; ob das unmittelbar das Spiel ist, das wir kennen, ist eine Möglichkeit, keine Tatsache.`,
+        text: `Örtliche Formen sind in anatolischen Städten noch bekannt, unter Namen wie Pıç, Altıev und Meneli Taş. Verwandte Spiele kennt man in den Nachbarländern: das Halusa Mesopotamiens, das Al-manqala der Levante und sogar, weit im Norden, das Bohnenspiel der Baltendeutschen.\n\nDie Erzählungen aus Tausendundeiner Nacht erwähnen in der fünfzehnten Nacht ein „Mancala“; ob das unmittelbar das Spiel ist, das wir kennen, ist eine Möglichkeit, keine Tatsache.`,
       },
     ],
     note: `Bekannt: die Miniaturen des 16. Jahrhunderts, Hydes Beschreibung von 1694 und die Bilder des 18. Jahrhunderts. Unbekannt: wo Mangala entstand und wie es mit anderen Mancala-Spielen des Nahen Ostens zusammenhängt. Einige unserer Vergleiche mit anderen örtlichen Formen sind nicht durch feste Quellen gedeckt.\n\nWir beschreiben nicht, wie und wo Mangala gesellschaftlich gespielt wird, da unsere Quellen dazu schweigen. Die Regeln in der App folgen der obigen Beschreibung und fügen eigene Remisregeln hinzu.`,
