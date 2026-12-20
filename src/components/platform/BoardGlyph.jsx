@@ -7,6 +7,8 @@
  *   'tafl'       11 x 11 squares with the starting position, the king on the throne (Hnefatafl)
  *   'surakarta'  6 x 6 points with the two circuits looping round the corners, both armies in place (Surakarta)
  *   'grid'       6 x 6 points joined by straight lines, light and dark stones alternating, two holes (Konane)
+ *   'pits:8x4'   four rows of 8 pits, two rows per player (Bao, Omweso)
+ *   'hex'        a hexagon of hexagonal cells round a marked centre (Agon)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -15,7 +17,18 @@ const starPoint = (i) => [32 + R * Math.sin(((22.5 + 45 * i) * Math.PI) / 180), 
 export default function BoardGlyph({ glyph = '', size = 64 }) {
   const [kind, n, stores] = glyph.split(':');
   let body = null;
-  if (kind === 'pits') {
+  if (kind === 'pits' && /^\d+x4$/.test(n ?? '')) {
+    const count = Number(n.split('x')[0]);
+    const gap = 58 / count, r = Math.min(2.5, gap * 0.34);
+    body = (
+      <>
+        {[7, 15, 25, 33].map((y) => Array.from({ length: count }, (_, i) => (
+          <circle key={`${y}-${i}`} cx={3 + gap * (i + 0.5)} cy={y} r={r} fill="var(--point)" stroke="var(--ink)" strokeWidth="0.8" />
+        )))}
+        <line x1="4" y1="20" x2="60" y2="20" stroke="var(--ink)" strokeWidth="0.5" opacity="0.6" />
+      </>
+    );
+  } else if (kind === 'pits') {
     const count = Number(n) || 6;
     const left = stores ? 9 : 3;
     const gap = (64 - 2 * left) / count;
@@ -133,6 +146,23 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
       <>
         <g stroke="var(--ink)" strokeWidth="0.45" opacity="0.8">{lines}</g>
         {stones}
+      </>
+    );
+  } else if (kind === 'hex') {
+    // three rings of pointy-top hexagons round the centre (the real Agon board has five)
+    const R = 2.75, cells = [];
+    for (let q = -3; q <= 3; q++) for (let r = -3; r <= 3; r++) {
+      if (Math.abs(q + r) > 3) continue;
+      const x = 32 + R * Math.sqrt(3) * (q + r / 2), y = 20 + R * 1.5 * r;
+      const pts = Array.from({ length: 6 }, (_, k) => { const t = ((60 * k - 30) * Math.PI) / 180; return `${(x + R * Math.cos(t)).toFixed(2)},${(y + R * Math.sin(t)).toFixed(2)}`; }).join(' ');
+      cells.push(<polygon key={`${q},${r}`} points={pts} fill={q === 0 && r === 0 ? 'var(--accent)' : 'var(--raised)'} stroke="var(--ink)" strokeWidth="0.4" opacity={q === 0 && r === 0 ? 0.6 : 1} />);
+    }
+    const at = (q, r) => [32 + R * Math.sqrt(3) * (q + r / 2), 20 + R * 1.5 * r];
+    body = (
+      <>
+        {cells}
+        {[[3, -3], [2, -2], [3, -1]].map(([q, r]) => { const [x, y] = at(q, r); return <circle key={`a${q}${r}`} cx={x} cy={y} r="1.5" fill="var(--stone-a)" />; })}
+        {[[-3, 3], [-2, 2], [-3, 1]].map(([q, r]) => { const [x, y] = at(q, r); return <circle key={`b${q}${r}`} cx={x} cy={y} r="1.5" fill="var(--stone-b)" />; })}
       </>
     );
   }
