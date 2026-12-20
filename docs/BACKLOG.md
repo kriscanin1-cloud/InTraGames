@@ -3,10 +3,18 @@
 Ideas and decisions that are agreed but not scheduled yet. When one is taken up it moves into a branch and out of this file.
 
 ## Games
+- **Next 30 games (plan of 2026-12-19, kept by the owner as "InTraGames: стратегия запуска следующих 30 игр", with a rules specification
+  per game).** Four waves: 1) 13 games on the current engine, 2) 7 games that need piece kinds, special squares, a 4-row pit board and
+  a hex field, 3) 4 two-player chance games (fair dice online: commit-reveal per throw), 4) 6 games for 3-4 players. One game per branch
+  and per pull request, in the order of the plan. Done: 1 Kōnane. Next: 2 Adugo, 3 Awithlaknannai Mosona, 4 Picaria, 5 Alquerque,
+  6 Dara, 7 Yote, 8 Fox and Hounds, 9 Cờ gánh, 10 Bugha-shadara, 11 Corners, 12 Kongkak, 13 Pallanguzhi. Check every rule and the
+  board size against the named source before the first commit; a reconstructed game is marked as such on its card.
+- Games where the app chose a rule of its own: see "a rule of this app" in each game's rules text. The Toguz Korgool tuz is automatic
+  (decided 2026-12-20; the text says "it becomes your Tuz").
 - **Traditional (historical) Mangala** as a second variant next to the modern Turkish rules: capture when the last
   stone makes a pit 2 or 4, chain backwards, captures on both sides (sources: Wikipedia "Mangala (game)", WikiManqala).
   Needs a variant switch in the game page (same board, different logic module).
-- Next: Yut-nori (East Asia, a race; online needs fair shared randomness, so it comes last). Seega (North Africa) is postponed: its custodian capture repeats Hnefatafl's.
+- Yut-nori (East Asia, a race; online needs fair shared randomness, so it comes with wave 3). Seega (North Africa) is postponed: its custodian capture repeats Hnefatafl's.
 - Hnefatafl: measure the strength of the "Master" level (long games did not fit the time budget of the last check).
 
 ## Platform
@@ -32,4 +40,3 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 ## Sharing
 - "Share invite" button using the system share sheet (navigator.share) next to "Copy link".
 
-- Toguz Korgool and Mangala: a draw rule for endless games (no capture for N moves), so a game always ends well within the 5,000-move log limit (see SECURITY.md, 2026-12-19).
