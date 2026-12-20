@@ -7,6 +7,8 @@ import History from './History';
 import NameModal from './NameModal';
 import OnlineModal from './OnlineModal';
 import RulesModal from './RulesModal';
+import AboutModal from './AboutModal';
+import { hasAbout } from '../games/aboutRegistry';
 import { soundEngine } from '../audio/sound';
 import { createAiClient } from '../ai/client';
 import { useNavigate } from 'react-router-dom';
@@ -99,6 +101,8 @@ export default function GameShell({
   const [showModal, setShowModal] = useState(false);
   // ?rules=1 (from the catalog's "Rules") opens the rules straight away
   const [showRules, setShowRules] = useState(() => new URLSearchParams(window.location.search).get('rules') === '1');
+  // ?about=1 opens "About the game" straight away
+  const [showAbout, setShowAbout] = useState(() => hasAbout(slug) && new URLSearchParams(window.location.search).get('about') === '1');
   const [showOnline, setShowOnline] = useState(false);
   // a link like ...?room=K7M2 opens the join dialog with the code filled in (unless this browser already has a seat here)
   const [invite, setInvite] = useState(() => (prefs.getSession(gamePrefix) ? '' : normalizeRoomCode(new URLSearchParams(window.location.search).get('room'))));
@@ -415,6 +419,7 @@ export default function GameShell({
         </div>
         <div className="rightControls">
           <button className="rulesBtn" onClick={() => setShowRules(true)}>{t.rules}</button>
+          {hasAbout(slug) && <button className="rulesBtn" onClick={() => setShowAbout(true)}>{t.about.button}</button>}
           <button className={`soundBtn ${soundOn ? '' : 'muted'}`} onClick={() => setSoundOn((s) => !s)} aria-label={t.sound} aria-pressed={soundOn}>
             {soundOn ? '♪' : '♩'}
           </button>
@@ -527,6 +532,15 @@ export default function GameShell({
           t={{ ...t, ...gt }}
           visuals={rulesVisuals}
           onClose={() => { setShowRules(false); if (window.location.search.includes('rules=')) window.history.replaceState(null, '', window.location.pathname); }}
+        />
+      )}
+      {showAbout && (
+        <AboutModal
+          slug={slug}
+          lang={lang}
+          t={t}
+          gameTitle={gt.title}
+          onClose={() => { setShowAbout(false); if (window.location.search.includes('about=')) window.history.replaceState(null, '', window.location.pathname); }}
         />
       )}
       {showOnline && (
