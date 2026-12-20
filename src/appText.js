@@ -39,7 +39,7 @@ export const appText = {
         reset: 'Сбросить', shown: (n, total) => `Показано: ${n} из ${total}`, empty: 'Нет игр с такими фильтрами.',
         values: {
           region: { asia: 'Азия', africa: 'Африка', europe: 'Европа', oceania: 'Океания', americas: 'Америка' },
-          type: { sowing: 'Манкала', capture: 'Взятие', hunt: 'Охота', alignment: 'Выстроить ряд', blocking: 'Блокировка', race: 'Гонка' },
+          type: { sowing: 'Манкала', capture: 'Взятие', hunt: 'Охота', alignment: 'Выстроить ряд', blocking: 'Блокировка', race: 'Гонка', war: 'Война', position: 'Позиционная' },
           length: { short: 'До 15 минут', medium: '15–25 минут', long: 'Дольше 25 минут' },
           level: { 1: 'Легко', 2: 'Средне', 3: 'Сложно' },
         },
@@ -98,7 +98,7 @@ export const appText = {
         reset: 'Reset', shown: (n, total) => `Showing ${n} of ${total}`, empty: 'No games match these filters.',
         values: {
           region: { asia: 'Asia', africa: 'Africa', europe: 'Europe', oceania: 'Oceania', americas: 'Americas' },
-          type: { sowing: 'Mancala', capture: 'Capture', hunt: 'Hunt', alignment: 'Make a row', blocking: 'Blocking', race: 'Race' },
+          type: { sowing: 'Mancala', capture: 'Capture', hunt: 'Hunt', alignment: 'Make a row', blocking: 'Blocking', race: 'Race', war: 'War game', position: 'Positional' },
           length: { short: 'Up to 15 minutes', medium: '15–25 minutes', long: 'Over 25 minutes' },
           level: { 1: 'Easy', 2: 'Medium', 3: 'Hard' },
         },
@@ -157,7 +157,7 @@ export const appText = {
         reset: 'Zurücksetzen', shown: (n, total) => `${n} von ${total} Spielen`, empty: 'Keine Spiele passen zu diesen Filtern.',
         values: {
           region: { asia: 'Asien', africa: 'Afrika', europe: 'Europa', oceania: 'Ozeanien', americas: 'Amerika' },
-          type: { sowing: 'Mancala', capture: 'Schlagspiel', hunt: 'Jagdspiel', alignment: 'Reihenspiel', blocking: 'Blockadespiel', race: 'Wettlaufspiel' },
+          type: { sowing: 'Mancala', capture: 'Schlagspiel', hunt: 'Jagdspiel', alignment: 'Reihenspiel', blocking: 'Blockadespiel', race: 'Wettlaufspiel', war: 'Kriegsspiel', position: 'Stellungsspiel' },
           length: { short: 'Bis 15 Minuten', medium: '15–25 Minuten', long: 'Über 25 Minuten' },
           level: { 1: 'Leicht', 2: 'Mittel', 3: 'Schwer' },
         },
