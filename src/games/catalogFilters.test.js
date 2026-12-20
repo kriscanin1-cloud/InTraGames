@@ -35,3 +35,10 @@ test('options count the games together with the other filters, and skip values n
   ]);
   assert.deepEqual(optionsOf(games, 'type', {}).map((o) => o.value), ['sowing', 'hunt', 'blocking']);
 });
+
+test('the kinds war and position (wave 2) are known filter values', () => {
+  const p = new URLSearchParams('type=war');
+  assert.deepEqual(readFilters(p), { type: 'war' });
+  assert.deepEqual(readFilters(new URLSearchParams('type=position')), { type: 'position' });
+  assert.deepEqual(filterGames([{ slug: 'm', area: 'asia', kind: 'war', duration: '20–40 min', difficulty: 3 }], { type: 'war' }).map((g) => g.slug), ['m']);
+});

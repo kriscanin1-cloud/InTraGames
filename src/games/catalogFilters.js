@@ -5,7 +5,7 @@
  */
 export const AREAS = ['asia', 'africa', 'europe', 'oceania', 'americas'];
 /** What a game is about, the way game historians group them. */
-export const KINDS = ['sowing', 'capture', 'hunt', 'alignment', 'blocking', 'race'];
+export const KINDS = ['sowing', 'capture', 'hunt', 'alignment', 'blocking', 'race', 'war', 'position'];
 export const LENGTHS = ['short', 'medium', 'long'];
 export const LEVELS = ['1', '2', '3'];
 export const FILTERS = { region: AREAS, type: KINDS, length: LENGTHS, level: LEVELS };
