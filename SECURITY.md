@@ -192,3 +192,7 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 **2026-12-20 (new game: Congkak)**
 - New game folder `src/games/congkak/` only (the `pits:7:stores` catalog drawing already existed); no network code, no database rules change (rules need no re-publishing). State: `pits` (14 numbers), `kazans` (2), `currentPlayer`, `gameOver`, `winner` (numbers and booleans only); a move is a hole number 0-13. A relay is capped at 1,000 drops so `applyMove` always returns; every turn banks at least one seed in the mover's store, so a game has at most 98 turns, and the stone total (98) is checked by the contract test. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass.
 - `npm run security`: 264 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Rithmomachia)**
+- New game folder `src/games/rithmomachia/` only; no network code, no database rules change (rules need no re-publishing). State: `board` and `num` (128 numbers each), `cap` (2), small integers; a move is `from * 128 + to` (at most 16383, inside the 0..99999 range). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; pieces on the board plus captured pieces always equal 48. Every move is re-checked by `isLegalMove` on both sides; 100 plies without a capture is a draw, so a game cannot run forever.
+- Piece numbers are drawn as text by the existing SVG board (React text nodes, no HTML injection).
