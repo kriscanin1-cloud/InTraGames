@@ -7,9 +7,12 @@
  *   'tafl'       11 x 11 squares with the starting position, the king on the throne (Hnefatafl)
  *   'surakarta'  6 x 6 points with the two circuits looping round the corners, both armies in place (Surakarta)
  *   'grid'       6 x 6 points joined by straight lines, light and dark stones alternating, two holes (Konane)
+ *   'serpent'    three long rows of points with crossing diagonals, both armies in place, the centre empty (Awithlaknannai Mosona)
  *   'pits:8x4'   four rows of 8 pits, two rows per player (Bao, Omweso)
  *   'jungle'     7 x 9 squares with the two rivers and the two dens (Jungle)
  *   'hex'        a hexagon of hexagonal cells round a marked centre (Agon)
+ *   'hare'       the 11-point spearhead board, three hounds on the left, the hare in the middle (Hare and Hounds)
+ *   'picaria'    3 x 3 points with the long diagonals and the diamond through the side midpoints, three stones each (Picaria)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -167,6 +170,22 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         {[[8, 0], [8, 6], [7, 1], [7, 5], [6, 0], [6, 2], [6, 4], [6, 6]].map(([c, r]) => dot(c, r, 'var(--stone-b)'))}
       </>
     );
+  } else if (kind === 'serpent') {
+    const S = 6.6, X = (k) => 32 + (k - 4) * S, Y = [11, 20, 29];
+    const lines = [<line key="m" x1={X(0)} y1={Y[1]} x2={X(8)} y2={Y[1]} />];
+    for (const y of [Y[0], Y[2]]) {
+      lines.push(<line key={`o${y}`} x1={X(0.5)} y1={y} x2={X(7.5)} y2={y} />);
+      for (let k = 0; k < 8; k++) lines.push(<line key={`a${y}${k}`} x1={X(k + 0.5)} y1={y} x2={X(k)} y2={Y[1]} />, <line key={`b${y}${k}`} x1={X(k + 0.5)} y1={y} x2={X(k + 1)} y2={Y[1]} />);
+    }
+    const stones = [];
+    for (let k = 0; k < 8; k++) stones.push(<circle key={`t${k}`} cx={X(k + 0.5)} cy={Y[0]} r="1.9" fill="var(--stone-b)" />, <circle key={`u${k}`} cx={X(k + 0.5)} cy={Y[2]} r="1.9" fill="var(--stone-a)" />);
+    for (let k = 0; k < 9; k++) if (k !== 4) stones.push(<circle key={`m${k}`} cx={X(k)} cy={Y[1]} r="1.9" fill={k < 4 ? 'var(--stone-b)' : 'var(--stone-a)'} />);
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.45" opacity="0.8">{lines}</g>
+        {stones}
+      </>
+    );
   } else if (kind === 'hex') {
     // three rings of pointy-top hexagons round the centre (the real Agon board has five)
     const R = 2.75, cells = [];
@@ -182,6 +201,29 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         {cells}
         {[[3, -3], [2, -2], [3, -1]].map(([q, r]) => { const [x, y] = at(q, r); return <circle key={`a${q}${r}`} cx={x} cy={y} r="1.5" fill="var(--stone-a)" />; })}
         {[[-3, 3], [-2, 2], [-3, 1]].map(([q, r]) => { const [x, y] = at(q, r); return <circle key={`b${q}${r}`} cx={x} cy={y} r="1.5" fill="var(--stone-b)" />; })}
+      </>
+    );
+  } else if (kind === 'hare') {
+    const X = [8, 20, 32, 44, 56], Y = [10, 20, 30];
+    const P = [[X[0], Y[1]], [X[1], Y[0]], [X[1], Y[1]], [X[1], Y[2]], [X[2], Y[0]], [X[2], Y[1]], [X[2], Y[2]], [X[3], Y[0]], [X[3], Y[1]], [X[3], Y[2]], [X[4], Y[1]]];
+    const E = [[0, 1], [0, 2], [0, 3], [7, 10], [8, 10], [9, 10], [1, 2], [2, 3], [4, 5], [5, 6], [7, 8], [8, 9], [1, 4], [4, 7], [2, 5], [5, 8], [3, 6], [6, 9], [1, 5], [5, 9], [3, 5], [5, 7]];
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.6" opacity="0.85">{E.map(([a, b]) => <line key={`${a}-${b}`} x1={P[a][0]} y1={P[a][1]} x2={P[b][0]} y2={P[b][1]} />)}</g>
+        {[0, 1, 3].map((i) => <circle key={`h${i}`} cx={P[i][0]} cy={P[i][1]} r="2.6" fill="var(--stone-a)" />)}
+        <circle cx={P[5][0]} cy={P[5][1]} r="2.6" fill="var(--stone-b)" />
+      </>
+    );
+  } else if (kind === 'picaria') {
+    const X = (c) => 18 + c * 14, Y = (r) => 6 + r * 14;
+    body = (
+      <>
+        <g stroke="var(--ink)" strokeWidth="0.7" fill="none">
+          <rect x={X(0)} y={Y(0)} width="28" height="28" />
+          <path d={`M${X(1)} ${Y(0)}V${Y(2)}M${X(0)} ${Y(1)}H${X(2)}M${X(0)} ${Y(0)}L${X(2)} ${Y(2)}M${X(2)} ${Y(0)}L${X(0)} ${Y(2)}M${X(1)} ${Y(0)}L${X(2)} ${Y(1)}L${X(1)} ${Y(2)}L${X(0)} ${Y(1)}Z`} />
+        </g>
+        {[[0, 0], [2, 0], [1, 2]].map(([c, r]) => <circle key={`a${c}${r}`} cx={X(c)} cy={Y(r)} r="2.8" fill="var(--stone-a)" />)}
+        {[[0, 2], [2, 2], [1, 0]].map(([c, r]) => <circle key={`b${c}${r}`} cx={X(c)} cy={Y(r)} r="2.8" fill="var(--stone-b)" />)}
       </>
     );
   }

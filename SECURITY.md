@@ -50,7 +50,6 @@ Do these in order. The new code uses `rooms/<game>/<code>` and anonymous auth, s
 
 **After updating from an older version**, re-publish `database.rules.json`: it gained a per-player `online` flag (presence) and `state.updatedAt`.
 
-
 ## Security checks (repeat after every big change)
 
 Run `npm run security` (dependency audit, then the rules attacks in `src/rules.test.js`, the trust-model tests, and the game contract). Then go through this list:
@@ -144,6 +143,35 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - A pit game may keep `hand` (seeds not yet brought in) in its state: an array of numbers within the existing state limits, and counted in the stone total that the contract test checks after every move.
 - OWASP Top 10 pass for this change: A01/A07 (access, identity) untouched; A03 no `innerHTML`/`eval` (grep); A04 peer verification unchanged, contract stricter; A05 CSP unchanged; A06/A08 no new dependencies, lockfile unchanged; A02/A09/A10 not affected. No secrets in the diff.
 - `npm run security`: 167 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Adugo)**
+- New game folder `src/games/adugo/` only; no network code, no database rules change (rules need no re-publishing). State: `board` (31 numbers), `eaten`, `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 3100). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; `applyMove` rejects every move outside `legalMoves`. The game length is bounded by `quiet` (120 plies without a capture is a draw).
+- `npm run security`: 181 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Awithlaknannai Mosona)**
+- New game folder `src/games/awithlaknannai/` plus a catalog drawing (`serpent` in `BoardGlyph.jsx`, static SVG, and the glyph list in `defineGame.js`). No network code, no database rules change (rules need no re-publishing). State: `board` (25 numbers), `chainFrom` (-1 or a point), `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 2500). A capture chain keeps `currentPlayer`, so only the player in the middle of it can write; every leap is a separate move in the log. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass. The game length is bounded by `quiet` (40 plies without a capture end the game).
+- `npm run security`: 181 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Picaria)**
+- New game folder `src/games/picaria/` plus a catalog drawing (`picaria`, static SVG). No network code, no database rules change (rules need no re-publishing). State: `board` (9 numbers), `hand` (2 numbers), `plies`, `quiet`, and `seen`, the positions of the moving phase for the repetition rule (numbers below 39,366, at most 101 of them because 100 quiet plies end the game; never empty). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass.
+- Picaria check: `npm run security` 209 pass, `npm audit --omit=dev` 0 vulnerabilities.
+
+**2026-12-20 (new game: Alquerque)**
+- New game folder `src/games/alquerque/` only (its `layout.js` re-uses the Bagh-Chal board geometry); no network code, no database rules change (rules need no re-publishing). State: `board` (25 numbers), `chainFrom` (-1 or a point), `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 2500). A capture chain keeps `currentPlayer`, so only the player in the middle of it can write; every jump is a separate move in the log. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; the game length is bounded by `quiet` (40 plies without a capture is a draw).
+
+**2026-12-20 (new game: Dara)**
+- New game folder `src/games/dara/` only; no network code, no database rules change (rules need no re-publishing). State: `board` (30 numbers), `hand` (2 numbers), `removing` (0/1), `plies`, `quiet` (numbers only); moves are integers below 10,030 (placing 0-29, a step 100 and above, taking a piece 10,000 + point). Closing a row keeps `currentPlayer`, so only the player in the middle of the turn can write; the taking is a separate move in the log. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; the game length is bounded (placing ends after 24 moves, then each 50 plies without a piece taken end it).
+
+**2026-12-20 (new game: Yoté)**
+- New game folder `src/games/yote/` only; no network code, no database rules change (rules need no re-publishing). State: `board` (30 numbers), `hand` (2 numbers), `removing` (0/1), `plies`, `quiet` (numbers only); moves are integers below 10,030 (placing 0-29, a step or jump 100 and above, the extra taking 10,000 + point). A jump keeps `currentPlayer` for the extra taking, so only that player can write; the taking is a separate move in the log. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; the game length is bounded (100 plies without a capture is a draw; each capture removes pieces for good).
+- `npm run security`: 209 pass; `npm audit --omit=dev`: 0 vulnerabilities.
+
+**2026-12-20 (new game: Hare and Hounds)**
+- New game folder `src/games/hare-hounds/` plus a catalog drawing (`hare` in `BoardGlyph.jsx`, static SVG, and the glyph list in `defineGame.js`). No network code, no database rules change (rules need no re-publishing). State: `board` (11 numbers), `plies`, `sideways` (0-10) (numbers only); moves are `from * 100 + to` (below 1100). No captures, no multi-step turns. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass. The game length is bounded: the hounds never move back and ten sideways moves in a row end the game.
+
+**2026-12-20 (new game: Cờ gánh)**
+- New game folder `src/games/co-ganh/` only (its `layout.js` re-uses the Bagh-Chal board geometry); no network code, no database rules change (rules need no re-publishing). State: `board` (25 numbers), `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 2500). A move is a single step, so there are no multi-step turns. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; pieces are conserved (16) and the game is bounded: 60 plies without a conversion is a draw, and 200 plies in all end it (found by the contract test: without this cap random games could convert back and forth for ever).
+- `npm run security`: 265 pass; `npm audit --omit=dev`: 0 vulnerabilities.
 
 **2026-12-20 (new game: Jungle / Dou Shou Qi)**
 - New game folder `src/games/jungle/` plus the catalog glyph `jungle`; no network code, no database rules change (rules need no re-publishing). State: `board` (63 numbers, piece codes up to 81), `quiet`, `plies`; moves are `from * 100 + to` (below 6300). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; every game ends (a capture is permanent, 60 plies without one is a draw).
