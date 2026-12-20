@@ -50,7 +50,6 @@ Do these in order. The new code uses `rooms/<game>/<code>` and anonymous auth, s
 
 **After updating from an older version**, re-publish `database.rules.json`: it gained a per-player `online` flag (presence) and `state.updatedAt`.
 
-
 ## Security checks (repeat after every big change)
 
 Run `npm run security` (dependency audit, then the rules attacks in `src/rules.test.js`, the trust-model tests, and the game contract). Then go through this list:
@@ -156,3 +155,7 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 **2026-12-20 (new game: Picaria)**
 - New game folder `src/games/picaria/` plus a catalog drawing (`picaria`, static SVG). No network code, no database rules change (rules need no re-publishing). State: `board` (9 numbers), `hand` (2 numbers), `plies`, `quiet`, and `seen`, the positions of the moving phase for the repetition rule (numbers below 39,366, at most 101 of them because 100 quiet plies end the game; never empty). The contract test with Firebase normalisation and the peer re-verification of 150 random games pass.
 - Picaria check: `npm run security` 209 pass, `npm audit --omit=dev` 0 vulnerabilities.
+
+**2026-12-20 (new game: Alquerque)**
+- New game folder `src/games/alquerque/` only (its `layout.js` re-uses the Bagh-Chal board geometry); no network code, no database rules change (rules need no re-publishing). State: `board` (25 numbers), `chainFrom` (-1 or a point), `plies`, `quiet` (numbers only); moves are `from * 100 + to` (below 2500). A capture chain keeps `currentPlayer`, so only the player in the middle of it can write; every jump is a separate move in the log. The contract test with Firebase normalisation and the peer re-verification of 150 random games pass; the game length is bounded by `quiet` (40 plies without a capture is a draw).
+- `npm run security`: 209 pass; `npm audit --omit=dev`: 0 vulnerabilities.
