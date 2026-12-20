@@ -1,6 +1,6 @@
 const en = {
   title: 'Ugolki',
-  subtitle: 'Corners: the Russian folk form of Halma',
+  subtitle: 'Corners: the folk form of Halma',
   sides: ['Light', 'Dark'],
   rulesTitle: 'How to Play Ugolki',
   rulesSteps: [
@@ -16,7 +16,7 @@ const en = {
 };
 const ru = {
   title: 'Уголки',
-  subtitle: 'Русская народная форма гальмы',
+  subtitle: 'Народная форма гальмы',
   sides: ['Светлые', 'Тёмные'],
   rulesTitle: 'Как играть в Уголки',
   rulesSteps: [
@@ -32,7 +32,7 @@ const ru = {
 };
 const de = {
   title: 'Ugolki',
-  subtitle: 'Ecken: die russische Volksform von Halma',
+  subtitle: 'Ecken: die Volksform von Halma',
   sides: ['Hell', 'Dunkel'],
   rulesTitle: 'So spielt man Ugolki',
   rulesSteps: [

@@ -5,9 +5,9 @@ export default {
   title: 'Yoté',
   titleRu: 'Йоте',
   titleDe: 'Yoté',
-  origin: 'Senegal and West Africa',
-  originRu: 'Сенегал, Западная Африка',
-  originDe: 'Senegal und Westafrika',
+  origin: 'Sahel peoples, West Africa',
+  originRu: 'Народы Сахеля, Западная Африка',
+  originDe: 'Völker der Sahelzone, Westafrika',
   area: 'africa', // catalog filter by region (games/catalogFilters.js)
   kind: 'capture', // catalog filter by kind of game
   players: '2',
@@ -21,5 +21,5 @@ export default {
     ru: 'Быстрая и острая игра: вводите фишки или ходите, перепрыгивайте через фишку соперника и берите её, а затем снимайте ещё одну по своему выбору.',
     de: 'Ein schnelles, scharfes Spiel: Setze Steine ein oder ziehe, springe über einen gegnerischen Stein und nimm ihn, und nimm dann einen zweiten nach Wahl.',
   },
-  tags: ['strategy', 'capture', 'senegal', 'africa'],
+  tags: ['strategy', 'capture', 'sahel', 'africa'],
 };

@@ -5,9 +5,9 @@ export default {
   title: 'Jungle',
   titleRu: 'Доу шоу ци («Джунгли»)',
   titleDe: 'Dschungel',
-  origin: 'China',
-  originRu: 'Китай',
-  originDe: 'China',
+  origin: 'Han tradition, East Asia',
+  originRu: 'Ханьская традиция, Восточная Азия',
+  originDe: 'Han-Tradition, Ostasien',
   area: 'asia', // catalog filter by region (games/catalogFilters.js)
   kind: 'capture', // catalog filter by kind of game
   players: '2',
@@ -20,5 +20,5 @@ export default {
     ru: 'Доу шоу ци, «битва зверей»: слон сильнее льва, лев сильнее тигра, а крошечная крыса побеждает слона. Переправьтесь через реки, обойдите ловушки и войдите в логово соперника.',
     de: 'Dou Shou Qi, das Spiel der kämpfenden Tiere: Der Elefant schlägt den Löwen, der Löwe den Tiger, und die winzige Ratte den Elefanten. Überquere die Flüsse, meide die Fallen und betritt die Höhle des Gegners.',
   },
-  tags: ['strategy', 'capture', 'china', 'asia', 'kids'],
+  tags: ['strategy', 'capture', 'han', 'asia', 'kids'],
 };

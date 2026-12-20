@@ -1,6 +1,6 @@
 const en = {
   title: 'Picaria',
-  subtitle: 'Three in a row from the Pueblo peoples of New Mexico',
+  subtitle: 'Three in a row from the Pueblo peoples of the American Southwest',
   sides: ['Light', 'Dark'],
   rulesTitle: 'How to Play Picaria',
   rulesSteps: [
@@ -15,7 +15,7 @@ const en = {
 };
 const ru = {
   title: 'Пикария',
-  subtitle: 'Три в ряд у народов пуэбло из Нью-Мексико',
+  subtitle: 'Три в ряд у народов пуэбло на юго-западе Северной Америки',
   sides: ['Светлые', 'Тёмные'],
   rulesTitle: 'Как играть в Пикарию',
   rulesSteps: [
@@ -30,7 +30,7 @@ const ru = {
 };
 const de = {
   title: 'Picaria',
-  subtitle: 'Drei in einer Reihe bei den Pueblo-Völkern in New Mexico',
+  subtitle: 'Drei in einer Reihe bei den Pueblo-Völkern im Südwesten Nordamerikas',
   sides: ['Hell', 'Dunkel'],
   rulesTitle: 'So spielt man Picaria',
   rulesSteps: [

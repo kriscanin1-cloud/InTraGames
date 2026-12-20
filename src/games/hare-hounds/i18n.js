@@ -1,6 +1,6 @@
 const en = {
   title: 'Hare and Hounds',
-  subtitle: 'The French military game: three hounds hunt a hare',
+  subtitle: 'The old military game: three hounds hunt a hare',
   sides: ['Hounds', 'Hare'],
   rulesTitle: 'How to Play Hare and Hounds',
   rulesSteps: [
@@ -15,7 +15,7 @@ const en = {
 };
 const ru = {
   title: 'Заяц и гончие',
-  subtitle: 'Французская военная игра: три гончие охотятся на зайца',
+  subtitle: 'Старинная военная игра: три гончие охотятся на зайца',
   sides: ['Гончие', 'Заяц'],
   rulesTitle: 'Как играть в «Зайца и гончих»',
   rulesSteps: [
@@ -30,7 +30,7 @@ const ru = {
 };
 const de = {
   title: 'Hase und Hunde',
-  subtitle: 'Das französische Militärspiel: drei Hunde jagen einen Hasen',
+  subtitle: 'Das alte Militärspiel: drei Hunde jagen einen Hasen',
   sides: ['Hunde', 'Hase'],
   rulesTitle: 'So spielt man Hase und Hunde',
   rulesSteps: [

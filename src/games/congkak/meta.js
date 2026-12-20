@@ -4,9 +4,9 @@ export default {
   title: 'Congkak',
   titleRu: 'Конгкак',
   titleDe: 'Congkak',
-  origin: 'Malaysia and Indonesia',
-  originRu: 'Малайзия, Индонезия',
-  originDe: 'Malaysia und Indonesien',
+  origin: 'Malay world, Maritime Southeast Asia',
+  originRu: 'Малайский мир, Морская Юго-Восточная Азия',
+  originDe: 'Malaiische Welt, maritimes Südostasien',
   area: 'asia', // catalog filter by region (games/catalogFilters.js)
   kind: 'sowing', // catalog filter by kind of game
   players: '2',
@@ -20,5 +20,5 @@ export default {
     ru: 'Раскладывайте по кругу семена из лунок, проходя через свой склад. Попали в занятую лунку — сеете дальше; попали в склад — ходите снова; в свою пустую лунку — забираете семена напротив.',
     de: 'Säe die Samen aus deinen Mulden rund um das Brett und durch deinen eigenen Speicher. Landest du in einer besetzten Mulde, säst du weiter; im Speicher, ziehst du nochmal; in einer leeren eigenen Mulde, nimmst du die gegenüber.',
   },
-  tags: ['strategy', 'mancala', 'malaysia', 'asia'],
+  tags: ['strategy', 'mancala', 'malay', 'asia'],
 };

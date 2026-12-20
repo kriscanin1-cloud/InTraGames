@@ -5,9 +5,9 @@ export default {
   title: 'Hare and Hounds',
   titleRu: 'Заяц и гончие',
   titleDe: 'Hase und Hunde',
-  origin: 'France',
-  originRu: 'Франция',
-  originDe: 'Frankreich',
+  origin: 'Europe, 19th century',
+  originRu: 'Европа, XIX век',
+  originDe: 'Europa, 19. Jahrhundert',
   area: 'europe', // catalog filter by region (games/catalogFilters.js)
   kind: 'hunt', // catalog filter by kind of game
   players: '2',
@@ -22,5 +22,5 @@ export default {
     ru: 'Три гончие против одного зайца на маленькой доске из одиннадцати точек. Гончие только идут вперёд и стараются загнать зайца; заяц пытается проскользнуть мимо них.',
     de: 'Drei Hunde gegen einen Hasen auf einem kleinen Brett mit elf Punkten. Die Hunde rücken nur vor und wollen den Hasen einkreisen; der Hase versucht, an ihnen vorbeizuschlüpfen.',
   },
-  tags: ['strategy', 'hunt', 'asymmetric', 'france', 'europe', 'quick'],
+  tags: ['strategy', 'hunt', 'asymmetric', 'military-game', 'europe', 'quick'],
 };

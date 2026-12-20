@@ -1,6 +1,6 @@
 const en = {
   title: 'Dara',
-  subtitle: 'Rows of three from Nigeria and Niger',
+  subtitle: 'Rows of three from the Sahel',
   sides: ['Light', 'Dark'],
   rulesTitle: 'How to Play Dara',
   rulesSteps: [
@@ -16,7 +16,7 @@ const en = {
 };
 const ru = {
   title: 'Дара',
-  subtitle: 'Тройки в ряд из Нигерии и Нигера',
+  subtitle: 'Тройки в ряд из Сахеля',
   sides: ['Светлые', 'Тёмные'],
   rulesTitle: 'Как играть в Дару',
   rulesSteps: [
@@ -32,7 +32,7 @@ const ru = {
 };
 const de = {
   title: 'Dara',
-  subtitle: 'Dreierreihen aus Nigeria und Niger',
+  subtitle: 'Dreierreihen aus der Sahelzone',
   sides: ['Hell', 'Dunkel'],
   rulesTitle: 'So spielt man Dara',
   rulesSteps: [

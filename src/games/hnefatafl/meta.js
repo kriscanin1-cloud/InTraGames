@@ -5,9 +5,9 @@ export default {
   title: 'Hnefatafl',
   titleRu: 'Хнефатафл',
   titleDe: 'Hnefatafl',
-  origin: 'Northern Europe',
-  originRu: 'Северная Европа',
-  originDe: 'Nordeuropa',
+  origin: 'Vikings, Northern Europe',
+  originRu: 'Викинги, Северная Европа',
+  originDe: 'Wikinger, Nordeuropa',
   area: 'europe', // catalog filter by region (games/catalogFilters.js)
   kind: 'hunt', // catalog filter by kind of game
   players: '2',

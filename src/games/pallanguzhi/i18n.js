@@ -1,7 +1,7 @@
 export const pallanguzhiTranslations = {
   en: {
     title: 'Pallanguzhi',
-    subtitle: 'The sowing game of South India',
+    subtitle: 'The sowing game of the Tamil people',
     rulesTitle: 'How to Play Pallanguzhi',
     rulesSteps: [
       { title: 'The Board', text: 'Two rows of seven pits, one row each. Every pit starts with six seeds, 84 in all. The seeds you win are counted off the board.' },
@@ -16,7 +16,7 @@ export const pallanguzhiTranslations = {
   },
   ru: {
     title: 'Палланкули',
-    subtitle: 'Игра в посев из Южной Индии',
+    subtitle: 'Игра в посев тамилов',
     rulesTitle: 'Как играть в Палланкули',
     rulesSteps: [
       { title: 'Доска', text: 'Два ряда по семь лунок, по ряду у каждого игрока. В каждой лунке в начале по шесть семян, всего 84. Выигранные семена откладываются с доски.' },
@@ -31,7 +31,7 @@ export const pallanguzhiTranslations = {
   },
   de: {
     title: 'Pallanguzhi',
-    subtitle: 'Das Säespiel aus Südindien',
+    subtitle: 'Das Säespiel der Tamilen',
     rulesTitle: 'So spielt man Pallanguzhi',
     rulesSteps: [
       { title: 'Das Brett', text: 'Zwei Reihen zu sieben Mulden, je eine Reihe pro Spieler. Jede Mulde beginnt mit sechs Samen, insgesamt 84. Gewonnene Samen werden neben dem Brett gezählt.' },

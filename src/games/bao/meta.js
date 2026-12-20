@@ -4,9 +4,9 @@ export default {
   title: 'Bao la Kiswahili',
   titleRu: 'Бао ла кисвахили',
   titleDe: 'Bao la Kiswahili',
-  origin: 'Tanzania, Zanzibar',
-  originRu: 'Танзания, Занзибар',
-  originDe: 'Tansania, Sansibar',
+  origin: 'Swahili coast, East Africa',
+  originRu: 'Суахилийское побережье, Восточная Африка',
+  originDe: 'Swahili-Küste, Ostafrika',
   area: 'africa', // catalog filter by region (games/catalogFilters.js)
   kind: 'sowing', // catalog filter by kind of game
   players: '2',
@@ -20,5 +20,5 @@ export default {
     ru: 'Манкала суахилийского побережья. Вводите семена по одному, берите лунки напротив, засевайте захваченное по своим двум рядам и берегите ньюму, свой дом.',
     de: 'Das Mancala der Swahili-Küste. Bring deine Samen einzeln ins Spiel, schlage die Mulden gegenüber, säe die geschlagenen Samen um deine zwei Reihen und hüte das Nyumba, dein Haus.',
   },
-  tags: ['strategy', 'mancala', 'tanzania', 'africa'],
+  tags: ['strategy', 'mancala', 'swahili', 'africa'],
 };
