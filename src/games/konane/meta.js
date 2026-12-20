@@ -5,9 +5,9 @@ export default {
   title: 'Kōnane',
   titleRu: 'Конане',
   titleDe: 'Kōnane',
-  origin: 'Hawaii',
-  originRu: 'Гавайи',
-  originDe: 'Hawaii',
+  origin: 'Native Hawaiians, Polynesia',
+  originRu: 'Гавайцы, Полинезия',
+  originDe: 'Hawaiianer, Polynesien',
   area: 'oceania', // catalog filter by region (games/catalogFilters.js)
   kind: 'blocking', // catalog filter by kind of game
   players: '2',
@@ -19,5 +19,5 @@ export default {
     ru: 'Светлые и тёмные камни заполняют доску, как шахматную. Каждый ход — прыжок через камень соперника, и проигрывает тот, кто больше не может прыгнуть.',
     de: 'Helle und dunkle Steine füllen das Brett wie ein Schachbrett. Jeder Zug ist ein Sprung über einen gegnerischen Stein; wer nicht mehr springen kann, verliert.',
   },
-  tags: ['strategy', 'blocking', 'hawaii', 'oceania'],
+  tags: ['strategy', 'blocking', 'polynesia', 'oceania'],
 };

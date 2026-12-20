@@ -5,9 +5,9 @@ export default {
   title: 'Cờ gánh',
   titleRu: 'Ко гань',
   titleDe: 'Cờ gánh',
-  origin: 'Vietnam',
-  originRu: 'Вьетнам',
-  originDe: 'Vietnam',
+  origin: 'Việt people, Southeast Asia',
+  originRu: 'Вьеты, Юго-Восточная Азия',
+  originDe: 'Việt, Südostasien',
   area: 'asia', // catalog filter by region (games/catalogFilters.js)
   kind: 'capture', // catalog filter by kind of game
   players: '2',
@@ -22,5 +22,5 @@ export default {
     ru: 'По восемь фишек, ходят по одному шагу. Встаньте между двумя фишками соперника или заприте его группу, и они перейдут на вашу сторону: фишки не уходят с доски, а меняют цвет.',
     de: 'Je acht Steine, ein Schritt pro Zug. Tritt zwischen zwei gegnerische Steine oder sperre eine gegnerische Gruppe ein, und sie wechseln auf deine Seite: Steine verlassen das Brett nie, sie wechseln die Farbe.',
   },
-  tags: ['strategy', 'capture', 'conversion', 'vietnam', 'asia'],
+  tags: ['strategy', 'capture', 'conversion', 'viet', 'asia'],
 };

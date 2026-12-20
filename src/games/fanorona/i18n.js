@@ -1,6 +1,6 @@
 const en = {
   title: 'Fanorona',
-  subtitle: 'Capture by approach and withdrawal: the national game of Madagascar',
+  subtitle: 'Capture by approach and withdrawal: the traditional game of the Malagasy',
   sides: ['White', 'Black'],
   endTurn: 'End turn',
   rulesTitle: 'How to Play Fanorona',
@@ -17,7 +17,7 @@ const en = {
 };
 const ru = {
   title: 'Фанорона',
-  subtitle: 'Взятие подходом и отходом: национальная игра Мадагаскара',
+  subtitle: 'Взятие подходом и отходом: традиционная игра малагасийцев',
   sides: ['Белые', 'Чёрные'],
   endTurn: 'Закончить ход',
   rulesTitle: 'Как играть в Фанорону',
@@ -34,7 +34,7 @@ const ru = {
 };
 const de = {
   title: 'Fanorona',
-  subtitle: 'Schlagen durch Annähern und Zurückweichen: das Nationalspiel Madagaskars',
+  subtitle: 'Schlagen durch Annähern und Zurückweichen: das traditionelle Spiel der Malagasy',
   sides: ['Weiß', 'Schwarz'],
   endTurn: 'Zug beenden',
   rulesTitle: 'So spielt man Fanorona',

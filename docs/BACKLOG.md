@@ -11,7 +11,7 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
   board size against the named source before the first commit; a reconstructed game is marked as such on its card.
 - Games where the app chose a rule of its own: see "a rule of this app" in each game's rules text. The Toguz Korgool tuz is automatic
   (decided 2026-12-20; the text says "it becomes your Tuz").
-- **Traditional (historical) Mangala** as a second variant next to the modern Turkish rules: capture when the last
+- **Traditional (historical) Mangala** as a second variant next to the modern tournament rules: capture when the last
   stone makes a pit 2 or 4, chain backwards, captures on both sides (sources: Wikipedia "Mangala (game)", WikiManqala).
   Needs a variant switch in the game page (same board, different logic module).
 - Yut-nori (East Asia, a race; online needs fair shared randomness, so it comes with wave 3). Seega (North Africa) is postponed: its custodian capture repeats Hnefatafl's.

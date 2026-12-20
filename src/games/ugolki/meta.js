@@ -5,9 +5,9 @@ export default {
   title: 'Ugolki',
   titleRu: 'Уголки',
   titleDe: 'Ugolki',
-  origin: 'Russia',
-  originRu: 'Россия',
-  originDe: 'Russland',
+  origin: 'Eastern Europe, 19th century',
+  originRu: 'Восточная Европа, XIX век',
+  originDe: 'Osteuropa, 19. Jahrhundert',
   area: 'europe', // catalog filter by region (games/catalogFilters.js)
   kind: 'race', // catalog filter by kind of game
   players: '2',
@@ -18,9 +18,9 @@ export default {
   // must be empty is 40 here (30 and 40 are both used in practice)
   source: 'Russian folk form of Halma, 8 x 8 board, nine pieces each; home-corner limit of 40 moves',
   description: {
-    en: 'A Russian folk form of Halma from the 1880s: nine pieces each in opposite corners of a chessboard. Step or jump over pieces to be first to fill the opponent’s corner. Nothing is captured.',
-    ru: 'Русская народная форма гальмы, появившаяся в 1880-х: по девять фигур в противоположных углах шахматной доски. Ходите шагом или прыжками через фигуры и первым займите угол соперника. Ничего не берётся.',
-    de: 'Eine russische Volksform von Halma aus den 1880er Jahren: je neun Steine in gegenüberliegenden Ecken eines Schachbretts. Mit Schritten oder Sprüngen über Steine als Erster die Ecke des Gegners füllen. Nichts wird geschlagen.',
+    en: 'A folk form of Halma from the 1880s, played across Eastern Europe: nine pieces each in opposite corners of a chessboard. Step or jump over pieces to be first to fill the opponent’s corner. Nothing is captured.',
+    ru: 'Народная форма гальмы, появившаяся в 1880-х и распространённая в Восточной Европе: по девять фигур в противоположных углах шахматной доски. Ходите шагом или прыжками через фигуры и первым займите угол соперника. Ничего не берётся.',
+    de: 'Eine Volksform von Halma aus den 1880er Jahren, verbreitet in Osteuropa: je neun Steine in gegenüberliegenden Ecken eines Schachbretts. Mit Schritten oder Sprüngen über Steine als Erster die Ecke des Gegners füllen. Nichts wird geschlagen.',
   },
-  tags: ['strategy', 'race', 'halma', 'russia', 'europe'],
+  tags: ['strategy', 'race', 'halma', 'folk', 'europe'],
 };

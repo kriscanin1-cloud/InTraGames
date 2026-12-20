@@ -5,9 +5,9 @@ export default {
   title: 'Picaria',
   titleRu: 'Пикария',
   titleDe: 'Picaria',
-  origin: 'Pueblo peoples, New Mexico',
-  originRu: 'Пуэбло, Нью-Мексико',
-  originDe: 'Pueblo-Völker, New Mexico',
+  origin: 'Pueblo peoples, Southwest of North America',
+  originRu: 'Народы пуэбло, юго-запад Северной Америки',
+  originDe: 'Pueblo-Völker, Südwesten Nordamerikas',
   area: 'americas', // catalog filter by region (games/catalogFilters.js)
   kind: 'alignment', // catalog filter by kind of game
   players: '2',

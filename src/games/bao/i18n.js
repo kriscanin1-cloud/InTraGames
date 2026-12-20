@@ -1,6 +1,6 @@
 const en = {
   title: 'Bao la Kiswahili',
-  subtitle: 'The mancala of Zanzibar with the nyumba and the kichwa',
+  subtitle: 'The mancala of the Swahili coast with the nyumba and the kichwa',
   rulesTitle: 'How to Play Bao',
   choices: { 100: '↺ Counter-clockwise', 101: '↻ Clockwise', 102: 'Safari: sow on', 103: 'Stop here' },
   rulesSteps: [
@@ -18,7 +18,7 @@ const en = {
 };
 const ru = {
   title: 'Бао ла кисвахили',
-  subtitle: 'Манкала Занзибара с ньюмой и кичва',
+  subtitle: 'Манкала суахилийского побережья с ньюмой и кичва',
   rulesTitle: 'Как играть в Бао',
   choices: { 100: '↺ Против часовой', 101: '↻ По часовой', 102: 'Сафари: сеять дальше', 103: 'Остановиться' },
   rulesSteps: [
@@ -36,7 +36,7 @@ const ru = {
 };
 const de = {
   title: 'Bao la Kiswahili',
-  subtitle: 'Das Mancala von Sansibar mit Nyumba und Kichwa',
+  subtitle: 'Das Mancala der Swahili-Küste mit Nyumba und Kichwa',
   rulesTitle: 'Bao spielen',
   choices: { 100: '↺ Gegen den Uhrzeigersinn', 101: '↻ Im Uhrzeigersinn', 102: 'Safari: weitersäen', 103: 'Hier anhalten' },
   rulesSteps: [
