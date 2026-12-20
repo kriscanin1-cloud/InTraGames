@@ -1,6 +1,6 @@
 const en = {
   title: 'Adugo',
-  subtitle: 'The jaguar and the dogs: a hunt game of the Bororo of Brazil',
+  subtitle: 'The jaguar and the dogs: a hunt game of the Bororo of the rainforest',
   sides: ['Jaguar', 'Dogs'],
   rulesTitle: 'How to Play Adugo',
   rulesSteps: [
@@ -15,7 +15,7 @@ const en = {
 };
 const ru = {
   title: 'Адуго',
-  subtitle: 'Ягуар и собаки: охотничья игра бороро из Бразилии',
+  subtitle: 'Ягуар и собаки: охотничья игра бороро из тропических лесов',
   sides: ['Ягуар', 'Собаки'],
   rulesTitle: 'Как играть в Адуго',
   rulesSteps: [
@@ -30,7 +30,7 @@ const ru = {
 };
 const de = {
   title: 'Adugo',
-  subtitle: 'Der Jaguar und die Hunde: ein Jagdspiel der Bororo aus Brasilien',
+  subtitle: 'Der Jaguar und die Hunde: ein Jagdspiel der Bororo aus dem Regenwald',
   sides: ['Jaguar', 'Hunde'],
   rulesTitle: 'So spielt man Adugo',
   rulesSteps: [

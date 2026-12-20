@@ -5,9 +5,9 @@ export default {
   title: 'Dara',
   titleRu: 'Дара',
   titleDe: 'Dara',
-  origin: 'Nigeria and Niger',
-  originRu: 'Нигерия, Нигер',
-  originDe: 'Nigeria und Niger',
+  origin: 'Sahel peoples, West Africa',
+  originRu: 'Народы Сахеля, Западная Африка',
+  originDe: 'Völker der Sahelzone, Westafrika',
   area: 'africa', // catalog filter by region (games/catalogFilters.js)
   kind: 'alignment', // catalog filter by kind of game
   players: '2',
@@ -21,5 +21,5 @@ export default {
     ru: 'Расставьте по двенадцать фишек на доске 5 × 6, затем двигайте их, чтобы выстроить ровно три в ряд. Каждая тройка снимает фишку соперника; четыре в ряд запрещены.',
     de: 'Setze je zwölf Steine auf ein Brett von 5 × 6 und schiebe sie dann so, dass genau drei in einer Reihe stehen. Jede Dreierreihe nimmt einen gegnerischen Stein; vier in einer Reihe sind verboten.',
   },
-  tags: ['strategy', 'alignment', 'nigeria', 'africa'],
+  tags: ['strategy', 'alignment', 'sahel', 'africa'],
 };

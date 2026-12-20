@@ -5,9 +5,9 @@ export default {
   title: 'Awithlaknannai Mosona',
   titleRu: 'Авитлакнаннай мосона',
   titleDe: 'Awithlaknannai Mosona',
-  origin: 'Zuni, New Mexico',
-  originRu: 'Зуни, Нью-Мексико',
-  originDe: 'Zuni, New Mexico',
+  origin: 'Zuni, Southwest of North America',
+  originRu: 'Зуни, юго-запад Северной Америки',
+  originDe: 'Zuni, Südwesten Nordamerikas',
   area: 'americas', // catalog filter by region (games/catalogFilters.js)
   kind: 'capture', // catalog filter by kind of game
   players: '2',

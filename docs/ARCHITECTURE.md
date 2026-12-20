@@ -48,6 +48,7 @@ Why strict purity: the online layer does not trust the other player. Every synce
 ## What the contract tests check, for every game folder, automatically
 
 - the catalog entry is complete (titles, origin, three descriptions, difficulty, tags)
+- the origin and the descriptions name no present-day country (`modernCountryIn` in `defineGame.js`): games are presented by people, culture, region and era, e.g. "Swahili coast, East Africa", not "Tanzania"
 - translations exist in en/ru/de with identical structure, and there is one illustration per rules step
 - initial state is well formed, safe for Firebase, and (pit family) conserves stones
 - every rules scenario in `rulesScenarios.js` gives exactly the result it claims

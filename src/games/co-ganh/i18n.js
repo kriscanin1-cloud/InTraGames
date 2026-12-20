@@ -1,6 +1,6 @@
 const en = {
   title: 'Cờ gánh',
-  subtitle: 'The Vietnamese game where captured pieces change sides',
+  subtitle: 'The Việt game where captured pieces change sides',
   sides: ['Light', 'Dark'],
   rulesTitle: 'How to Play Cờ gánh',
   rulesSteps: [
@@ -16,7 +16,7 @@ const en = {
 };
 const ru = {
   title: 'Ко гань',
-  subtitle: 'Вьетнамская игра, где взятые фишки переходят на другую сторону',
+  subtitle: 'Игра вьетов, где взятые фишки переходят на другую сторону',
   sides: ['Светлые', 'Тёмные'],
   rulesTitle: 'Как играть в Ко гань',
   rulesSteps: [
@@ -32,7 +32,7 @@ const ru = {
 };
 const de = {
   title: 'Cờ gánh',
-  subtitle: 'Das vietnamesische Spiel, bei dem geschlagene Steine die Seite wechseln',
+  subtitle: 'Das Spiel der Việt, bei dem geschlagene Steine die Seite wechseln',
   sides: ['Hell', 'Dunkel'],
   rulesTitle: 'So spielt man Cờ gánh',
   rulesSteps: [

@@ -1,7 +1,7 @@
 export const mangalaTranslations = {
   en: {
     title: 'Mangala',
-    subtitle: 'The pit game as it is played in Turkey today',
+    subtitle: 'The pit game of the Ottoman world, in its modern tournament form',
     rulesTitle: 'How to Play Mangala',
     rulesSteps: [
       { title: 'The Board', text: 'Each player has 6 pits and a treasure (kazan) on their right. Every pit starts with 4 stones, 48 in all. Whoever has more stones in their treasure at the end wins.' },
@@ -23,7 +23,7 @@ export const mangalaTranslations = {
   },
   ru: {
     title: 'Мангала',
-    subtitle: 'Игра в лунки — так в неё играют в Турции сегодня',
+    subtitle: 'Игра в лунки османского мира в современной турнирной форме',
     rulesTitle: 'Как играть в Мангалу',
     rulesSteps: [
       { title: 'Доска', text: 'У каждого игрока 6 лунок и казан (сокровищница) справа от них. В каждой лунке в начале 4 камня, всего 48. Побеждает тот, у кого к концу больше камней в казане.' },
@@ -45,7 +45,7 @@ export const mangalaTranslations = {
   },
   de: {
     title: 'Mangala',
-    subtitle: 'Das Muldenspiel, wie es heute in der Türkei gespielt wird',
+    subtitle: 'Das Muldenspiel der osmanischen Welt in seiner heutigen Turnierform',
     rulesTitle: 'So spielt man Mangala',
     rulesSteps: [
       { title: 'Das Brett', text: 'Jeder Spieler hat 6 Mulden und rechts davon eine Schatzmulde (Kazan). In jeder Mulde liegen anfangs 4 Steine, 48 insgesamt. Wer am Ende mehr Steine in der Schatzmulde hat, gewinnt.' },

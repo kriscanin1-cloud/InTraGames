@@ -1,6 +1,6 @@
 const en = {
   title: 'Yoté',
-  subtitle: 'A leaping game from Senegal: every capture takes two pieces',
+  subtitle: 'A leaping game of the West African Sahel: every capture takes two pieces',
   sides: ['Light', 'Dark'],
   rulesTitle: 'How to Play Yoté',
   rulesSteps: [
@@ -15,7 +15,7 @@ const en = {
 };
 const ru = {
   title: 'Йоте',
-  subtitle: 'Игра в прыжки из Сенегала: каждое взятие снимает две фишки',
+  subtitle: 'Игра в прыжки Сахеля Западной Африки: каждое взятие снимает две фишки',
   sides: ['Светлые', 'Тёмные'],
   rulesTitle: 'Как играть в Йоте',
   rulesSteps: [
@@ -30,7 +30,7 @@ const ru = {
 };
 const de = {
   title: 'Yoté',
-  subtitle: 'Ein Sprungspiel aus dem Senegal: jeder Schlag nimmt zwei Steine',
+  subtitle: 'Ein Sprungspiel aus der westafrikanischen Sahelzone: jeder Schlag nimmt zwei Steine',
   sides: ['Hell', 'Dunkel'],
   rulesTitle: 'So spielt man Yoté',
   rulesSteps: [

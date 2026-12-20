@@ -1,7 +1,7 @@
 export const congkakTranslations = {
   en: {
     title: 'Congkak',
-    subtitle: 'The sowing game of Malaysia and Indonesia',
+    subtitle: 'The sowing game of the Malay world',
     rulesTitle: 'How to Play Congkak',
     rulesSteps: [
       { title: 'The Board', text: 'Each player has seven holes and a store on their right. Every hole starts with seven seeds, 98 in all. Whoever has more seeds in their store at the end wins. The players take turns from the start.' },
@@ -15,7 +15,7 @@ export const congkakTranslations = {
   },
   ru: {
     title: 'Конгкак',
-    subtitle: 'Игра в посев из Малайзии и Индонезии',
+    subtitle: 'Игра в посев малайского мира',
     rulesTitle: 'Как играть в Конгкак',
     rulesSteps: [
       { title: 'Доска', text: 'У каждого игрока семь лунок и склад справа от них. В каждой лунке в начале по семь семян, всего 98. Побеждает тот, у кого к концу больше семян в складе. Игроки ходят по очереди с самого начала.' },
@@ -29,7 +29,7 @@ export const congkakTranslations = {
   },
   de: {
     title: 'Congkak',
-    subtitle: 'Das Säespiel aus Malaysia und Indonesien',
+    subtitle: 'Das Säespiel der malaiischen Welt',
     rulesTitle: 'So spielt man Congkak',
     rulesSteps: [
       { title: 'Das Brett', text: 'Jeder Spieler hat sieben Mulden und einen Speicher rechts davon. Jede Mulde beginnt mit sieben Samen, insgesamt 98. Wer am Ende mehr Samen im Speicher hat, gewinnt. Die Spieler ziehen von Anfang an abwechselnd.' },

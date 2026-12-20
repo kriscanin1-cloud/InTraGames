@@ -1,6 +1,6 @@
 const en = {
   title: 'Awithlaknannai Mosona',
-  subtitle: 'The serpent board of the Zuni of New Mexico',
+  subtitle: 'The serpent board of the Zuni of the American Southwest',
   sides: ['Light', 'Dark'],
   rulesTitle: 'How to Play Awithlaknannai Mosona',
   rulesSteps: [
@@ -15,7 +15,7 @@ const en = {
 };
 const ru = {
   title: 'Авитлакнаннай мосона',
-  subtitle: 'Доска-змея зуни из Нью-Мексико',
+  subtitle: 'Доска-змея зуни с юго-запада Северной Америки',
   sides: ['Светлые', 'Тёмные'],
   rulesTitle: 'Как играть в Авитлакнаннай мосону',
   rulesSteps: [
@@ -30,7 +30,7 @@ const ru = {
 };
 const de = {
   title: 'Awithlaknannai Mosona',
-  subtitle: 'Das Schlangenbrett der Zuni aus New Mexico',
+  subtitle: 'Das Schlangenbrett der Zuni aus dem Südwesten Nordamerikas',
   sides: ['Hell', 'Dunkel'],
   rulesTitle: 'So spielt man Awithlaknannai Mosona',
   rulesSteps: [

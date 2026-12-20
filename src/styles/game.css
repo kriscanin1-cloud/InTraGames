@@ -80,6 +80,7 @@
 .statusBar.win { font-family: var(--serif); font-size: 1.35rem; font-weight: 700; color: var(--ink); }
 
 .gameLayout { display: grid; grid-template-columns: 1fr 220px; gap: 1rem; align-items: start; }
+.gameLayout > * { min-width: 0; } /* a board of nine pits may shrink its pits instead of pushing the page wider */
 
 .boardWrap { position: relative; }
 .board {
@@ -90,13 +91,26 @@
   box-shadow: var(--shadow);
 }
 
-.kazanRow { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; margin-bottom: 12px; gap: 0.75rem; }
-.kazan { display: flex; flex-direction: column; align-items: center; padding: 0.45rem 0.9rem; border-radius: 12px; background: var(--raised); min-width: 84px; }
-.kazanLabel { font-size: 0.75rem; color: var(--muted); }
-.kazanVal { font-family: var(--serif); font-size: 1.9rem; font-weight: 700; color: var(--ink); line-height: 1.1; }
-.kazanLine { flex: 1; height: 1px; background: var(--line); }
+/* the stores (kazans) stand at the ends of the rows: the opponent's on the left, your own on the right */
+.boardStores { display: flex; align-items: stretch; gap: 8px; }
+.boardRows { flex: 1; min-width: 0; }
+.kazan {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px;
+  width: 58px; flex-shrink: 0; padding: 0.55rem 0.25rem; border-radius: 29px;
+  background: var(--raised); border: 1.5px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  box-shadow: inset 0 3px 7px color-mix(in srgb, var(--ink) 25%, transparent);
+}
+.kazanMine { border-color: var(--stone-a); }
+.kazanTheirs { border-color: var(--stone-b); }
+.kazanVal { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; color: var(--ink); line-height: 1.1; }
+/* the name runs up the side, read from the bottom; a long name is cut short (the full text is the title) */
+.kazanLabel {
+  flex: 1; min-height: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.72rem; color: var(--muted);
+}
 
 .pitRow { display: flex; justify-content: center; gap: 8px; margin: 10px 0; }
+.boardStores .boardDivider { margin: 4px 0; }
 .boardDivider { height: 1px; background: var(--line); margin: 4px 8px; }
 
 .bottomBar { display: flex; justify-content: center; }
@@ -116,14 +130,14 @@
 @media (max-width: 640px) {
   .app { padding: 1rem 0.75rem 2rem; gap: 0.85rem; }
   .gameLayout { grid-template-columns: 1fr; }
-  .gameLayout > * { min-width: 0; }
   .modeBtn, .levelBtn { padding: 0 0.7rem; font-size: 0.85rem; }
   .scorePanel { gap: 0.5rem; }
   .playerScore { padding: 0.6rem 0.6rem; }
   .scoreVal { font-size: 1.5rem; }
-  .kazan { min-width: 0; padding: 0.4rem 0.5rem; flex: 1; }
-  .kazanLine { display: none; }
-  .kazanVal { font-size: 1.4rem; }
+  .boardStores { gap: 4px; }
+  .kazan { width: 34px; padding: 0.45rem 0.1rem; border-radius: 17px; gap: 4px; }
+  .kazanVal { font-size: 1.05rem; }
+  .kazanLabel { font-size: 0.62rem; }
   .board { padding: 1rem 0.35rem; border-radius: 14px; }
   .pitRow { gap: 3px; }
 }

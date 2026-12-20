@@ -1,6 +1,6 @@
 const en = {
   title: 'Kōnane',
-  subtitle: 'A jumping game from Hawaii: every move is a capture',
+  subtitle: 'A jumping game of the Hawaiians: every move is a capture',
   sides: ['Light', 'Dark'],
   endTurn: 'End turn',
   rulesTitle: 'How to Play Kōnane',
@@ -16,7 +16,7 @@ const en = {
 };
 const ru = {
   title: 'Конане',
-  subtitle: 'Игра в прыжки с Гавайев: каждый ход — взятие',
+  subtitle: 'Игра гавайцев в прыжки: каждый ход — взятие',
   sides: ['Светлые', 'Тёмные'],
   endTurn: 'Закончить ход',
   rulesTitle: 'Как играть в Конане',
@@ -32,7 +32,7 @@ const ru = {
 };
 const de = {
   title: 'Kōnane',
-  subtitle: 'Ein Sprungspiel aus Hawaii: Jeder Zug ist ein Schlag',
+  subtitle: 'Ein Sprungspiel der Hawaiianer: Jeder Zug ist ein Schlag',
   sides: ['Hell', 'Dunkel'],
   endTurn: 'Zug beenden',
   rulesTitle: 'Kōnane spielen',

@@ -1,6 +1,6 @@
 const en = {
   title: 'Buga-shadara',
-  subtitle: 'Deer and dogs: a hunt game from Tuva',
+  subtitle: 'Deer and dogs: a hunt game of the Tuvans',
   sides: ['Deer', 'Dogs'],
   rulesTitle: 'How to Play Buga-shadara',
   rulesSteps: [
@@ -16,7 +16,7 @@ const en = {
 };
 const ru = {
   title: 'Буга-шадара',
-  subtitle: 'Олени и собаки: охотничья игра из Тывы',
+  subtitle: 'Олени и собаки: охотничья игра тувинцев',
   sides: ['Олени', 'Собаки'],
   rulesTitle: 'Как играть в Буга-шадару',
   rulesSteps: [
@@ -32,7 +32,7 @@ const ru = {
 };
 const de = {
   title: 'Buga-Shadara',
-  subtitle: 'Hirsche und Hunde: ein Jagdspiel aus Tuwa',
+  subtitle: 'Hirsche und Hunde: ein Jagdspiel der Tuwiner',
   sides: ['Hirsche', 'Hunde'],
   rulesTitle: 'So spielt man Buga-Shadara',
   rulesSteps: [
