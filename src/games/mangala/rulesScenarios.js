@@ -41,4 +41,7 @@ export default [
   { step: 5, name: 'equal treasures, 24 each, is a draw',
     state: { pits: zeros({ 5: 1, 6: 3 }), kazans: [20, 24] }, move: 5,
     expect: { gameOver: true, winner: 'draw', kazans: [24, 24] } },
+  { step: 5, name: 'fifty moves each with no stone into a treasure end the game; everyone keeps their own side (a rule of this app)',
+    state: { pits: zeros({ 0: 1, 3: 2, 8: 1 }), kazans: [3, 2], quiet: 99 }, move: 0,
+    expect: { gameOver: true, winner: 0, kazans: [6, 3] } },
 ];

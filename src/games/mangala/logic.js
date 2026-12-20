@@ -5,6 +5,7 @@
 import { chooseMove, DEFAULT_LEVEL } from '../../ai/search.js';
 
 export const TOTAL_STONES = 48;
+export const QUIET_LIMIT = 100; // rule of this app: 50 moves each with no stone going into a treasure ends the game
 const N = 6;
 const STORE = -1; // the mover's own treasure in the sowing ring
 
@@ -20,7 +21,7 @@ const sideSum = (pits, p) => side(p).reduce((sum, i) => sum + pits[i], 0);
 const RING = [0, 1].map((p) => [...side(p), STORE, ...side(1 - p)]);
 
 export function initialState() {
-  return { pits: Array(2 * N).fill(4), kazans: [0, 0], currentPlayer: 0, gameOver: false, winner: null };
+  return { pits: Array(2 * N).fill(4), kazans: [0, 0], currentPlayer: 0, gameOver: false, winner: null, quiet: 0 };
 }
 
 // Any of your pits that holds at least one stone.
@@ -88,6 +89,12 @@ export function applyMove(state, pitIdx) {
     gameOver = true;
     break;
   }
+  // Rule of this app: plies since a stone last went into a treasure. Treasures only grow, so this bounds the game.
+  const quiet = kazans[0] + kazans[1] > state.kazans[0] + state.kazans[1] ? 0 : (state.quiet || 0) + 1;
+  if (!gameOver && quiet >= QUIET_LIMIT) {
+    for (const q of [0, 1]) for (const i of side(q)) { kazans[q] += pits[i]; pits[i] = 0; } // everyone keeps their own side
+    gameOver = true;
+  }
 
   return {
     newState: {
@@ -96,6 +103,7 @@ export function applyMove(state, pitIdx) {
       currentPlayer: gameOver || extraTurn ? p : 1 - p,
       gameOver,
       winner: gameOver ? resolveWinner(kazans) : null,
+      quiet,
     },
     meta: { pitIdx, player: p, captured, extraTurn, special: extraTurn, lastPit: last, path: [...new Set(path)], captureChain },
   };
