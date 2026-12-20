@@ -5,7 +5,7 @@
 const loaders = import.meta.glob('./*/about.js');
 
 /** Does this game have an "About" text? (synchronous: decides whether the button is shown) */
-export const hasAbout = (slug) => Object.hasOwn(loaders, `./${slug}/about.js`);
+export const hasAbout = (slug) => Object.prototype.hasOwnProperty.call(loaders, `./${slug}/about.js`);
 
 /** Resolves to { sources, en, ru, de } or null. */
 export async function loadAbout(slug) {
