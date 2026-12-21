@@ -4,6 +4,10 @@
  * shell and needs nothing from the game itself. A turn can be several moves in a row (a mill, then the removal of a piece);
  * all of them go back together. Moves are a deterministic log, so a game with chance (dice) must put each throw into the
  * move itself, as the online mode already requires.
+ *
+ * A game with chance (`logic.chance`): the person takes back a decision, never a throw. The game goes back to just before the
+ * person's last move that was not a throw, with the throw that came before it still in the log, so taking back cannot be used to
+ * throw again for a better number (one move at a time; the computer's replies after it go too).
  */
 
 /**
@@ -23,6 +27,12 @@ export function takeBack(logic, moves, humanSeat) {
     metas.push(r.meta);
   }
   if (state.gameOver) return null;
+  if (logic.chance) {
+    for (let k = moves.length - 1; k >= 0; k--) {
+      if (states[k].currentPlayer === humanSeat && !logic.chance(states[k])) return { length: k, state: states[k], metas: metas.slice(0, k) };
+    }
+    return null;
+  }
   let i = moves.length;
   while (i > 0 && states[i - 1].currentPlayer !== humanSeat) i--; // the computer's replies after the person's last turn
   if (i === 0) return null;

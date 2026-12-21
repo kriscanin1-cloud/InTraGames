@@ -143,7 +143,7 @@ export default function GameShell({
   const gt = gameTranslations[lang];
   const savedName = prefs.getName();
 
-  const ai = useMemo(() => createAiClient(slug, aiChooseMove, { legalMoves, applyMove }), [slug, aiChooseMove, legalMoves, applyMove]);
+  const ai = useMemo(() => createAiClient(slug, aiChooseMove, { legalMoves, applyMove, chance }), [slug, aiChooseMove, legalMoves, applyMove, chance]);
   const online = useOnlineGame(initialState, applyMove, gamePrefix, chance);
   const lastOnlineSeq = useRef(null);
 
@@ -217,8 +217,8 @@ export default function GameShell({
   // Take back (against the computer only): the person's last turn goes together with the computer's replies.
   // Never online (the opponent has seen the move) and never in a finished game (its result is already in the statistics).
   const backTarget = useMemo(
-    () => (mode === 'ai' && !isOnline && !blocker ? takeBack({ initialState, applyMove }, moveLog, humanSeat) : null),
-    [mode, isOnline, blocker, initialState, applyMove, moveLog, humanSeat],
+    () => (mode === 'ai' && !isOnline && !blocker ? takeBack({ initialState, applyMove, chance }, moveLog, humanSeat) : null),
+    [mode, isOnline, blocker, initialState, applyMove, chance, moveLog, humanSeat],
   );
   const handleTakeBack = useCallback(() => {
     if (!backTarget) return;

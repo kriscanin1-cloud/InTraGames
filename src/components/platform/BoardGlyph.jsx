@@ -15,6 +15,7 @@
  *   'hare'       the 11-point spearhead board, three hounds on the left, the hare in the middle (Hare and Hounds)
  *   'picaria'    3 x 3 points with the long diagonals and the diamond through the side midpoints, three stones each (Picaria)
  *   'buga'       an alquerque board with a small square board on each side, two deer at the joins, dogs round the centre (Buga-shadara)
+ *   'ur'         the 20 squares of the Royal Game of Ur (3 x 4, a bridge of two, 3 x 2) with five rosettes and a piece on each side (Ur)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -234,6 +235,20 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         <g stroke="var(--ink)" strokeWidth="0.6" opacity="0.85">{E.map(([a, b]) => <line key={`${a}-${b}`} x1={P[a][0]} y1={P[a][1]} x2={P[b][0]} y2={P[b][1]} />)}</g>
         {[0, 1, 3].map((i) => <circle key={`h${i}`} cx={P[i][0]} cy={P[i][1]} r="2.6" fill="var(--stone-a)" />)}
         <circle cx={P[5][0]} cy={P[5][1]} r="2.6" fill="var(--stone-b)" />
+      </>
+    );
+  } else if (kind === 'ur') {
+    const X = (c) => 5 + c * 6.8, Y = (r) => 8 + r * 8.4;
+    const cells = [...[0, 1, 2, 3, 6, 7].flatMap((c) => [[c, 0], [c, 2]]), ...[0, 1, 2, 3, 4, 5, 6, 7].map((c) => [c, 1])];
+    const rosettes = new Set(['0,0', '0,2', '6,0', '6,2', '3,1']);
+    body = (
+      <>
+        {cells.map(([c, r]) => (
+          <rect key={`${c}${r}`} x={X(c) - 3.1} y={Y(r) - 3.6} width="6.2" height="7.2" rx="0.8" fill={rosettes.has(`${c},${r}`) ? 'var(--primary)' : 'var(--point)'} fillOpacity={rosettes.has(`${c},${r}`) ? 0.35 : 1} stroke="var(--ink)" strokeWidth="0.6" />
+        ))}
+        <circle cx={X(1)} cy={Y(2)} r="2.3" fill="var(--stone-a)" />
+        <circle cx={X(5)} cy={Y(1)} r="2.3" fill="var(--stone-a)" />
+        <circle cx={X(2)} cy={Y(0)} r="2.3" fill="var(--stone-b)" />
       </>
     );
   } else if (kind === 'picaria') {

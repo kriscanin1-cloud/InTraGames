@@ -9,6 +9,10 @@
  * Finished games are scored here (win/loss/draw), so evaluate only has to judge unfinished positions.
  *
  * The side to move is taken from state.currentPlayer, so games where a player moves twice in a row work too.
+ *
+ * Games with chance (dice, sticks) also pass `chance(state)` (see src/fair.js): where it is not null a throw is due and the
+ * node is an average over the outcomes, weighted by `weights` (expectimax), not a choice of the player on turn. A throw uses up half a
+ * unit of depth (so a run of throws that pass the turn still ends).
  */
 
 export const LEVELS = {
@@ -27,6 +31,14 @@ const OUT_OF_TIME = Symbol('out of time');
 
 const resolveLevel = (level) => (typeof level === 'object' && level ? { ...LEVELS.medium, ...level } : LEVELS[level] ?? LEVELS[DEFAULT_LEVEL]);
 
+/** An index drawn with probability weights[k] / sum(weights). */
+function weightedIndex(weights, rng) {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let x = rng() * total;
+  for (let k = 0; k < weights.length; k++) { x -= weights[k]; if (x < 0) return k; }
+  return weights.length - 1;
+}
+
 function shuffled(items, rng) {
   const a = [...items];
   for (let i = a.length - 1; i > 0; i--) {
@@ -43,6 +55,8 @@ function shuffled(items, rng) {
 export function chooseMove(rules, state, level = DEFAULT_LEVEL, rng = Math.random) {
   const { depth: maxDepth, timeMs, blunder } = resolveLevel(level);
   const moves = rules.legalMoves(state);
+  const throwNow = rules.chance?.(state);
+  if (throwNow) return throwNow.base + weightedIndex(throwNow.weights, rng); // nobody chooses a throw: an outcome by its probability
   if (moves.length <= 1) return moves.length ? moves[0] : -1;
 
   const deadline = Date.now() + timeMs;
@@ -55,8 +69,19 @@ export function chooseMove(rules, state, level = DEFAULT_LEVEL, rng = Math.rando
 
   function search(s, depth, alpha, beta, ply) {
     if (s.gameOver) return terminal(s, ply);
-    if (depth === 0) return rules.evaluate(s);
+    if (depth <= 0) return rules.evaluate(s);
     if ((++nodes & 255) === 0 && Date.now() > deadline) throw OUT_OF_TIME;
+
+    const throwDue = rules.chance?.(s);
+    if (throwDue) {
+      // expectimax: the average of the outcomes (no pruning through an average, so each branch gets the full window)
+      const total = throwDue.weights.reduce((a, b) => a + b, 0);
+      let sum = 0;
+      throwDue.weights.forEach((w, k) => {
+        if (w > 0) sum += (w / total) * search(rules.applyMove(s, throwDue.base + k).newState, depth - 0.5, -Infinity, Infinity, ply + 1);
+      });
+      return sum;
+    }
 
     const maximizing = s.currentPlayer === 0;
     const children = rules.legalMoves(s).map((m) => ({ s: rules.applyMove(s, m).newState }));
