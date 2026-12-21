@@ -17,6 +17,13 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 - Yut-nori (East Asia, a race; online needs fair shared randomness, so it comes with wave 3). Seega (North Africa) is postponed: its custodian capture repeats Hnefatafl's.
 - Hnefatafl: measure the strength of the "Master" level (long games did not fit the time budget of the last check).
 
+## Computer player
+- **Explaining the computer's moves on a question-mark button.** The engine exists (`src/ai/explain.js`, `src/ai/explainText.js`, texts in
+  en/ru/de, tests in `explain.test.js`), but the always-visible card above the board and the line under every move in the history were
+  too noisy, so they are hidden behind `EXPLAIN_AI_MOVES` in `src/features.js` (off since 2026-12-21; the reasons are still computed
+  and kept with each history line). Wanted: a "?" button by the computer's last move (or on a history line) that opens the explanation
+  on request, then remove the checkbox and the switch. The computer's 1.2 s pause per move stays.
+
 ## Platform
 - **GameShell and the React Compiler rules** (eslint-plugin-react-hooks 7.1): 6 warnings in `GameShell.jsx` (setState
   inside effects, refs read during render, `Date.now()` in render). They work today; rework them (derive state instead of
