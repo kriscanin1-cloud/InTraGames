@@ -106,6 +106,8 @@
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
 }
 .btn:hover { border-color: var(--primary); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:disabled:hover { border-color: var(--line); }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
 .btn.primary:hover { background: var(--primary-strong); border-color: var(--primary-strong); }
 
