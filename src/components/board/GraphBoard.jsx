@@ -69,7 +69,7 @@ function pieceBody(shape = 'round', r, className) {
  *
  *   layout   { size: [w, h], nodes: [{ x, y, label? }], edges: [[a, b], ...], shape?: 'point' | 'square' | 'hex',
  *              pieceRadius?, cellRadius? (half a square, or the corner radius of a hexagon), hitRadius?,
- *              special?: { [node]: one of SPECIALS (throne, refuge, river, trap, den, rosette, castle, mountain) },
+ *              special?: { [node]: one of SPECIALS (throne, refuge, river, trap, den, rosette, castle, mountain, tray: a place that only counts pieces, Ur) },
  *              pieceKinds?: { [kind]: { text?, shape?, crown? } }  how pieces of each kind are drawn (see games/pieces.js),
  *              circuits?: [{ route: [{ p, around? }], tone: 'a' | 'b' }]  lines with corner loops (Surakarta), see routePath }
  *   pieces   one number per node: 0 empty, 1 = player 0, 2 = player 1, 3 = the king of player 1, 4 = the king of player 0,

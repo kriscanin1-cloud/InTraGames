@@ -5,7 +5,7 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 ## Games
 - **Next 30 games (plan of 2026-12-19, kept by the owner as "InTraGames: стратегия запуска следующих 30 игр", with a rules specification
   per game).** Four waves: 1) 13 games on the current engine, 2) 7 games that need piece kinds, special squares, a 4-row pit board and
-  a hex field, 3) 4 two-player chance games (fair dice online: commit-reveal per throw; **the platform is done**, 2026-12-21: `src/fair.js`, `chance(state)`, see ARCHITECTURE.md; the four games are still to do, one per branch), 4) 6 games for 3-4 players. One game per branch
+  a hex field, 3) 4 two-player chance games (fair dice online: commit-reveal per throw; **the platform is done**, 2026-12-21: `src/fair.js`, `chance(state)`, see ARCHITECTURE.md; the four games are one per branch: done 21 Royal Game of Ur (2026-12-21); next 22 Senet, 23 Tâb, 24 Sáhkku), 4) 6 games for 3-4 players. One game per branch
   and per pull request, in the order of the plan. Done: 1 Kōnane. Next: 2 Adugo, 3 Awithlaknannai Mosona, 4 Picaria, 5 Alquerque,
   6 Dara, 7 Yote, 8 Fox and Hounds, 9 Cờ gánh, 10 Bugha-shadara, 11 Corners, 12 Kongkak, 13 Pallanguzhi. Check every rule and the
   board size against the named source before the first commit; a reconstructed game is marked as such on its card.
@@ -28,8 +28,8 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 - **Подумать: остаточный риск честного жребия** (решение владельца 2026-12-21, не критично сейчас): бросающий узнаёт результат чуть раньше
   соперника и может выйти из игры или перестать ходить (перебросить он не может). Что обдумать: правило таймаута и сдачи (зависший игрок
   проигрывает), нужна ли серверная проверка (Cloud Function, тариф Blaze) и что это значит для рейтинга. Подробности: SECURITY.md, "Fair throws", F9.
-- **Fair throws, what is left** (platform done 2026-12-21, see SECURITY.md "Fair throws"): (1) the computer player needs expectimax at a throw before any chance game is
-  offered against it (`src/ai/search.js` is minimax); (2) the stalling of a player (never showing a value, never writing the throw) cannot be told from a lost
+- **Fair throws, what is left** (platform done 2026-12-21, see SECURITY.md "Fair throws"): (1) ~~the computer player needs expectimax at a throw~~ done with the first chance game: `chooseMove` takes `chance` in its rules and
+  averages at a throw (`src/ai/search.js`); (2) the stalling of a player (never showing a value, never writing the throw) cannot be told from a lost
   connection: needs the resign / timeout rule below, after which a stall counts as a loss; (3) wave 4 (3-4 players): seats 2 and 3 in `database.rules.json`
   and the transports, the check and the driver already take any number of seats; (4) the look of the dice or sticks and a throw animation belong to each game's board.
 - **GameShell and the React Compiler rules** (eslint-plugin-react-hooks 7.1): 6 warnings in `GameShell.jsx` (setState

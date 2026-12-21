@@ -286,3 +286,14 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - Open: F9 (stalling) is accepted; a timeout/resign rule is in the backlog. The computer's search treats a throw as a move it can choose, so a game with
   chance must bring its own expectimax before it offers play against the computer (docs/ARCHITECTURE.md).
 - `npm run security`, `npm test`, `npm run lint`, `npm run build` and `npm audit --omit=dev`: see the pull request.
+
+**2026-12-21 (wave 3, game 1: Royal Game of Ur, the first game with throws)**
+- New: `src/games/ur/` (rules, layout, texts, About, tests), the computer's expectimax (`chance` in `src/ai/search.js`), the dice strip (`ThrowDice`, React text only),
+  a `tray` special point, a glyph, take back for games with chance (`src/undo.js`). No change to `database.rules.json` (publish nothing), no new dependency, no new host, no CSP change.
+- The throw is the move `20 + k` of the log, checked by `verifySyncedState` against the commit-reveal values like in the fixture game; `src/games/ur/fair.test.js` plays whole games between
+  two clients through the in-memory backend and shows that a throw rewritten at the first throw or in mid-game stops the game (`unfair-throw`). A game has a proven end: 1,500 plies at most (the log limit is 5,000, a chain is 5,000 long), random games end in under 400.
+- Local play and the computer: the throw is drawn by `crypto.getRandomValues` (`localThrow`); `Math.random` appears only as the default `rng` of the search, which never draws a throw in the app.
+- Take back cannot be used to throw again: it keeps the throw and undoes the decision only (tested).
+- OWASP Top 10: A01 no new write path, rules unchanged; A02 no new cryptography (the secrets and the draw are the platform's); A03 the dice line, the history and the counts are React text nodes, no `innerHTML`/`eval` (grep);
+  A04 stalling stays F9, accepted; A05 no config change; A06/A08 lockfile unchanged, `npm audit --omit=dev` clean; A07 unchanged; A09 nothing logged; A10 n/a.
+- `npm test`: 944 pass; `npm run security`: 450 pass; `npm audit --omit=dev`: 0 vulnerabilities; `npm run lint`: 0 errors; `npm run build`: ok. Tried in a browser (an online game against a bot with a real commit-reveal, two whole games, and a game against the computer with take back).

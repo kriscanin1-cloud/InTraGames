@@ -1,5 +1,6 @@
 import GameShell from './GameShell';
 import GraphBoard from './board/GraphBoard';
+import ThrowDice from './board/ThrowDice';
 
 /**
  * Builds the page for a game played on a graph board (see GraphBoard). The rules module supplies, besides the usual
@@ -21,7 +22,7 @@ export default function createBoardGame({ slug, prefix, translations, logic, lay
   const labelOf = (i) => layout.nodes[i]?.label ?? String(i + 1);
   const hasScores = typeof logic.scores === 'function';
 
-  function Board({ state, seat = 0, legalMoves, onMove, landed, gt }) {
+  function Board({ state, seat = 0, legalMoves, onMove, landed, name1, name2, t, gt }) {
     const moves = legalMoves.map((m) => ({ ...logic.decodeMove(m), move: m }));
     const offBoard = moves.find((m) => m.to === null);
     return (
@@ -38,6 +39,7 @@ export default function createBoardGame({ slug, prefix, translations, logic, lay
         showLabels={layout.pointLabels !== false}
         ariaLabel={gt.boardLabel}
       />
+      {logic.diceView && <ThrowDice view={logic.diceView(state)} t={t.dice} names={[name1, name2]} />}
       {offBoard && onMove && (
         <div className="boardActions">
           <button type="button" className="btn primary" onClick={() => onMove(offBoard.move)}>{gt.endTurn}</button>
@@ -48,12 +50,15 @@ export default function createBoardGame({ slug, prefix, translations, logic, lay
   }
 
   // History entries are plain data (point indices); wording and names are produced when drawn.
-  const describeMove = (meta) => ({ player: meta.player, from: meta.from ?? null, to: meta.to ?? null, captured: meta.captured ?? 0, removed: !!meta.removed, mill: !!meta.mill });
-  const formatEntry = (e, { names }) => ({
+  // a throw of dice or sticks is a move of its own (`thrown`): "Name · 🎲 3", and a note when nothing could be moved
+  const describeMove = (meta) => ({ player: meta.player, from: meta.from ?? null, to: meta.to ?? null, captured: meta.captured ?? 0, removed: !!meta.removed, mill: !!meta.mill, ...(meta.thrown !== undefined ? { thrown: meta.thrown, noMove: !!meta.noMove } : {}), ...(meta.extraTurn ? { again: true } : {}) });
+  const formatEntry = (e, { names, t }) => e.thrown !== undefined
+    ? { title: `${names[e.player]} · 🎲 ${e.thrown}`, note: e.noMove ? t.dice.noMoveShort : '' }
+    : ({
     title: e.to === null
       ? `${names[e.player]} · ■`
       : `${names[e.player]} · ${e.removed ? '× ' : e.from === null ? '' : `${labelOf(e.from)} → `}${labelOf(e.to)}`,
-    note: e.mill ? '✦' : e.captured > 0 && !e.removed ? `+${e.captured}` : '',
+    note: e.mill ? '✦' : e.captured > 0 && !e.removed ? `+${e.captured}` : e.again ? '↻' : '',
   });
 
   return function BoardGame({ lang = 'en' }) {

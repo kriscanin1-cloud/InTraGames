@@ -47,7 +47,7 @@ export function createAiClient(slug, fallbackChoose, rules) {
     const fallback = () => {
       const move = fallbackChoose(state, level);
       let why = null;
-      try { why = move === -1 || !rules ? null : cleanWhy(explainMove(rules, state, move)); } catch { /* no explanation */ }
+      try { why = move === -1 || !rules || rules.chance ? null : cleanWhy(explainMove(rules, state, move)); } catch { /* no explanation */ }
       resolve({ move, why });
     };
     const w = getWorker();

@@ -73,6 +73,7 @@
 .cell.den, .point.den { fill: color-mix(in srgb, var(--accent) 34%, var(--raised)); stroke: var(--accent); stroke-width: 0.8; }
 .cell.rosette, .point.rosette { fill: color-mix(in srgb, var(--primary) 26%, var(--raised)); stroke: var(--primary); stroke-width: 0.8; }
 .cell.castle, .point.castle { fill: color-mix(in srgb, var(--ink) 16%, var(--raised)); stroke: var(--ink-soft); stroke-width: 0.8; }
+.cell.tray, .point.tray { fill: none; stroke: var(--muted); stroke-width: 0.5; stroke-dasharray: 1.4 1; }
 .cell.mountain, .point.mountain { fill: color-mix(in srgb, #7A6A55 32%, var(--raised)); stroke: #7A6A55; }
 .point.throne, .point.refuge { fill: color-mix(in srgb, var(--accent) 30%, var(--point)); stroke: var(--accent); stroke-width: 0.8; }
 /* a target or the last move stays visible on a special cell too */
