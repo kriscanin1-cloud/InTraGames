@@ -113,7 +113,7 @@
 .boardStores .boardDivider { margin: 4px 0; }
 .boardDivider { height: 1px; background: var(--line); margin: 4px 8px; }
 
-.bottomBar { display: flex; justify-content: center; }
+.bottomBar { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; }
 .btn {
   font-family: var(--sans); font-size: 0.95rem; font-weight: 500;
   min-height: 44px; padding: 0 1.4rem; border-radius: 10px;
@@ -121,6 +121,8 @@
   border: 1px solid var(--line); background: var(--surface); color: var(--ink);
 }
 .btn:hover { border-color: var(--primary); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn:disabled:hover { border-color: var(--line); }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
 .btn.primary:hover { background: var(--primary-strong); border-color: var(--primary-strong); }
 

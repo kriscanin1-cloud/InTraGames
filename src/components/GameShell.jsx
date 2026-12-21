@@ -14,6 +14,7 @@ import { createAiClient } from '../ai/client';
 import { explainReasons } from '../ai/explainText';
 import { useNavigate } from 'react-router-dom';
 import { progress, replay } from '../progress';
+import { takeBack } from '../undo';
 import { games as allGames } from '../games/registry';
 import { appText, gameTitle } from '../appText';
 import { getTransport } from '../online/transport';
@@ -192,6 +193,28 @@ export default function GameShell({
     setAiWhy(null);
     if (newNames) setNames(newNames);
   }, [initialState, abandonLocal]);
+
+  // Take back (against the computer only): the person's last turn goes together with the computer's replies.
+  // Never online (the opponent has seen the move) and never in a finished game (its result is already in the statistics).
+  const backTarget = useMemo(
+    () => (mode === 'ai' && !isOnline && !blocker ? takeBack({ initialState, applyMove }, moveLog, humanSeat) : null),
+    [mode, isOnline, blocker, initialState, applyMove, moveLog, humanSeat],
+  );
+  const handleTakeBack = useCallback(() => {
+    if (!backTarget) return;
+    const { length, state: backState } = backTarget;
+    setAiThinking(false); // a reply the computer is still working out is thrown away (the effect below is cancelled)
+    setMoveLog((log) => log.slice(0, length));
+    setHistory((h) => h.slice(0, length));
+    setState(backState);
+    setAnimating([]);
+    setLanded([]);
+    setAiWhy(null);
+    if (length === 0) { // no move left: nothing to resume after a reload
+      const cg = progress.currentGame();
+      if (cg && cg.slug === slug && cg.mode !== 'online') progress.setCurrentGame(null);
+    }
+  }, [backTarget, slug]);
 
   const handleModalStart = useCallback((n1, n2) => {
     prefs.setName(n1);
@@ -549,9 +572,16 @@ export default function GameShell({
             {t.leaveRoom}
           </button>
         ) : (
-          <button className="btn primary" onClick={() => (mode === 'pvp' ? setShowModal(true) : resetGame())}>
-            {t.newGame}
-          </button>
+          <>
+            {mode === 'ai' && (
+              <button className="btn" onClick={handleTakeBack} disabled={!backTarget} title={t.takeBackHint}>
+                {t.takeBack}
+              </button>
+            )}
+            <button className="btn primary" onClick={() => (mode === 'pvp' ? setShowModal(true) : resetGame())}>
+              {t.newGame}
+            </button>
+          </>
         )}
       </div>
 
