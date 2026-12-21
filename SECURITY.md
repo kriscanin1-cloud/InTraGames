@@ -29,7 +29,54 @@ no secrets in the repository or the bundle other than the public Firebase web co
    `state` can only be written by the player whose turn it is, when the game is not over, with `seq = previous + 1`.
 2. **Peer verification** (`src/security.js`): the receiving client re-plays the move and compares states. Because every game's `applyMove` is pure and deterministic
    (enforced by `src/games/contract.test.js`), a tampered client cannot make an impossible position look legitimate.
-3. **Not covered**: timing (nothing stops a player from never moving) and collusion. A real authoritative server (Cloud Functions on the Blaze plan) would close these.
+3. **Throws** (games with dice or sticks): commit-reveal with hash chains, see "Fair throws" below; the result is checked from the log like any move.
+4. **Not covered**: timing (nothing stops a player from never moving) and collusion. A real authoritative server (Cloud Functions on the Blaze plan) would close these.
+
+## Fair throws: dice and throwing sticks (threat model)
+
+Chance games (wave 3 of the plan: races with dice or sticks) need a throw that **neither player can choose, predict or
+change**, with no server of our own to throw for them. The scheme is commit-reveal with hash chains (`src/fair.js`,
+`src/online/fairPlay.js`, checked in `verifySyncedState`); the decision to use it instead of a Cloud Function (needs the paid
+Blaze plan) or a public randomness beacon (a third-party dependency and CSP change) was taken by the owner on 2026-12-21.
+
+**How it works.** When a player takes a seat they pick a random 32-byte secret `r` and build a chain `e[5000] = r`,
+`e[k] = H(e[k+1])` with `H` = SHA-256 (domain-separated). The anchor `e[0]` is written into the seat (`player0/commit`,
+`player1/commit`); the database rules make it immutable. For the throw at log position `i` every player shows `e[i+1]`
+(`fair/<i>/<seat>`, write-once). Anyone checks a value by hashing it forward to the last value they know. The result is
+`SHA-256("throw" | game | code | i | reveals of all seats)` reduced by the weights of the throw (four sticks: 1-4-6-4-1), and it
+is written into the move log as an ordinary move, which every client re-plays and compares with the reveals. The rules let the
+player who throws show his value only after the others have shown theirs.
+
+**Assumptions.** SHA-256 is one-way and collision-resistant; `crypto.getRandomValues` works on the device of an honest player;
+each player controls only their own client and seat; whoever has the room code can read everything in the room (already so).
+
+| # | Threat | Defence | Residual |
+|---|--------|---------|----------|
+| F1 | The roller picks his value after seeing the other's | His value for each position is fixed by his commitment (the one preimage that hashes down to his anchor); there is nothing to pick. The rules also make him show last. | None |
+| F2 | The other player predicts or picks his value to steer the throw | Same: committed in advance; and he does not know the roller's value, which decides the result as much as his own | None |
+| F3 | The roller writes a different result into the log | Every client re-plays the log and recomputes each throw from the reveals; a different result is `unfair-throw` and stops the game | The cheater ends the game; nothing is won |
+| F4 | A made-up, missing, swapped or old reveal; a reveal of another position or another room | Verified against the chain (position-bound, in order, once); the result also hashes game, room code and position, so the same values give other throws elsewhere | None |
+| F5 | Changing the commitment mid-game (leave and re-take the seat) | The rules keep a commitment fixed while the seat exists; a new one makes every reveal shown so far fail, so the game stops instead of continuing with other throws | Griefing only |
+| F6 | Copying the other's commitment | Equal commitments are refused | None |
+| F7 | Preparing a secret in advance (grinding), as seat 1 who sees seat 0's anchor | Impossible to use: the result depends on values behind the other's anchor that nobody can compute. The guest commits before any value of the host is shown | None |
+| F8 | A client with a weak random generator | It only makes its own values guessable; the result still depends on the other player's. Browsers' `crypto.getRandomValues` is used, never `Math.random` | None |
+| F9 | **Selective stalling**: the roller (who learns the result a moment before everyone else) stops playing when he dislikes it; or the other player stops showing values | Cannot re-roll: the value of a position is fixed, waiting changes nothing, a new room is a new game for him alone. A stalling non-roller learns nothing by it. It is the same as leaving the game, which already exists (see the trust model) | **Accepted.** A stalled game cannot be finished. With a rating or a timeout rule a stall must count as a loss; that needs the resign path in docs/BACKLOG.md. Only a server (Cloud Function) would remove it |
+| F10 | Writing junk into the new `fair` node | Per seat and position: 64 hex digits, once, only for the position the game is at, only while the game runs. At most 2 x 5000 short strings, like the move log | Same order as the log |
+| F11 | Forcing a client to work for long | A reveal is checked by hashing at most the gap since the last reveal; the whole log costs at most 5,000 hashes per seat (about 50 ms); the log limit of 5,000 is unchanged and tested to equal the chain length | None |
+| F12 | The secret leaks (XSS, someone with the device) | It is kept in the browser's `localStorage` with the seat, so a reload can go on. Whoever has it can predict the owner's later values, and as roller the other player could then predict throws. CSP forbids injected script; the secret never goes to the database or the network | A compromised browser is out of scope (it can play any move too) |
+| F13 | A client that does not know the protocol (an old version) | It cannot join a game with chance: a room without commitments is refused by the guest's client, and the host's client stops when the guest has none | None |
+| F14 | Bias of the draw | 256-bit digest modulo a total of at most 65,536: bias below 2^-239. Tested by a chi-squared-style check on 24,000 draws | None |
+| F15 | Ambiguous hash input (moving bytes between fields) | Fields are separated by NUL, game ids and room codes cannot contain NUL, reveals are fixed-length; tested | None |
+| F16 | Local games (hot-seat, computer) | No opponent to be fair to; throws come from `crypto.getRandomValues` on the device | A person can change their own offline game with developer tools, as before |
+
+Not part of the scheme: the computer opponent does not take part in commit-reveal (it throws locally); a cheating **seat owner of
+both seats** gains nothing (one person against themselves); three or four players (wave 4) use the same scheme with one
+commitment and one reveal per seat (the check and the hash already take any number of seats; the database rules and the
+transport need seats 2 and 3 then).
+
+**What is new on the network and the page:** one new database node (`fair`), one new field in each seat (`commit`); no new
+hosts, no change to the CSP, no new dependency (SHA-256 is a small synchronous implementation tested against the platform's
+on 300 lengths, because the log is checked synchronously and Web Crypto is asynchronous).
 
 ## Deployment checklist (manual steps)
 
@@ -48,7 +95,10 @@ Do these in order. The new code uses `rooms/<game>/<code>` and anonymous auth, s
 5. **GitHub → Settings**: enable Dependabot alerts, secret scanning with push protection, branch protection on `main` (require the CI check), two-factor authentication on your account.
 6. **Old rooms (automatic cleanup)**: Realtime Database has no TTL. A lobby nobody joined is removed by the server the moment its creator disconnects, a guest or creator who presses *Leave room* removes their seat/room, and everything else is swept daily by `.github/workflows/cleanup-rooms.yml` (lobby 2 h, finished game 1 h, idle game 24 h). To enable the sweep: Firebase console → Project settings → *Service accounts* → *Generate new private key*, then add the file's full JSON as GitHub secret `FIREBASE_SERVICE_ACCOUNT` (the workflow also needs the existing `VITE_FIREBASE_DATABASE_URL`). Run it once from the Actions tab (*Run workflow*) and check the log. Keep the key out of the repository; the Admin SDK is installed only inside that workflow.
 
-**After updating from an older version**, re-publish `database.rules.json`: it gained a per-player `online` flag (presence) and `state.updatedAt`.
+**After updating from an older version**, re-publish `database.rules.json`: it gained a per-player `online` flag (presence) and `state.updatedAt`, and (fair throws) `player0/commit`, `player1/commit` and the `fair` node.
+Check in the Rules Playground (the simulator in `src/rules.test.js` accepts them, the console is the final word, above all for the expression `... + ''` that turns the move counter into the key of a reveal):
+   - as the guest (seat 1) in a room where the host is on turn, write `fair/0/1` = 64 hex digits when `state/seq` is 0 -> allowed; the same as the host (`fair/0/0`) before that -> denied; `fair/1/1` -> denied
+   - a second write of the same `fair/<i>/<seat>` -> denied; `player0/commit` of a running room -> denied
 
 ## Security checks (repeat after every big change)
 
@@ -219,3 +269,20 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - Shared code: `createPitGame.jsx` renders choice buttons from `logic.CHOICES` as plain React text (no HTML injection); `contract.test.js` checks the pit owner only for pit moves.
 - `npm audit --omit=dev`: 0 vulnerabilities; no new dependencies, no secrets, no CSP change.
 - `npm run security`: 360 pass; `npm audit --omit=dev`: 0 vulnerabilities; strength: 16/16 wins vs random.
+
+**2026-12-21 (wave 3: fair throws for dice and sticks)**
+- New: `src/fair.js` (hash chain, reveals, throw), `src/online/fairPlay.js` (the two sides of a throw), a `chance(state)` export for games, the
+  check of throws in `verifySyncedState`, `commit` per seat and the `fair` node in `database.rules.json` (**publish the rules**), `pushReveal`
+  in both transports, and the Throw button and local throws in `GameShell`. No game uses it yet: the first chance game (wave 3) does. Full threat model above.
+- Deeper review for this change (beyond OWASP): ordering of reveals (the rules and the memory transport both make the roller go last); reuse of a
+  reveal for another position, room or seat; changing the commitment by leaving and re-joining; equal commitments; wrong-length or upper-case hex;
+  throw written in the log that differs from the reveals, also when the rest of the log is rewritten consistently; reveals missing from the room;
+  a log checked incrementally with changed commitments; bias and distribution of the draw; rules simulator: stranger, third seat, subtree writes,
+  overwrite, delete, wrong position, before the guest sits, after the game ends, plain rooms.
+- OWASP Top 10 pass: A01 (access) new write rules are per seat owner, write-once, position-bound, covered in `src/rules.test.js`; A02 (cryptography)
+  secrets from `crypto.getRandomValues`, SHA-256 with domain separation, no `Math.random` (grep), secret stays in `localStorage` only; A03 no `innerHTML`/`eval`
+  (grep), reveals are fixed-format hex checked by the rules and by `isHex32`; A04 (insecure design) the throw is verified by peers, stalling documented (F9); A05 CSP and
+  referrer policy unchanged, no new host; A06/A08 no new dependency, lockfile unchanged; A07 seats still bound to the anonymous uid; A09 nothing is logged; A10 n/a.
+- Open: F9 (stalling) is accepted; a timeout/resign rule is in the backlog. The computer's search treats a throw as a move it can choose, so a game with
+  chance must bring its own expectimax before it offers play against the computer (docs/ARCHITECTURE.md).
+- `npm run security`, `npm test`, `npm run lint`, `npm run build` and `npm audit --omit=dev`: see the pull request.

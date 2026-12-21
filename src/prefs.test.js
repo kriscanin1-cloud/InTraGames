@@ -53,6 +53,18 @@ test('session round trip rejects malformed data', () => {
   assert.equal(p.getSession('toguz'), null);
 });
 
+test('the saved seat of a game with chance keeps its fair-throw secret, and nothing else that is not a secret', () => {
+  const s = memory();
+  const p = createPrefs(s);
+  const secret = 'ab'.repeat(32);
+  p.setSession('dice', { code: 'ABCD23', seat: 0, secret });
+  assert.deepEqual(p.getSession('dice'), { code: 'ABCD23', seat: 0, secret });
+  for (const bad of ['short', 'AB'.repeat(32), 42, null, { x: 1 }]) {
+    s.setItem('intragames:session:dice', JSON.stringify({ code: 'ABCD23', seat: 0, secret: bad }));
+    assert.deepEqual(p.getSession('dice'), { code: 'ABCD23', seat: 0 }, `ignored: ${JSON.stringify(bad)}`);
+  }
+});
+
 test('works with no storage at all and with storage that throws', () => {
   const none = createPrefs(null);
   none.setLang('ru'); none.setName('A'); none.setSound(false);

@@ -20,6 +20,9 @@
             "uid": {
               ".validate": "newData.isString() && newData.val() === auth.uid"
             },
+            "commit": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+            },
             "$other": {
               ".validate": false
             },
@@ -39,6 +42,9 @@
             },
             "uid": {
               ".validate": "newData.isString() && newData.val() === auth.uid"
+            },
+            "commit": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
             },
             "$other": {
               ".validate": false
@@ -103,6 +109,21 @@
                 "$c": {
                   ".validate": "$c.matches(/^[A-Za-z0-9]{1,16}$/) && !newData.hasChildren() && (newData.isNumber() ? (newData.val() >= -1000000 && newData.val() <= 1000000) : (newData.isBoolean() || (newData.isString() && newData.val().length <= 12)))"
                 }
+              }
+            }
+          },
+          "fair": {
+            "$i": {
+              "0": {
+                ".write": "auth != null && !data.exists() && root.child('rooms').child($game).child($code).child('player0/uid').val() === auth.uid && root.child('rooms').child($game).child($code).child('player1').exists() && root.child('rooms').child($game).child($code).child('state/gameOver').val() !== true && $i === root.child('rooms').child($game).child($code).child('state/seq').val() + '' && (root.child('rooms').child($game).child($code).child('state/currentPlayer').val() !== 0 || root.child('rooms').child($game).child($code).child('fair').child($i).child('1').exists())",
+                ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/) && $i.matches(/^[0-9]{1,4}$/)"
+              },
+              "1": {
+                ".write": "auth != null && !data.exists() && root.child('rooms').child($game).child($code).child('player1/uid').val() === auth.uid && root.child('rooms').child($game).child($code).child('player0').exists() && root.child('rooms').child($game).child($code).child('state/gameOver').val() !== true && $i === root.child('rooms').child($game).child($code).child('state/seq').val() + '' && (root.child('rooms').child($game).child($code).child('state/currentPlayer').val() !== 1 || root.child('rooms').child($game).child($code).child('fair').child($i).child('0').exists())",
+                ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/) && $i.matches(/^[0-9]{1,4}$/)"
+              },
+              "$other": {
+                ".validate": false
               }
             }
           },

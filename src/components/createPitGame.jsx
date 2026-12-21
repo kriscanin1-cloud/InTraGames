@@ -123,6 +123,7 @@ export default function createPitGame({ slug, prefix, translations, logic, rules
         initialState={logic.initialState}
         applyMove={logic.applyMove}
         aiChooseMove={logic.aiChooseMove}
+        chance={logic.chance}
         legalMoves={logic.legalMoves}
         isLegalMove={logic.isLegalMove}
         getScores={logic.scores ?? ((st) => st.kazans)}

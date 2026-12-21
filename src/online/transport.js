@@ -11,9 +11,11 @@
  *   {
  *     state:     object | null,                          // game state incl. sync metadata (seq, lastMove, updatedAt)
  *     players:   [Player | null, Player | null],         // seat 0 = creator, seat 1 = guest
+ *     fair:      { [logPosition]: [hex | null, hex | null] },   // reveals of the throws (games with chance only), see src/fair.js
  *     createdAt: number,
  *   }
- *   Player = { name: string, uid: string, online: boolean }   // online is true unless the backend says otherwise
+ *   Player = { name: string, uid: string, online: boolean, commit?: hex }   // online is true unless the backend says otherwise;
+ *                                                                          // commit: the seat's commitment of a game with chance
  *
  * Methods (all async unless noted). Errors use `error.code`:
  *   'full'        the seat was taken first
@@ -22,10 +24,14 @@
  *   'offline'     could not reach the backend
  *
  *   signIn()                                  -> { uid }          anonymous identity; same uid across reloads
- *   createRoom({ game, code, name, state })   -> void             seat 0, writes the initial state
+ *   createRoom({ game, code, name, state, commit? })   -> void     seat 0, writes the initial state (and the seat's commitment)
  *   getRoom({ game, code })                   -> Room | null
- *   joinRoom({ game, code, name })            -> void             seat 1; throws code 'full' if taken
+ *   joinRoom({ game, code, name, commit? })   -> void             seat 1 (with its commitment); throws code 'full' if taken
  *   pushState({ game, code }, state)          -> void             throws 'rejected' when the backend refuses
+ *   pushReveal({ game, code }, index, seat, hex) -> void          show my chain element for the throw at log position `index`;
+ *                                                                the backend accepts it only once, for the position the game is at,
+ *                                                                from the seat's own user, and from the player who throws only
+ *                                                                after all the others have shown theirs. Throws 'rejected' otherwise.
  *   subscribe({ game, code }, handlers)       -> unsubscribe()    (sync)
  *        handlers.onRoom(room | null)         null = the room was deleted
  *        handlers.onConnection(boolean)       backend reachable or not
@@ -36,7 +42,7 @@
  */
 
 export const TRANSPORT_METHODS = [
-  'signIn', 'createRoom', 'getRoom', 'joinRoom', 'pushState',
+  'signIn', 'createRoom', 'getRoom', 'joinRoom', 'pushState', 'pushReveal',
   'subscribe', 'setPresence', 'armLobbyCleanup', 'disarmLobbyCleanup', 'leaveRoom',
 ];
 

@@ -1,14 +1,17 @@
 import { ref, set, get, remove, onValue, onDisconnect } from 'firebase/database';
 import { db, ensureAuth } from '../firebase';
 import { roomPath } from '../security';
+import { isHex32 } from '../fair';
+import { normalizeFair } from './fairRoom';
 import { assertTransport, transportError } from './transport';
 
 function toRoom(data) {
   if (!data) return null;
-  const player = (p) => (p && p.name ? { name: String(p.name), uid: String(p.uid ?? ''), online: p.online !== false } : null);
+  const player = (p) => (p && p.name ? { name: String(p.name), uid: String(p.uid ?? ''), online: p.online !== false, ...(isHex32(p.commit) ? { commit: p.commit } : {}) } : null);
   return {
     state: data.state ?? null,
     players: [player(data.player0), player(data.player1)],
+    fair: normalizeFair(data.fair),
     createdAt: data.createdAt ?? 0,
   };
 }
@@ -23,12 +26,12 @@ export function createFirebaseTransport() {
       return { uid: user.uid };
     },
 
-    async createRoom({ game, code, name, state }) {
+    async createRoom({ game, code, name, state, commit }) {
       const { uid } = await this.signIn();
       try {
         await set(roomRef({ game, code }), {
           state,
-          player0: { name, uid },
+          player0: { name, uid, ...(commit ? { commit } : {}) },
           createdAt: Date.now(),
         });
       } catch {
@@ -41,11 +44,11 @@ export function createFirebaseTransport() {
       return toRoom((await get(roomRef(r))).val());
     },
 
-    async joinRoom({ game, code, name }) {
+    async joinRoom({ game, code, name, commit }) {
       const { uid } = await this.signIn();
       try {
         // the rules only allow filling an empty seat, so a lost race lands here
-        await set(ref(db, `${roomPath(game, code)}/player1`), { name, uid });
+        await set(ref(db, `${roomPath(game, code)}/player1`), { name, uid, ...(commit ? { commit } : {}) });
       } catch {
         throw transportError('full');
       }
@@ -54,6 +57,15 @@ export function createFirebaseTransport() {
     async pushState(r, state) {
       try {
         await set(ref(db, `${roomPath(r.game, r.code)}/state`), state);
+      } catch {
+        throw transportError('rejected');
+      }
+    },
+
+    async pushReveal(r, index, seat, hex) {
+      if (!Number.isInteger(index) || index < 0 || index > 9999 || (seat !== 0 && seat !== 1)) throw transportError('rejected');
+      try {
+        await set(ref(db, `${roomPath(r.game, r.code)}/fair/${index}/${seat}`), hex);
       } catch {
         throw transportError('rejected');
       }
