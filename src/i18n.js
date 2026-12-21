@@ -1,3 +1,12 @@
+/** Russian plural form: 1 камень, 2 камня, 5 камней. */
+const plural = (n, one, few, many) => {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+};
+
 export const translations = {
   en: {
     // Platform UI
@@ -49,6 +58,29 @@ export const translations = {
     turn2: (name) => `${name}'s turn`,
     yourTurn: 'Your turn',
     turnAI: 'AI thinking...',
+    // Why the computer played a move (src/ai/explain.js). `u` is 'stones' (pit games) or 'pieces' (board games).
+    explain: {
+      title: 'Why this move',
+      toggle: 'Explain AI moves',
+      win: () => 'Wins the game',
+      draw: () => 'Ends the game in a draw',
+      capture: (n, u) => (u === 'stones' ? `Takes ${n} ${n === 1 ? 'stone' : 'stones'}` : `Captures ${n} ${n === 1 ? 'piece' : 'pieces'}`),
+      flip: (n) => `Turns ${n} ${n === 1 ? 'piece' : 'pieces'} to its side`,
+      mill: () => 'Closes a mill',
+      den: () => "Enters the opponent's den",
+      check: () => 'Gives check',
+      promote: () => 'Promotes a piece',
+      tuz: () => 'Makes a new tuz',
+      again: () => 'Gets another turn',
+      defend: (n) => `Parries your threat to take ${n}`,
+      threat: (n) => `Threatens to take ${n} next turn`,
+      safe: () => 'Leaves you nothing to capture',
+      limits: (n) => `Limits your best capture to ${n}`,
+      forced: () => 'Leaves you only one move',
+      restrict: (n) => `Leaves you only ${n} ${n === 1 ? 'move' : 'moves'}`,
+      home: () => 'Last stone stays in its own pit',
+      position: () => 'Improves its position',
+    },
     tuzDeclared: '✦ New Tuz!',
     toKazan: 'to kazan',
     extraTurn: 'another turn',
@@ -123,6 +155,31 @@ export const translations = {
     turn2: (name) => `Ход: ${name}`,
     yourTurn: 'Ваш ход',
     turnAI: 'ИИ думает...',
+    // Почему компьютер сыграл этот ход (src/ai/explain.js). `u`: 'stones' (игры с лунками) или 'pieces' (доски).
+    explain: {
+      title: 'Почему такой ход',
+      toggle: 'Объяснять ходы ИИ',
+      win: () => 'Выигрывает партию',
+      draw: () => 'Заканчивает партию вничью',
+      capture: (n, u) => (u === 'stones'
+        ? `Забирает ${n} ${plural(n, 'камень', 'камня', 'камней')}`
+        : `Берёт ${n} ${plural(n, 'фишку', 'фишки', 'фишек')}`),
+      flip: (n) => `Переворачивает ${n} ${plural(n, 'фишку', 'фишки', 'фишек')} на свою сторону`,
+      mill: () => 'Собирает мельницу',
+      den: () => 'Входит в логово соперника',
+      check: () => 'Ставит шах',
+      promote: () => 'Повышает фигуру',
+      tuz: () => 'Создаёт новый туз',
+      again: () => 'Получает ещё один ход',
+      defend: (n) => `Отражает вашу угрозу взять ${n}`,
+      threat: (n) => `Угрожает взять ${n} следующим ходом`,
+      safe: () => 'Не оставляет вам взятий',
+      limits: (n) => `Ограничивает ваше лучшее взятие до ${n}`,
+      forced: () => 'Оставляет вам единственный ход',
+      restrict: (n) => `Оставляет вам всего ${n} ${plural(n, 'ход', 'хода', 'ходов')}`,
+      home: () => 'Последний камень остаётся в его же лунке',
+      position: () => 'Улучшает свою позицию',
+    },
     tuzDeclared: '✦ Новый туз!',
     toKazan: 'в казан',
     extraTurn: 'ещё ход',
@@ -197,6 +254,29 @@ export const translations = {
     turn2: (name) => `${name} ist dran`,
     yourTurn: 'Sie sind dran',
     turnAI: 'KI denkt...',
+    // Warum der Computer diesen Zug gespielt hat (src/ai/explain.js). `u`: 'stones' (Mulden-Spiele) oder 'pieces' (Brettspiele).
+    explain: {
+      title: 'Warum dieser Zug',
+      toggle: 'KI-Züge erklären',
+      win: () => 'Gewinnt die Partie',
+      draw: () => 'Beendet die Partie remis',
+      capture: (n, u) => (u === 'stones' ? `Nimmt ${n} ${n === 1 ? 'Stein' : 'Steine'}` : `Schlägt ${n} ${n === 1 ? 'Figur' : 'Figuren'}`),
+      flip: (n) => `Dreht ${n} ${n === 1 ? 'Figur' : 'Figuren'} auf seine Seite`,
+      mill: () => 'Schließt eine Mühle',
+      den: () => 'Betritt die gegnerische Höhle',
+      check: () => 'Bietet Schach',
+      promote: () => 'Befördert eine Figur',
+      tuz: () => 'Macht einen neuen Tuz',
+      again: () => 'Zieht noch einmal',
+      defend: (n) => `Wehrt Ihre Drohung ab, ${n} zu nehmen`,
+      threat: (n) => `Droht, im nächsten Zug ${n} zu nehmen`,
+      safe: () => 'Lässt Ihnen nichts zu schlagen',
+      limits: (n) => `Begrenzt Ihren besten Schlag auf ${n}`,
+      forced: () => 'Lässt Ihnen nur einen Zug',
+      restrict: (n) => `Lässt Ihnen nur ${n} ${n === 1 ? 'Zug' : 'Züge'}`,
+      home: () => 'Der letzte Stein bleibt in der eigenen Mulde',
+      position: () => 'Verbessert seine Stellung',
+    },
     tuzDeclared: '✦ Neuer Tuz!',
     toKazan: 'in Kazan',
     extraTurn: 'noch ein Zug',
