@@ -23,7 +23,7 @@ function Choice({ id, label, value, options, onChange }) {
  * the side (games whose sides differ), the computer's level, the board's view (two players at one screen), sound.
  * `t` is the interface text (src/i18n.js), `gt` the game's own texts. Changes apply at once; the sheet stays open until closed.
  */
-export default function GameSettings({ t, gt, mode, onMode, isOnline, humanSeat, onSide, level, onLevel, explainOn, onExplain, followTurn, onFollowTurn, soundOn, onSound, onClose }) {
+export default function GameSettings({ t, gt, mode, onMode, isOnline, humanSeat, onSide, level, onLevel, explainOn, onExplain, showExplain, followTurn, onFollowTurn, soundOn, onSound, onClose }) {
   const ref = useDialog(onClose);
   const g = t.gameSettings;
   const vsComputer = mode === 'ai' && !isOnline;
@@ -48,10 +48,10 @@ export default function GameSettings({ t, gt, mode, onMode, isOnline, humanSeat,
         {vsComputer && (
           <>
             <Choice id="gs-level" label={t.level.label} value={level} onChange={onLevel} options={['easy', 'medium', 'hard'].map((id) => [id, t.level[id]])} />
-            <label className={styles.check}>
+            {showExplain && <label className={styles.check}>
               <input type="checkbox" checked={explainOn} onChange={(e) => onExplain(e.target.checked)} />
               <span>{t.explain.toggle}</span>
-            </label>
+            </label>}
           </>
         )}
 
