@@ -297,3 +297,10 @@ Run `npm run security` (dependency audit, then the rules attacks in `src/rules.t
 - OWASP Top 10: A01 no new write path, rules unchanged; A02 no new cryptography (the secrets and the draw are the platform's); A03 the dice line, the history and the counts are React text nodes, no `innerHTML`/`eval` (grep);
   A04 stalling stays F9, accepted; A05 no config change; A06/A08 lockfile unchanged, `npm audit --omit=dev` clean; A07 unchanged; A09 nothing logged; A10 n/a.
 - `npm test`: 944 pass; `npm run security`: 450 pass; `npm audit --omit=dev`: 0 vulnerabilities; `npm run lint`: 0 errors; `npm run build`: ok. Tried in a browser (an online game against a bot with a real commit-reveal, two whole games, and a game against the computer with take back).
+
+**2026-12-21 (wave 3, game 2: Senet)**
+- New game folder `src/games/senet/` (rules, layout, texts, About, tests) and small shared parts: sticks in `ThrowDice` (React/SVG, no HTML), a `senet` catalog glyph, `fixedView` in a layout (the board is not turned). No change to `database.rules.json`, no new dependency, no new host, no CSP change.
+- `npm test`: 980 pass; `npm audit --omit=dev`: 0 vulnerabilities; lint 0 errors; build ok. Tried in a browser: an online game against a bot with a real commit-reveal (80+ throws).
+- State: `board` (30 small integers), `off` (2), a few counters; a move is a throw (20..24) or `100 + from * 32 + to` (at most 1059), inside 0..99999. Online the throw is the platform's commit-reveal; `src/games/senet/fair.test.js` plays whole games between two clients and shows that a throw rewritten at the first throw or in mid-game stops the game (`unfair-throw`). A game has a proven end: 2,000 plies at most (the log limit is 5,000, a chain is 5,000 long); random games end in under 450.
+- OWASP Top 10: A01 no new write path, rules unchanged; A02 no new cryptography; A03 all text is React text nodes, no `innerHTML`/`eval` (grep); A04 stalling stays F9, accepted; A05 no config change; A06/A08 lockfile unchanged, `npm audit --omit=dev` clean; A07 unchanged; A09 nothing logged; A10 n/a.
+
