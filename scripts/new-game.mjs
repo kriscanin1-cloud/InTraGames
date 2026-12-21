@@ -124,6 +124,19 @@ export function aiChooseMove(state, level = DEFAULT_LEVEL, rng = Math.random) {
 
 export const ${ident} = { en: make('en'), ru: make('ru'), de: make('de') };
 `,
+  'about.js': `// "About the game": history, meaning and cultural context (en/ru/de), loaded when the player opens "About".
+// Write about the people, culture, region and era, never a modern state (npm test refuses state names).
+// Say honestly what is known and what is reconstructed or disputed in "note". List the sources you used.
+const make = (lang) => ({
+  sections: [
+    { title: 'TODO history (' + lang + ')', text: 'TODO (' + lang + '): where, among which people and when the game is documented.' },
+    { title: 'TODO meaning (' + lang + ')', text: 'TODO (' + lang + '): what the game means in its culture, and what the name means.' },
+  ],
+  note: 'TODO (' + lang + '): what is known, what is reconstructed, what is disputed.',
+});
+
+export default { sources: ['TODO: author, title, year'], en: make('en'), ru: make('ru'), de: make('de') };
+`,
   'rulesVisuals.js': `// One illustration per rules step (same count as rulesSteps in i18n.js). Rows are drawn left to right.
 // board: { values, source: [i], landed: [i], capture: [i], tuz: [i] }   score: { a, b }
 const four = Array(6).fill(4);

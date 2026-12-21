@@ -1,0 +1,13 @@
+.modal { max-width: 560px; align-items: stretch; }
+.gameName { text-align: center; font-size: 0.85rem; color: var(--accent); margin-top: -0.6rem; }
+.status { text-align: center; color: var(--muted); font-size: 0.9rem; }
+.body { display: flex; flex-direction: column; gap: 1.1rem; }
+.section { display: flex; flex-direction: column; gap: 0.45rem; }
+.heading { font-family: 'Philosopher', serif; font-size: 1.15rem; font-weight: 600; color: var(--ink); }
+.text { font-size: 0.9rem; line-height: 1.7; color: var(--ink); font-weight: 300; }
+.note { border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 1rem; background: color-mix(in srgb, var(--stone-a) 14%, var(--surface)); display: flex; flex-direction: column; gap: 0.4rem; }
+.noteTitle { font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+.note .text { color: var(--muted); font-size: 0.85rem; }
+.sources { font-size: 0.8rem; color: var(--muted); }
+.sources summary { cursor: pointer; font-weight: 500; min-height: 32px; display: flex; align-items: center; }
+.sources ul { margin: 0.3rem 0 0 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; line-height: 1.5; }

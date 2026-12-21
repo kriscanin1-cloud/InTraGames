@@ -135,6 +135,49 @@ export function validateScenarios(scenarios, slug, stepCount) {
   return errors;
 }
 
+/**
+ * about.js: the "About the game" dialog (history, meaning, cultural context), loaded on demand by AboutModal.
+ *   { sources: ['Author, title (year)', ...],
+ *     en: { sections: [{ title, text }], note },  ru: {...},  de: {...} }
+ * `text` may hold several paragraphs separated by a blank line. `note` says honestly what is known and what is
+ * reconstructed or disputed (every game has something). Games are described by the people, culture, region and era
+ * they belong to, never by a modern state (see MODERN_STATES), so no text ties a game to a country of today.
+ */
+export const ABOUT_MIN_SECTIONS = 2;
+export const ABOUT_MAX_SECTION_CHARS = 1600;
+// A modern state is not where a game "comes from": name the people, the region and the time instead. Language by language.
+export const MODERN_STATES = {
+  en: /(?<!\p{L})(Russia|Russian Federation|England|Britain|Indonesia|Malaysia|Tanzania|Uganda|Nigeria|Senegal|Vietnam|Thailand|China|Spain|France|Brazil|Mexico|India|Germany|Ghana|Kenya|Turkey|Iran|Iraq|Syria|Mongolia|Kazakhstan|Kyrgyzstan|USA|United States|Sweden|Norway|Finland|Italy|Egypt|Morocco|Algeria|Tunisia|Libya|Japan|Korea|Cambodia|Laos|Myanmar|Burma|Sri Lanka|Pakistan|Nepal|Bhutan|Philippines|Australia|New Zealand|Canada)(?!\p{L})/iu,
+  ru: /(?<!\p{L})(росси[яиюе]|англи[яиюе]|великобритани[яиюе]|индонези[яиюе]|малайзи[яиюе]|танзани[яиюе]|уганд[аыеу]|нигери[яиюе]|сенегал(?:е|а|у|ом)?|вьетнам(?:е|а|у|ом)?|таиланд(?:е|а|у|ом)?|китай|китая|китае|китаю|китаем|испани[яиюе]|франци[яиюе]|бразили[яиюе]|мексик[аиеу]|инди[яиюе]|германи[яиюе]|ган[аыеу]|кени[яиюе]|турци[яиюе]|иран(?:е|а|у|ом)?|ирак(?:е|а|у|ом)?|сири[яиюе]|монголи[яиюе]|казахстан(?:е|а|у|ом)?|киргизи[яиюе]|сша|швеци[яиюе]|норвеги[яиюе]|финлянди[яиюе]|итали[яиюе]|египт(?:е|а|у|ом)?|марокко|алжир(?:е|а|у|ом)?|тунис(?:е|а|у|ом)?|ливи[яиюе]|япони[яиюе]|коре[яиюе]|камбодж[аиеу]|лаос(?:е|а|у|ом)?|мьянм[аыеу]|бирм[аыеу]|шри-ланк[аиеу]|пакистан(?:е|а|у|ом)?|непал(?:е|а|у|ом)?|бутан(?:е|а|у|ом)?|филиппин(?:ы|ах|ам|ов)|австрали[яиюе]|новая зеланди[яиюе]|канад[аыеу])(?!\p{L})/iu,
+  de: /(?<!\p{L})(russland|england|großbritannien|indonesien|malaysia|tansania|uganda|nigeria|senegal|vietnam|thailand|china|spanien|frankreich|brasilien|mexiko|indien|deutschland|ghana|kenia|türkei|iran|irak|syrien|mongolei|kasachstan|kirgisistan|usa|vereinigten staaten|schweden|norwegen|finnland|italien|ägypten|marokko|algerien|tunesien|libyen|japan|korea|kambodscha|laos|myanmar|birma|sri lanka|pakistan|nepal|bhutan|philippinen|australien|neuseeland|kanada)(?!\p{L})/iu,
+};
+
+export function validateAbout(about, slug) {
+  const errors = [];
+  const where = `${slug}/about.js`;
+  if (!about || typeof about !== 'object') return [`${where}: default export must be an object`];
+  if (!Array.isArray(about.sources) || about.sources.length === 0 || !about.sources.every(isStr)) errors.push(`${where}: "sources" must be a non-empty list of strings`);
+  const base = about.en;
+  for (const l of LANGS) {
+    const x = about[l];
+    if (!x) { errors.push(`${where}: language "${l}" is missing`); continue; }
+    if (!isStr(x.note)) errors.push(`${where}: ${l}.note is required (what is known, what is reconstructed or disputed)`);
+    if (!Array.isArray(x.sections) || x.sections.length < ABOUT_MIN_SECTIONS) { errors.push(`${where}: ${l}.sections needs at least ${ABOUT_MIN_SECTIONS} sections`); continue; }
+    if (base?.sections && x.sections.length !== base.sections.length) errors.push(`${where}: ${l} has ${x.sections.length} sections, en has ${base.sections.length}`);
+    const seen = new Set();
+    x.sections.forEach((s, i) => {
+      if (!isStr(s?.title) || !isStr(s?.text)) { errors.push(`${where}: ${l}.sections[${i}] needs title and text`); return; }
+      if (seen.has(s.title)) errors.push(`${where}: ${l}.sections[${i}] repeats the title "${s.title}"`);
+      seen.add(s.title);
+      if (s.text.length > ABOUT_MAX_SECTION_CHARS) errors.push(`${where}: ${l}.sections[${i}] is ${s.text.length} characters (at most ${ABOUT_MAX_SECTION_CHARS}); split it`);
+    });
+    const all = [x.note, ...x.sections.flatMap((s) => [s?.title, s?.text])].filter(isStr).join('\n');
+    const hit = all.match(MODERN_STATES[l]);
+    if (hit) errors.push(`${where}: ${l} names a modern state ("${hit[0]}"); describe the people, culture, region and era instead`);
+  }
+  return errors;
+}
+
 /** layout.js of a board game: points with positions inside `size`, and edges between existing points. */
 export function validateLayout(layout, slug) {
   const errors = [];
