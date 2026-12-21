@@ -143,6 +143,11 @@ export function applyMove(state, pitIdx) {
   };
 }
 
+/** Why the computer played a move, beyond what the engine sees by itself (src/ai/explain.js): a grand slam captures nothing. */
+export function explainExtra(state, move, meta) {
+  return meta.isGrandSlam ? [{ id: 'grandSlam' }] : [];
+}
+
 // How good a position is for player 0: seeds captured, plus a little for seeds kept at home (they give choices and may be collected at the end).
 export function evaluate(state) {
   const side0 = state.pits.slice(0, 6).reduce((a, b) => a + b, 0);

@@ -55,6 +55,10 @@ export function createPrefs(storage) {
     getFollowTurn: () => read('followTurn') !== false,
     setFollowTurn: (on) => write('followTurn', Boolean(on)),
 
+    /** Against the computer: say why it played each move (src/ai/explain.js). On unless switched off. */
+    getExplain: () => read('explain') !== false,
+    setExplain: (on) => write('explain', Boolean(on)),
+
     getSound: () => read('sound') !== false, // on unless explicitly switched off
     setSound: (on) => write('sound', Boolean(on)),
 

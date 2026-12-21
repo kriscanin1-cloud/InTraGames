@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import styles from './History.module.css';
 
 /**
- * moves: entries made by the game's describeMove (plain data). format(entry) -> { title, note } is called while drawing,
+ * moves: entries made by the game's describeMove (plain data). format(entry) -> { title, note, why? } is called while drawing,
  * so wording and names always follow the current language.
  */
 export default function History({ moves, format, t }) {
@@ -22,7 +22,7 @@ export default function History({ moves, format, t }) {
           <div className={styles.empty}>{t.noMoves}</div>
         ) : (
           moves.map((entry, i) => {
-            const { title, note } = format(entry);
+            const { title, note, why } = format(entry);
             return (
               <div key={i} className={styles.item}>
                 <span className={styles.num}>{i + 1}</span>
@@ -30,6 +30,7 @@ export default function History({ moves, format, t }) {
                 <div className={styles.text}>
                   <div>{title}</div>
                   {note && <div className={styles.capture}>{note}</div>}
+                  {why && <div className={styles.why}>{why}</div>}
                 </div>
               </div>
             );

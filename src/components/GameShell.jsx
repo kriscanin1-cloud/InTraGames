@@ -11,6 +11,7 @@ import AboutModal from './AboutModal';
 import { hasAbout } from '../games/aboutRegistry';
 import { soundEngine } from '../audio/sound';
 import { createAiClient } from '../ai/client';
+import { explainReasons } from '../ai/explainText';
 import { useNavigate } from 'react-router-dom';
 import { progress, replay } from '../progress';
 import { games as allGames } from '../games/registry';
@@ -33,6 +34,9 @@ function ReplaceDialog({ text, other, thisTitle, otherTitle, onStart, onBack }) 
   );
 }
 import '../styles/game.css';
+
+/** The computer takes at least this long over a move, however fast the search is (it was 0.35 s and moves felt abrupt). */
+const AI_PACE_MS = 1200;
 
 /**
  * Everything that is the same for every game: modes (two players, AI, online), score, history, sound, dialogs.
@@ -62,6 +66,7 @@ export default function GameShell({
   scoreMax,          // optional: total that scores are measured against (shows the progress bars)
   describeMove = (meta) => ({ player: meta.player, label: String(meta.move ?? ''), captured: meta.captured ?? 0 }),
   formatEntry = (entry, { names }) => ({ title: `${names[entry.player]} · ${entry.label}`, note: '' }),
+  explainUnit = 'pieces', // what a capture is counted in, for the computer's explanations: 'stones' (pit games) or 'pieces'
 
   rulesVisuals,      // data for the rules dialog (games/<slug>/rulesVisuals.js)
   renderBoard,
@@ -94,6 +99,10 @@ export default function GameShell({
   const [landed, setLanded] = useState([]);
   const [history, setHistory] = useState(() => (restored ? restored.metas.map((m) => describeMove(m)) : []));
   const [soundOn, setSoundOn] = useState(() => prefs.getSound());
+  // Against the computer: say why it played each move (the reasons are kept with the history line; this only hides them)
+  const [explainOn, setExplainOnState] = useState(() => prefs.getExplain());
+  const setExplainOn = (on) => { setExplainOnState(on); prefs.setExplain(on); };
+  const [aiWhy, setAiWhy] = useState(null); // the computer's latest move: { entry, why }
   // two people at one screen: the board turns to the player to move (so "my side" is at the bottom), unless switched off
   const [followTurn, setFollowTurnState] = useState(() => prefs.getFollowTurn());
   const setFollowTurn = (on) => { setFollowTurnState(on); prefs.setFollowTurn(on); };
@@ -113,7 +122,7 @@ export default function GameShell({
   const gt = gameTranslations[lang];
   const savedName = prefs.getName();
 
-  const ai = useMemo(() => createAiClient(slug, aiChooseMove), [slug, aiChooseMove]);
+  const ai = useMemo(() => createAiClient(slug, aiChooseMove, { legalMoves, applyMove }), [slug, aiChooseMove, legalMoves, applyMove]);
   const online = useOnlineGame(initialState, applyMove, gamePrefix);
   const lastOnlineSeq = useRef(null);
 
@@ -180,6 +189,7 @@ export default function GameShell({
     setAnimating([]);
     setLanded([]);
     setHistory([]);
+    setAiWhy(null);
     if (newNames) setNames(newNames);
   }, [initialState, abandonLocal]);
 
@@ -222,16 +232,19 @@ export default function GameShell({
 
   // Local play: sound, animation and a history line. Only data goes into the history; names and wording are produced
   // when it is drawn, so a language switch updates old lines too.
-  const recordMove = useCallback((meta, newState) => {
+  const recordMove = useCallback((meta, newState, why) => {
     playMove(meta, newState);
-    setHistory((h) => [...h, describeMove(meta)]);
+    const entry = describeMove(meta);
+    if (why) entry.why = why; // the computer's reasons ride along with its history line
+    setHistory((h) => [...h, entry]);
+    setAiWhy(why ? { entry, why } : null);
   }, [playMove, describeMove]);
 
-  const handleMove = useCallback((move, currentState) => {
+  const handleMove = useCallback((move, currentState, why) => {
     if (currentState.gameOver) return null;
     const { newState, meta } = applyMove(currentState, move);
     if (meta.illegal) return null;
-    recordMove(meta, newState);
+    recordMove(meta, newState, why);
     setState(newState);
     setMoveLog((log) => [...log, move]);
     return newState;
@@ -255,7 +268,8 @@ export default function GameShell({
     }
   }, [viewerMoves, activeState, mode, handleMove, online, isOnline, isLegalMove, aiSeat]);
 
-  // AI move: computed in a Web Worker, so the page stays responsive. A short pause first, so the reply does not feel instant.
+  // AI move: computed in a Web Worker, so the page stays responsive. The reply is never faster than AI_PACE_MS, so the
+  // person can see their own move land and then follow what the computer does (it comes with a line saying why).
   // If anything changes meanwhile (new game, mode switch, another level), the answer is thrown away.
   useEffect(() => {
     if (!aiThinking || activeState.currentPlayer !== aiSeat || activeState.gameOver) return;
@@ -263,13 +277,13 @@ export default function GameShell({
     const position = activeState;
     const started = Date.now();
     const timer = setTimeout(async () => {
-      const best = await ai.choose(position, level);
+      const { move: best, why } = await ai.chooseExplained(position, level);
       if (cancelled) return;
-      const wait = Math.max(0, 350 - (Date.now() - started));
+      const wait = Math.max(0, AI_PACE_MS - (Date.now() - started));
       if (wait) await new Promise((r) => setTimeout(r, wait));
       if (cancelled) return;
       if (best === -1) { setAiThinking(false); return; }
-      const next = handleMove(best, position);
+      const next = handleMove(best, position, why);
       // the computer may have to move again (it closed a mill and must now remove a piece, or the human has no move)
       setAiThinking(Boolean(next && !next.gameOver && next.currentPlayer === aiSeat));
     }, 0);
@@ -387,6 +401,8 @@ export default function GameShell({
     statusText = mine ? t.yourTurn : who === 0 ? t.turn1(playerNames[0]) : t.turn2(playerNames[1]);
   }
 
+  const whyText = (why) => explainReasons(why, { t, gt, unit: explainUnit });
+
   const pct = (n) => Math.round((n / scoreMax) * 100);
   const scores = [score0, score1];
 
@@ -452,15 +468,19 @@ export default function GameShell({
       )}
 
       {mode === 'ai' && (
-        <div className="levelBar" role="radiogroup" aria-label={t.level.label}>
+        <div className="levelBar">
           <span className="levelLabel">{t.level.label}</span>
-          <span className="segment">
+          <span className="segment" role="radiogroup" aria-label={t.level.label}>
           {['easy', 'medium', 'hard'].map((id) => (
             <button key={id} role="radio" aria-checked={level === id} className={`levelBtn ${level === id ? 'active' : ''}`} onClick={() => setLevel(id)}>
               {t.level[id]}
             </button>
           ))}
           </span>
+          <label className="explainToggle">
+            <input type="checkbox" checked={explainOn} onChange={(e) => setExplainOn(e.target.checked)} />
+            <span>{t.explain.toggle}</span>
+          </label>
         </div>
       )}
 
@@ -486,6 +506,19 @@ export default function GameShell({
 
       <div className={`statusBar ${statusClass}`} role="status" aria-live="polite">{statusText}</div>
 
+      {mode === 'ai' && !isOnline && explainOn && (
+        // a fixed-height slot, so the board does not jump when the computer's reasons appear and go
+        <div className="aiNoteSlot">
+          {aiWhy && (
+            <div className="aiNote" role="status" aria-live="polite">
+              <span className="aiNoteTitle">{t.explain.title}</span>
+              <span className="aiNoteMove">{formatEntry(aiWhy.entry, { names: playerNames, t }).title}</span>
+              <span className="aiNoteWhy">{whyText(aiWhy.why)}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="gameLayout">
         <div className="boardWrap">
           <div className="board">
@@ -503,7 +536,11 @@ export default function GameShell({
             })}
           </div>
         </div>
-        <History moves={isOnline ? onlineHistory : history} format={(e) => formatEntry(e, { names: playerNames, t })} t={t} />
+        <History
+          moves={isOnline ? onlineHistory : history}
+          format={(e) => ({ ...formatEntry(e, { names: playerNames, t }), why: explainOn && e.why ? whyText(e.why) : '' })}
+          t={t}
+        />
       </div>
 
       <div className="bottomBar">
