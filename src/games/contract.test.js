@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { validateMeta, validateLogic, validateTranslations, validateScenarios, validateLayout, familyOf } from './defineGame.js';
 import { isValidPiece } from './pieces.js';
 import { verifySyncedState, syncedAfter, firebaseNormalize, findStateHazards } from '../security.js';
+import { checkChanceMoves, checkFairGames } from '../fair.testkit.js';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const slugs = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
@@ -198,4 +199,10 @@ for (const slug of slugs) {
       assert.ok(s.gameOver, `${slug}: did not finish in 4000 moves (seed ${seed})`);
     }
   });
+  // Games with chance (dice, throwing sticks): `chance(state)` says where a throw is due. See docs/ARCHITECTURE.md and src/fair.js.
+  if (logic.chance) {
+    test(`${slug}: chance() is well formed, pure, and a throw is exactly the set of legal moves there`, () => checkChanceMoves(logic));
+    test(`${slug}: whole games with fair online throws verify on both sides (commit-reveal, memory backend)`, () => checkFairGames(logic, slug));
+  }
+
 }

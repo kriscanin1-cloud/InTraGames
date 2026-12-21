@@ -78,7 +78,9 @@ export function createPrefs(storage) {
     /** The online room this browser is seated in, so a reload or a dropped connection can resume it. */
     getSession(game) {
       const s = read('session:' + game);
-      return s && typeof s.code === 'string' && (s.seat === 0 || s.seat === 1) ? { code: s.code, seat: s.seat } : null;
+      if (!(s && typeof s.code === 'string' && (s.seat === 0 || s.seat === 1))) return null;
+      // games with chance keep this seat's fair-throw secret here (src/fair.js): 32 bytes as hex, or nothing
+      return { code: s.code, seat: s.seat, ...(typeof s.secret === 'string' && /^[0-9a-f]{64}$/.test(s.secret) ? { secret: s.secret } : {}) };
     },
     setSession: (game, session) => write('session:' + game, session),
   };

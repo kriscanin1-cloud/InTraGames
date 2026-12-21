@@ -17,6 +17,7 @@ import { EXPLAIN_AI_MOVES } from '../features';
 import { useNavigate } from 'react-router-dom';
 import { progress, replay } from '../progress';
 import { takeBack } from '../undo';
+import { localThrow } from '../fair';
 import { games as allGames } from '../games/registry';
 import { appText, gameTitle } from '../appText';
 import { getTransport } from '../online/transport';
@@ -40,12 +41,16 @@ import '../styles/game.css';
 
 /** The computer takes at least this long over a move, however fast the search is (it was 0.35 s and moves felt abrupt). */
 const AI_PACE_MS = 1200;
+/** A local throw (no opponent to be fair to) takes this long, so the board can show the previous move first. */
+const CHANCE_PACE_MS = 700;
 
 /**
  * Everything that is the same for every game: modes (two players, AI, online), score, history, sound, dialogs.
  * The shell knows nothing about boards. A game supplies pure rules and a board; a move is one integer.
  *
  *   rules:    initialState(), applyMove(state, move) -> { newState, meta }, legalMoves(state), isLegalMove(state, move), aiChooseMove(state)
+ *             a game with chance also gives chance(state): the throw is a move (base + k) that nobody chooses; online it comes from
+ *             the commit-reveal protocol of src/fair.js, in local play from the device's secure random generator
  *             meta.captured / meta.special (or meta.mill) / meta.path drive sound and animation
  *   score:    getScores(state) -> [score0, score1]; scoreMax (optional) shows the progress bars
  *   history:  describeMove(meta) -> entry (plain data, language free); formatEntry(entry, { names, t }) -> { title, note }
@@ -64,6 +69,7 @@ export default function GameShell({
   legalMoves,
   isLegalMove,
   aiChooseMove,
+  chance,            // optional: chance(state) -> null | { base, weights } where a throw is due (dice, sticks); see src/fair.js
   getScores = (state) => state.kazans,
   hasScores = true,  // false for games without a score (blocking games): only names are shown
   scoreMax,          // optional: total that scores are measured against (shows the progress bars)
@@ -138,7 +144,7 @@ export default function GameShell({
   const savedName = prefs.getName();
 
   const ai = useMemo(() => createAiClient(slug, aiChooseMove, { legalMoves, applyMove }), [slug, aiChooseMove, legalMoves, applyMove]);
-  const online = useOnlineGame(initialState, applyMove, gamePrefix);
+  const online = useOnlineGame(initialState, applyMove, gamePrefix, chance);
   const lastOnlineSeq = useRef(null);
 
   const isOnline = mode === 'online' || online.onlineStatus === 'playing';
@@ -293,7 +299,9 @@ export default function GameShell({
   const canAct = !activeState.gameOver && (isOnline
     ? online.onlineStatus === 'playing' && online.playerSeat !== null && activeState.currentPlayer === online.playerSeat
     : !aiThinking && (mode === 'pvp' || activeState.currentPlayer === humanSeat));
-  const viewerMoves = useMemo(() => (canAct ? legalMoves(activeState) : []), [canAct, activeState, legalMoves]);
+  // while a throw is due nobody picks a move: the throw is drawn (locally) or agreed (online), see below
+  const throwDue = Boolean(chance && !activeState.gameOver && chance(activeState));
+  const viewerMoves = useMemo(() => (canAct && !throwDue ? legalMoves(activeState) : []), [canAct, throwDue, activeState, legalMoves]);
 
   const handleMoveRequest = useCallback((move) => {
     if (!viewerMoves.includes(move) || !isLegalMove(activeState, move)) return;
@@ -307,11 +315,23 @@ export default function GameShell({
     }
   }, [viewerMoves, activeState, mode, handleMove, online, isOnline, isLegalMove, aiSeat]);
 
+  // Local play (two people at one screen, or against the computer): a throw is drawn on this device after a short pause.
+  useEffect(() => {
+    if (isOnline || blocker || !chance || state.gameOver) return;
+    const ch = chance(state);
+    if (!ch) return;
+    const timer = setTimeout(() => {
+      const next = handleMove(ch.base + localThrow(ch.weights), state);
+      if (next && !next.gameOver && mode === 'ai' && next.currentPlayer === aiSeat) setAiThinking(true);
+    }, CHANCE_PACE_MS);
+    return () => clearTimeout(timer);
+  }, [isOnline, blocker, chance, state, handleMove, mode, aiSeat]);
+
   // AI move: computed in a Web Worker, so the page stays responsive. The reply is never faster than AI_PACE_MS, so the
   // person can see their own move land and then follow what the computer does (it comes with a line saying why).
   // If anything changes meanwhile (new game, mode switch, another level), the answer is thrown away.
   useEffect(() => {
-    if (!aiThinking || activeState.currentPlayer !== aiSeat || activeState.gameOver) return;
+    if (!aiThinking || activeState.currentPlayer !== aiSeat || activeState.gameOver || throwDue) return;
     let cancelled = false;
     const position = activeState;
     const started = Date.now();
@@ -327,7 +347,7 @@ export default function GameShell({
       setAiThinking(Boolean(next && !next.gameOver && next.currentPlayer === aiSeat));
     }, 0);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [aiThinking, activeState, handleMove, ai, level, aiSeat]);
+  }, [aiThinking, activeState, handleMove, ai, level, aiSeat, throwDue]);
 
   // The computer's turn with nobody thinking yet (it plays the side that opens, a new game, a restored game): start.
   const computerToMove = mode === 'ai' && !isOnline && !blocker && !state.gameOver && state.currentPlayer === aiSeat;
@@ -431,6 +451,11 @@ export default function GameShell({
   } else if (activeState.gameOver) {
     statusClass = 'win';
     statusText = winnerText(activeState.winner);
+  } else if (isOnline && online.chance) {
+    // a throw is due: the player on turn throws once the others have shown their value
+    statusText = online.chance.iThrow
+      ? (online.chance.ready ? t.throwNow : t.throwWaiting)
+      : t.opponentThrows(online.opponentName);
   } else if (aiThinking) {
     statusText = t.turnAI;
   } else {
@@ -538,6 +563,11 @@ export default function GameShell({
               gt,
             })}
           </div>
+          {isOnline && online.chance?.iThrow && !activeState.gameOver && (
+            <div className="boardActions">
+              <button type="button" className="btn primary" disabled={!online.chance.ready} onClick={online.throwDice}>{t.throwButton}</button>
+            </div>
+          )}
         </div>
         <History
           moves={isOnline ? onlineHistory : history}

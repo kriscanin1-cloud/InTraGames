@@ -2,6 +2,7 @@
  * Security helpers shared by the online layer.
  * Pure functions only, so they are unit-tested in security.test.js.
  */
+import { chanceProblem, isHex32, startHead, throwOutcome, verifyReveal } from './fair.js';
 
 // 32 symbols, no look-alikes (0/O, 1/I). 256 % 32 === 0, so random bytes map without modulo bias.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -104,23 +105,60 @@ export function movesOf(state) {
  * Every client does this for every state it receives (when joining, after a reload, after a reconnect that skipped
  * several moves), so a tampered client can neither invent a position nor rig the starting board.
  *
+ * A game with chance in it (`rules.chance`, see src/fair.js) has throws in its log. A throw is only accepted if it is
+ * the one that the commitments and reveals of ALL seats give; `fair` carries them:
+ *   { game, code, anchors: [hex, hex], reveals: { [logPosition]: [hex | null, hex | null] } }
+ * Once it has moves, such a game without valid, distinct commitments is refused outright.
+ *
  * @param next    the synced state as it came from the backend
- * @param rules   { initialState, applyMove } of the game
- * @param known   the result of the previous successful check ({ moves, state, metas }); when the new log extends the
- *                old one only the new moves are re-played
- * @returns {{ ok: true, verified: { moves, state, metas } } | { ok: false, reason: string }}
+ * @param rules   { initialState, applyMove, chance? } of the game
+ * @param known   the result of the previous successful check ({ moves, state, metas, heads, anchors }); when the new log
+ *                extends the old one (and the commitments are the same) only the new moves are re-played
+ * @param fair    commitments and reveals of the room (only read for a game with `rules.chance`)
+ * @returns {{ ok: true, verified: { moves, state, metas, heads, anchors } } | { ok: false, reason: string }}
  *          metas[i] is applyMove's meta for move i (who moved, captures, ...): the history of the game
  */
-export function verifySyncedState(next, { initialState, applyMove }, known = null) {
+export function verifySyncedState(next, rules, known = null, fair = null) {
+  const { initialState, applyMove, chance } = rules;
   if (!next || typeof next !== 'object') return { ok: false, reason: 'missing-state' };
   const moves = movesOf(next);
   if (!moves) return { ok: false, reason: 'bad-log' };
   if (next.seq !== moves.length) return { ok: false, reason: 'bad-sequence' };
 
-  const extends_ = known && known.moves.length <= moves.length && known.moves.every((m, i) => m === moves[i]);
+  let anchors = null;
+  if (chance && moves.length > 0) {
+    anchors = fair?.anchors;
+    // one commitment per seat, all well formed, no two the same (a copied commitment would make the copier's reveal
+    // a copy of the other's)
+    if (!Array.isArray(anchors) || anchors.length < 2 || !anchors.every(isHex32) || new Set(anchors).size !== anchors.length) {
+      return { ok: false, reason: 'missing-commitment' };
+    }
+  }
+
+  const sameAnchors = !anchors || (known?.anchors && known.anchors.length === anchors.length && known.anchors.every((a, i) => a === anchors[i]));
+  const extends_ = known && sameAnchors && known.moves.length <= moves.length && known.moves.every((m, i) => m === moves[i]);
   let state = extends_ ? known.state : canonicalState(initialState());
   const metas = extends_ ? [...known.metas] : [];
+  let heads = anchors ? (extends_ && known.heads ? [...known.heads] : anchors.map(startHead)) : null;
   for (let i = metas.length; i < moves.length; i++) {
+    if (chance) {
+      const ch = chance(state);
+      if (ch) {
+        if (chanceProblem(ch)) return { ok: false, reason: 'illegal-move' };
+        const shown = [];
+        const newHeads = [];
+        for (let s = 0; s < anchors.length; s++) {
+          const reveal = fair?.reveals?.[i]?.[s];
+          const head = verifyReveal(heads[s], i, reveal);
+          if (!head) return { ok: false, reason: 'bad-reveal' };
+          shown.push(reveal);
+          newHeads.push(head);
+        }
+        const outcome = throwOutcome({ game: fair.game, code: fair.code, index: i, reveals: shown }, ch.weights);
+        if (moves[i] !== ch.base + outcome) return { ok: false, reason: 'unfair-throw' };
+        heads = newHeads;
+      }
+    }
     let result;
     try { result = applyMove(state, moves[i]); } catch { return { ok: false, reason: 'illegal-move' }; }
     if (!result || result.meta?.illegal) return { ok: false, reason: 'illegal-move' };
@@ -133,7 +171,7 @@ export function verifySyncedState(next, { initialState, applyMove }, known = nul
     const last = next.lastMove;
     if (!last || moveOf(last) !== moves.at(-1) || last.by !== metas.at(-1)?.player) return { ok: false, reason: 'wrong-player' };
   }
-  return { ok: true, verified: { moves, state, metas } };
+  return { ok: true, verified: { moves, state, metas, heads, anchors } };
 }
 
 /** The state to write after `move`: the new game state plus the sync data (seq, the grown log, who moved). */

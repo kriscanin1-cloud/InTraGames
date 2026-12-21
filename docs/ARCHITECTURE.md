@@ -22,7 +22,7 @@ A folder that has only `meta.js` appears in the catalog as "coming soon".
 npm run new-game -- bao "Bao"      # scaffolds a working placeholder game; npm test already passes
 ```
 
-1. Edit `logic.js` and implement the real rules. Keep `applyMove(state, move) -> { newState, meta }` pure (no randomness, no mutation).
+1. Edit `logic.js` and implement the real rules. Keep `applyMove(state, move) -> { newState, meta }` pure (no randomness, no mutation; a throw of dice is a move too, see "Games with chance").
 2. Fill in `meta.js`, `i18n.js` (en/ru/de), `about.js` and `rulesVisuals.js` (one illustration per rules step).
 3. Fill in `rulesScenarios.js`: a worked example for each rule you describe (a start position, a move, what must happen). `npm test` replays them against `logic.js`, so the rules text, the illustrations and the real rules cannot drift apart.
 4. `npm test`. The contract tests tell you precisely what is wrong. Play it with `npm run dev`.
@@ -45,6 +45,24 @@ A **move is one integer** (0 to 99999). For a pit game it is the pit index; for 
 A move may be one step of a longer turn: closing a mill in Nine Men's Morris keeps the same player to move with `state.removing`, and the next move is the removal. The shell and the computer player handle this (the player to move is always `state.currentPlayer`). Encode kinds of moves in different number ranges (Nine Men's Morris: place < 100, slide 100-999, remove 1000+; Kōnane: jump `from * 100 + to`, opening removal 10000 + point, "end the sequence" 20000; Fanorona: step 100 + (from * 45 + to) * 3 + kind, stop 99). A sequence that the player may cut short gets a move of its own (`STOP`), which `decodeMove` reports as `{ from: null, to: null }`; `createBoardGame` then shows it as an "End turn" button (`endTurn` in the game's `i18n.js`). A removal is `{ from: null, to, remove: true }` and highlights the piece. A board game sets `family: 'board'` in `meta.js` and exports instead `pieces(state)` (one number per point: 0 empty, 1 = player 0, 2 = player 1) and `decodeMove(move) -> { from, to }` (`from: null` when a piece is placed). It may export `scores(state)`; without it no score is shown. The Firebase Realtime Database drops `null`, empty arrays and empty objects, and turns arrays with holes into objects; state must survive that (use `0`/`-1` for empty cells, never `null`, and never an empty array). The contract test checks this with `findStateHazards` / `firebaseNormalize` from `security.js`.
 
 Why strict purity: the online layer does not trust the other player. Every synced state carries the log of all moves; each client re-plays the log from `initialState()` (`verifySyncedState` in `security.js`) and stops the game if the result differs. That is why `applyMove` must reject every move that is not in `legalMoves` (with `meta.illegal`) and must report `meta.player`.
+
+## Games with chance: dice and throwing sticks (`chance`, `src/fair.js`)
+
+`applyMove` stays pure and deterministic, so a throw is not random inside the rules: it is a **move** that nobody chooses. A game with chance exports one more function:
+
+```js
+// null where nobody throws; otherwise the move base + k happens with probability weights[k] / sum(weights)
+export const chance = (state) => (state.rolled < 0 ? { base: 10, weights: [1, 4, 6, 4, 1] } : null);  // four sticks: 0..4 marked sides up
+```
+
+- At a throw, `legalMoves(state)` is exactly `base .. base + weights.length - 1` (so the contract tests and the log check work unchanged), `meta.player` is the player on turn (the "roller"), and `applyMove` stores the result in the state (`rolled`, `dice`, ...). After the throw the player makes ordinary moves. Several throws in a row (an extra throw after a special result) are just several chance nodes. `chance(state)` must depend on the state only.
+- **Online** the result comes from commit-reveal (`src/fair.js`, `src/online/fairPlay.js`, threat model in SECURITY.md): every seat commits to a hash chain when it sits down, the other players show their next value as soon as a throw is due, the roller shows his last and writes the computed result into the move log, and each client re-plays the log and refuses a throw that is not the agreed one (`verifySyncedState(next, rules, known, fair)` with `rules.chance`). The hook `useOnlineGame(..., chance)` does all of it; the screen gets `online.chance` (`{ index, roller, mine, ready, iThrow, base, weights }`) and `online.throwDice()`. `GameShell` shows a **Throw** button (enabled when everyone else has shown their value) and hides the legal moves while a throw is due; nobody picks an outcome from the board.
+- **Locally** (two people at one screen, or the computer) `GameShell` draws the throw on the device after a short pause (`localThrow`, `crypto.getRandomValues`); no protocol is needed.
+- The board only draws what the state says (the dice or sticks that were thrown); it does not decide anything.
+- **The computer player does not understand chance.** `src/ai/search.js` is minimax: at a throw it would pick the best outcome for itself. A game with chance writes its own `aiChooseMove` (expectimax: average the outcomes by `weights` at a throw) before it is offered against the computer.
+- A game with chance adds `chance` to `createPitGame`/`createBoardGame`'s `logic` (they pass `logic.chance` to the shell); a custom `GamePage` passes `chance={logic.chance}` to `GameShell`.
+- Tests: `contract.test.js` runs, for every game that exports `chance`, `checkChanceMoves` (well formed, pure, a throw is exactly the legal moves) and `checkFairGames` (whole games between two clients with commit-reveal through the in-memory backend, which enforces the database rules); both live in `src/fair.testkit.js`, together with `diceRace`, a small fixture game with sticks. `attacks.test.js` plays games without commitments, so for a chance game add the attacks of `src/online/fairPlay.test.js` that apply (a rigged throw, missing or swapped reveals).
+- Three or four players (wave 4): the check, the hash and the driver take any number of seats (`anchors` and `reveals` have one entry per seat; all other seats show before the roller). Still to do then: seats 2 and 3 in `database.rules.json` and in the transports, and the roller rule for more than one "other".
 
 ## What the contract tests check, for every game folder, automatically
 

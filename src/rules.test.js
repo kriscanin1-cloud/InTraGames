@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as toguz from './games/toguz-korgool/logic.js';
+import { diceRace } from './fair.testkit.js';
 
 const targaryen = createRequire(import.meta.url)('targaryen');
 const rules = JSON.parse(fs.readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8'));
@@ -183,4 +184,88 @@ test('every game\'s initial state fits the rules (so a new game needs no rules c
     }
   }
   void registry;
+});
+
+/* ---------------- fair throws (src/fair.js): commitments and reveals ---------------- */
+
+const DICE = '/rooms/dice-race/K7M2';
+const h = (c) => c.repeat(64);
+const diceFresh = () => ({ state: { ...diceRace.initialState(), seq: 0, updatedAt: 1 }, player0: { name: 'Ann', uid: 'userA', commit: h('a') }, createdAt: 1 });
+const diceJoined = () => {
+  const d = new Db();
+  assert.ok(d.try(A, DICE, diceFresh()), 'create with a commitment');
+  assert.ok(d.try(B, DICE + '/player1', { name: 'Bob', uid: 'userB', commit: h('b') }), 'join with a commitment');
+  return d;
+};
+
+test('commitments: 64 hex digits, written with the seat, never changed afterwards', () => {
+  const d = new Db();
+  for (const bad of ['abc', h('A'), h('g'), 'a'.repeat(65), 5, true, { x: 1 }])
+    assert.equal(d.try(A, DICE, { ...diceFresh(), player0: { name: 'Ann', uid: 'userA', commit: bad } }), false, `host commit ${JSON.stringify(bad)}`);
+  assert.ok(d.try(A, DICE, diceFresh()));
+  assert.equal(d.try(B, DICE + '/player1', { name: 'Bob', uid: 'userB', commit: 'short' }), false, 'bad guest commitment');
+  assert.ok(d.try(B, DICE + '/player1', { name: 'Bob', uid: 'userB', commit: h('b') }));
+  assert.equal(d.try(A, DICE + '/player0/commit', h('c')), false, 'host changes his commitment');
+  assert.equal(d.try(B, DICE + '/player1/commit', h('c')), false, 'guest changes his commitment');
+  assert.equal(d.try(A, DICE + '/player0/commit', null), false, 'host removes his commitment');
+  assert.equal(d.try(C, DICE + '/player0/commit', h('c')), false, 'a stranger');
+});
+
+test('reveals: the other player first, the roller after, once each, for the position the game is at', () => {
+  const d = diceJoined();
+  assert.equal(d.try(A, DICE + '/fair/0/0', h('1')), false, 'the roller (host) cannot go first');
+  assert.equal(d.try(B, DICE + '/fair/0/0', h('2')), false, 'the guest cannot write the host\'s value');
+  assert.equal(d.try(C, DICE + '/fair/0/1', h('2')), false, 'a stranger');
+  assert.equal(d.try(B, DICE + '/fair/1/1', h('2')), false, 'a position the game has not reached');
+  assert.equal(d.try(B, DICE + '/fair/00/1', h('2')), false, 'a position written another way');
+  assert.equal(d.try(B, DICE + '/fair/0/1', 'not-a-hash'), false, 'not a hash');
+  assert.equal(d.try(B, DICE + '/fair/0/1', h('A')), false, 'upper case');
+  assert.equal(d.try(B, DICE + '/fair/0/2', h('2')), false, 'a third seat');
+  assert.equal(d.try(B, DICE + '/fair/0/x', h('2')), false, 'an odd key');
+  assert.equal(d.try(B, DICE + '/fair/0', { 1: h('2'), 0: h('1') }), false, 'both seats in one write');
+  assert.equal(d.try(B, DICE + '/fair', { 0: { 1: h('2') } }), false, 'only a single value can be written, not a subtree');
+  assert.ok(d.try(B, DICE + '/fair/0/1', h('2')), 'the other player shows first');
+  assert.equal(d.try(B, DICE + '/fair/0/1', h('3')), false, 'a second value for the same position');
+  assert.equal(d.try(B, DICE + '/fair/0/1', null), false, 'taking it back');
+  assert.equal(d.try(A, DICE + '/fair/0/0', h('1')) , true, 'now the roller shows his');
+  assert.equal(d.try(A, DICE + '/fair/0/0', h('4')), false, 'and cannot change it');
+  assert.equal(d.try(A, DICE + '/fair/0/0', null), false, 'nor take it back');
+  assert.equal(d.canRead(B, DICE + '/fair'), true, 'both read the reveals (the room is read by its code)');
+  assert.equal(d.canRead(null, DICE + '/fair'), false, 'strangers who are not signed in do not');
+});
+
+test('the throw is an ordinary move: the roller writes it, the next position asks the other player first', () => {
+  const d = diceJoined();
+  assert.ok(d.try(B, DICE + '/fair/0/1', h('2')));
+  assert.ok(d.try(A, DICE + '/fair/0/0', h('1')));
+  const log = [11];
+  const s1 = { ...diceRace.applyMove(diceRace.initialState(), 11).newState, seq: 1, moves: log, lastMove: { by: 0, move: 11 }, updatedAt: 2 };
+  assert.ok(d.try(A, DICE + '/state', s1), 'the throw');
+  // next: a plain move at position 1 (nobody reveals); then the guest throws at position 2
+  const s2 = { ...diceRace.applyMove(s1, 100).newState, seq: 2, moves: [...log, 100], lastMove: { by: 0, move: 100 }, updatedAt: 3 };
+  assert.ok(d.try(A, DICE + '/state', s2));
+  assert.equal(d.try(B, DICE + '/fair/2/1', h('5')), false, 'it is the guest\'s turn to throw, so the host shows first');
+  assert.ok(d.try(A, DICE + '/fair/2/0', h('6')), 'the host (not rolling) shows first');
+  assert.ok(d.try(B, DICE + '/fair/2/1', h('5')), 'then the roller');
+  assert.equal(d.try(A, DICE + '/fair/1/0', h('7')), false, 'an earlier position, long gone');
+});
+
+test('no reveals after the game is over or before the guest sits down', () => {
+  const lobby = new Db();
+  assert.ok(lobby.try(A, DICE, diceFresh()));
+  assert.equal(lobby.try(A, DICE + '/fair/0/0', h('1')), false);
+  assert.equal(lobby.try(B, DICE + '/fair/0/1', h('1')), false);
+  const d = diceJoined();
+  const over = { ...diceRace.initialState(), gameOver: true, winner: 0, seq: 1, moves: [11], lastMove: { by: 0, move: 11 }, updatedAt: 2 };
+  assert.ok(d.try(B, DICE + '/fair/0/1', h('2')));
+  assert.ok(d.try(A, DICE + '/fair/0/0', h('1')));
+  assert.ok(d.try(A, DICE + '/state', over));
+  assert.equal(d.try(B, DICE + '/fair/1/1', h('2')), false, 'after the end');
+});
+
+test('a game without chance needs no commitments, and a stray commitment in a plain room does no harm', () => {
+  const d = new Db();
+  assert.ok(d.try(A, ROOM, fresh()), 'the old room shape still works');
+  assert.ok(d.try(B, ROOM + '/player1', { name: 'Bob', uid: 'userB' }));
+  assert.equal(d.try(A, ROOM + '/fair/0/0', h('1')), false, 'reveals are only for the position the game is at, and the host rolls: the guest first');
 });

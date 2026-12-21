@@ -66,6 +66,7 @@ export default function createBoardGame({ slug, prefix, translations, logic, lay
         initialState={logic.initialState}
         applyMove={logic.applyMove}
         aiChooseMove={logic.aiChooseMove}
+        chance={logic.chance}
         legalMoves={logic.legalMoves}
         isLegalMove={logic.isLegalMove}
         hasScores={hasScores}

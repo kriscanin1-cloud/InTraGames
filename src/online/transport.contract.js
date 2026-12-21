@@ -108,4 +108,24 @@ export function runTransportContract(label, makePair) {
     b.simulateDisconnect();
     assert.equal((await a.getRoom(r)).players[1].online, false);
   });
+  test(`${label}: commitments travel with the seats, reveals are shown once, the other player first`, async () => {
+    const { a, b } = makePair();
+    const r = fresh(10);
+    const c0 = 'a'.repeat(64);
+    const c1 = 'b'.repeat(64);
+    await a.createRoom({ ...r, name: 'Ann', state: state0(), commit: c0 });
+    await b.joinRoom({ ...r, name: 'Bob', commit: c1 });
+    const room = await a.getRoom(r);
+    assert.deepEqual(room.players.map((p) => p.commit), [c0, c1]);
+    assert.deepEqual(room.fair, {});
+
+    const v0 = '1'.repeat(64);
+    const v1 = '2'.repeat(64);
+    await assert.rejects(() => a.pushReveal(r, 0, 0, v0), { code: 'rejected' }); // seat 0 is on turn: the guest shows first
+    await b.pushReveal(r, 0, 1, v1);
+    await assert.rejects(() => b.pushReveal(r, 0, 1, v0), { code: 'rejected' }); // once
+    await a.pushReveal(r, 0, 0, v0);
+    assert.deepEqual((await b.getRoom(r)).fair[0], [v0, v1]);
+  });
+
 }

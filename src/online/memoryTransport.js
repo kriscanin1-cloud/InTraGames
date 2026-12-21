@@ -1,10 +1,12 @@
 import { assertTransport, transportError } from './transport.js';
+import { isHex32 } from '../fair.js';
 
 /**
  * In-memory backend for tests and offline demos. One backend = one shared "database";
  * `backend.connect(uid)` returns the OnlineTransport of one signed-in user, so two players can be simulated.
  * It enforces the same core rules as database.rules.json: only an empty seat can be taken, only a seated player
- * writes state, only on their turn, with seq + 1.
+ * writes state, only on their turn, with seq + 1; a reveal of a throw (src/fair.js) is the seat owner's, once, for the
+ * position the game is at, and the player who throws goes last.
  */
 export function createMemoryBackend() {
   const rooms = new Map();          // key -> { state, players, createdAt }
@@ -26,10 +28,10 @@ export function createMemoryBackend() {
     const t = {
       async signIn() { return { uid }; },
 
-      async createRoom({ game, code, name, state }) {
+      async createRoom({ game, code, name, state, commit }) {
         const k = key({ game, code });
-        if (rooms.has(k)) throw transportError('rejected');
-        rooms.set(k, { state: clone(state), players: [{ name, uid, online: true }, null], createdAt: Date.now() });
+        if (rooms.has(k) || (commit !== undefined && !isHex32(commit))) throw transportError('rejected');
+        rooms.set(k, { state: clone(state), players: [{ name, uid, online: true, ...(commit ? { commit } : {}) }, null], fair: {}, createdAt: Date.now() });
         emit(k);
       },
 
@@ -38,12 +40,13 @@ export function createMemoryBackend() {
         return room ? clone(room) : null;
       },
 
-      async joinRoom({ game, code, name }) {
+      async joinRoom({ game, code, name, commit }) {
         const k = key({ game, code });
         const room = rooms.get(k);
         if (!room) throw transportError('not-found');
         if (room.players[1]) throw transportError('full');
-        room.players[1] = { name, uid, online: true };
+        if (commit !== undefined && !isHex32(commit)) throw transportError('rejected');
+        room.players[1] = { name, uid, online: true, ...(commit ? { commit } : {}) };
         emit(k);
       },
 
@@ -59,6 +62,27 @@ export function createMemoryBackend() {
           && state.seq === (old.seq ?? 0) + 1;
         if (!ok) throw transportError('rejected');
         room.state = clone(state);
+        emit(k);
+      },
+
+      async pushReveal(r, index, seat, hex) {
+        const k = key(r);
+        const room = rooms.get(k);
+        if (!room) throw transportError('not-found');
+        const taken = room.fair[index]?.[seat];
+        const others = [0, 1].filter((s) => s !== seat);
+        const ok = (seat === 0 || seat === 1)
+          && room.players[0] && room.players[1]
+          && room.players[seat].uid === uid
+          && isHex32(hex)
+          && index === room.state.seq
+          && !room.state.gameOver
+          && !taken
+          // the player who throws shows his value last
+          && (room.state.currentPlayer !== seat || others.every((s) => room.fair[index]?.[s]));
+        if (!ok) throw transportError('rejected');
+        room.fair[index] = room.fair[index] ?? [null, null];
+        room.fair[index][seat] = hex;
         emit(k);
       },
 

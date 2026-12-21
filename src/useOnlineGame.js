@@ -2,6 +2,8 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { getTransport } from './online/transport';
 import { canonicalState, generateRoomCode, normalizeRoomCode, roomPath, sanitizeName, syncedAfter, verifySyncedState } from './security';
 import { prefs } from './prefs';
+import { createFairDriver, fairContext, newSeatFair, pendingThrow } from './online/fairPlay';
+import { isHex32 } from './fair';
 
 export { generateRoomCode };
 
@@ -24,8 +26,14 @@ export { generateRoomCode };
  * `error` is a code ('opponentLeft' | 'invalidMove' | 'moveRejected'); the UI translates it. 'moveRejected' is shown
  * for a moment and clears itself (`notice`), the others end the game.
  * `metas`: applyMove's meta for every move so far, in order (the history, rebuilt from the verified log).
+ *
+ * Games with chance (dice, throwing sticks): pass the game's `chance(state)` as the fourth argument. Nobody can pick a throw:
+ * every seat commits to a hash chain when it sits down, shows one element per throw, and the throw is computed from all of
+ * them (src/fair.js, src/online/fairPlay.js, threat model in SECURITY.md). The hook shows its own value automatically when
+ * it is not its turn; the player on turn calls `throwDice()`. `chance` (the returned state) is null, or
+ * { index, roller, mine, ready, iThrow, base, weights } while a throw is due.
  */
-export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
+export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn) {
   const [roomCode, setRoomCode] = useState('');
   const [playerSeat, setPlayerSeat] = useState(null);
   const [gameState, setGameState] = useState(null);
@@ -37,9 +45,12 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
   const [opponentOnline, setOpponentOnline] = useState(true);
   const [metas, setMetas] = useState([]);
   const [notice, setNotice] = useState('');
+  const [chance, setChance] = useState(null);
 
   // the game's rules are module-level functions: they never change while the page is open
-  const rules = useRef({ initialState: initialStateFn, applyMove: applyMoveFn });
+  const rules = useRef({ initialState: initialStateFn, applyMove: applyMoveFn, chance: chanceFn });
+  const fairRef = useRef(null);   // { seatFair, driver }: this seat's chain (games with chance only)
+  const roomRef = useRef(null);   // the latest room data (players with their commitments, the reveals)
 
   const unsubs = useRef([]);
   const verifiedRef = useRef(null); // { moves, state, metas } of the last state that passed verification
@@ -63,6 +74,26 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
     setMetas(verified.metas);
   }, []);
 
+  // the check of a state: a game with chance also needs the commitments and reveals of the room
+  const verify = useCallback((state, room, data, known = null) => (
+    verifySyncedState(state, rules.current, known, rules.current.chance ? fairContext(room.game, room.code, data) : null)
+  ), []);
+  const failFor = useCallback((reason) => (
+    ['unfair-throw', 'bad-reveal', 'missing-commitment'].includes(reason) ? 'unfairThrow' : 'invalidMove'
+  ), []);
+
+  // a throw is due: show my value if it is not my turn, and tell the screen where things stand
+  const serveChance = useCallback((data) => {
+    const verified = verifiedRef.current;
+    const s = session.current;
+    if (!rules.current.chance || !verified || !s) { setChance(null); return; }
+    const p = pendingThrow(verified, rules.current, data, s.seat);
+    setChance(p && { index: p.index, roller: p.roller, mine: p.mine, ready: p.ready, iThrow: p.roller === s.seat, base: p.ch.base, weights: p.ch.weights });
+    if (p && p.roller !== s.seat && !p.mine && fairRef.current) {
+      fairRef.current.driver.serve(verified, data).catch(() => { /* tried again on the next update of the room */ });
+    }
+  }, []);
+
   // a rejected move is not fatal: say so for a moment, the board stays playable
   const noticeTimer = useRef(null);
   const flash = useCallback((code) => {
@@ -83,7 +114,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
     teardown();
     const transport = getTransport();
     session.current = { room, seat };
-    prefs.setSession(gamePrefix, { code: room.code, seat });
+    prefs.setSession(gamePrefix, { code: room.code, seat, ...(fairRef.current ? { secret: fairRef.current.seatFair.secret } : {}) });
 
     // a lobby that nobody joined disappears when its creator drops off; presence is added once the game starts
     if (waiting) transport.armLobbyCleanup(room);
@@ -102,6 +133,8 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
       }
       const other = data.players[1 - seat];
       if (other) {
+        // a game with chance: the guest must have committed to a chain of his own before any throw
+        if (rules.current.chance && (!isHex32(other.commit) || other.commit === data.players[seat]?.commit)) { fail('unfairThrow'); return; }
         setOpponentName(sanitizeName(other.name));
         setOpponentOnline(other.online);
         setOnlineStatus((s) => (s === 'error' ? s : 'playing'));
@@ -114,18 +147,20 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
         fail('opponentLeft'); // the guest removed their seat
         return;
       }
+      roomRef.current = data;
       const next = data.state;
       if (!next) return;
       const known = verifiedRef.current;
-      if (known && next.seq === known.moves.length) return; // our own echo, or only the players changed
+      if (known && next.seq === known.moves.length) { serveChance(data); return; } // our own echo, a reveal, or only the players changed
 
       // any number of new moves (or an undone write of ours) is re-played from the log
-      const check = verifySyncedState(next, rules.current, known);
-      if (!check.ok) { fail('invalidMove'); return; }
+      const check = verify(next, room, data, known);
+      if (!check.ok) { fail(failFor(check.reason)); return; }
       accept(next, check.verified);
+      serveChance(data);
       },
     }));
-  }, [accept, fail, gamePrefix, registerPresence, teardown]);
+  }, [accept, fail, failFor, gamePrefix, registerPresence, serveChance, teardown, verify]);
 
   const createRoom = useCallback(async (rawName) => {
     const name = sanitizeName(rawName);
@@ -144,9 +179,12 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
     }
     const state = { ...initialStateFn(), seq: 0, updatedAt: Date.now() };
 
-    await transport.createRoom({ ...room, name, state });
+    // a game with chance: commit to my hash chain with the seat (src/fair.js)
+    const seatFair = chanceFn ? newSeatFair() : null;
+    await transport.createRoom({ ...room, name, state, ...(seatFair ? { commit: seatFair.anchor } : {}) });
+    fairRef.current = seatFair && { seatFair, driver: createFairDriver({ transport, room, seat: 0, seatFair, rules: rules.current }) };
 
-    accept(state, { moves: [], state: canonicalState(initialStateFn()), metas: [] });
+    accept(state, { moves: [], state: canonicalState(initialStateFn()), metas: [], heads: null, anchors: null });
     setMyName(name);
     setRoomCode(code);
     setPlayerSeat(0);
@@ -154,7 +192,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
     setOnlineStatus('waiting');
     attach(room, 0, { waiting: true });
     return code;
-  }, [initialStateFn, gamePrefix, attach, accept]);
+  }, [initialStateFn, gamePrefix, chanceFn, attach, accept]);
 
   const joinRoom = useCallback(async (rawCode, rawName) => {
     const name = sanitizeName(rawName);
@@ -169,15 +207,20 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
     const data = await transport.getRoom(room);
     if (!data) throw new Error('Room not found');
     if (data.players[1]) throw new Error('Room is full');
-    const check = verifySyncedState(data.state, rules.current); // a room must start from the real starting position
+    // a game with chance: the host must have committed, and I commit to my own chain before I see any throw
+    const seatFair = chanceFn ? newSeatFair() : null;
+    if (seatFair && !isHex32(data.players[0]?.commit)) throw new Error('Room not found');
+    const withMe = seatFair ? { ...data, players: [data.players[0], { ...data.players[1], commit: seatFair.anchor }] } : data;
+    const check = verify(data.state, room, withMe); // a room must start from the real starting position
     if (!check.ok) throw new Error('Room not found');
 
     try {
-      await transport.joinRoom({ ...room, name });
+      await transport.joinRoom({ ...room, name, ...(seatFair ? { commit: seatFair.anchor } : {}) });
     } catch (e) {
       throw new Error(e?.code === 'not-found' ? 'Room not found' : 'Room is full'); // a lost race lands here
     }
 
+    fairRef.current = seatFair && { seatFair, driver: createFairDriver({ transport, room, seat: 1, seatFair, rules: rules.current }) };
     accept(data.state, check.verified);
     setMyName(name);
     setRoomCode(code);
@@ -185,7 +228,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
     setOpponentName(sanitizeName(data.players[0]?.name));
     setOnlineStatus('playing');
     attach(room, 1, { waiting: false });
-  }, [gamePrefix, attach, accept]);
+  }, [gamePrefix, chanceFn, attach, accept, verify]);
 
   /** Re-enters the room this browser was seated in (after a reload). Resolves true if resumed. */
   const resume = useCallback(async () => {
@@ -199,8 +242,16 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
       const data = await transport.getRoom(room);
       const me = data?.players[saved.seat];
       if (!data || !me || me.uid !== user.uid) { prefs.setSession(gamePrefix, null); return false; }
-      const check = verifySyncedState(data.state, rules.current);
+      const check = verify(data.state, room, data);
       if (!check.ok) { prefs.setSession(gamePrefix, null); return false; }
+      // a game with chance needs this seat's secret to go on: without it (site data cleared) the seat cannot show its values
+      let seatFair = null;
+      if (rules.current.chance) {
+        if (!isHex32(saved.secret)) { prefs.setSession(gamePrefix, null); return false; }
+        seatFair = newSeatFair(saved.secret);
+        if (seatFair.anchor !== me.commit) { prefs.setSession(gamePrefix, null); return false; }
+        fairRef.current = { seatFair, driver: createFairDriver({ transport, room, seat: saved.seat, seatFair, rules: rules.current }) };
+      }
 
       const other = data.players[1 - saved.seat];
       accept(data.state, check.verified);
@@ -215,9 +266,9 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
     } catch {
       return false; // offline right now: keep the saved seat for the next attempt
     }
-  }, [gamePrefix, attach, accept]);
+  }, [gamePrefix, attach, accept, verify]);
 
-  const makeOnlineMove = useCallback(async (move) => {
+  const pushMove = useCallback(async (move) => {
     const verified = verifiedRef.current;
     const s = session.current;
     if (!verified || !s) return;
@@ -232,6 +283,27 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
     }
   }, [flash]);
 
+  // a throw is never chosen: while one is due, the board's moves are not offered and this refuses them too
+  const makeOnlineMove = useCallback(async (move) => {
+    const verified = verifiedRef.current;
+    if (verified && rules.current.chance?.(verified.state)) return;
+    await pushMove(move);
+  }, [pushMove]);
+
+  /** The player on turn throws: shows his value once everyone else has shown theirs, and writes the result as a move. */
+  const throwDice = useCallback(async () => {
+    const f = fairRef.current;
+    const verified = verifiedRef.current;
+    const data = roomRef.current;
+    if (!f || !verified || !data) return;
+    try {
+      const move = await f.driver.throwMove(verified, data);
+      if (move !== null) await pushMove(move);
+    } catch {
+      flash('moveRejected');
+    }
+  }, [flash, pushMove]);
+
   const leaveRoom = useCallback(() => {
     const s = session.current;
     teardown();
@@ -239,6 +311,9 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
     if (s) getTransport().leaveRoom({ ...s.room, seat: s.seat }).catch(() => {});
     session.current = null;
     verifiedRef.current = null;
+    fairRef.current = null;
+    roomRef.current = null;
+    setChance(null);
     setMetas([]);
     setNotice('');
     prefs.setSession(gamePrefix, null);
@@ -254,7 +329,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix) {
 
   return {
     roomCode, playerSeat, gameState, onlineStatus,
-    opponentName, myName, error, notice, connected, opponentOnline, metas,
-    createRoom, joinRoom, resume, makeOnlineMove, leaveRoom,
+    opponentName, myName, error, notice, connected, opponentOnline, metas, chance,
+    createRoom, joinRoom, resume, makeOnlineMove, throwDice, leaveRoom,
   };
 }

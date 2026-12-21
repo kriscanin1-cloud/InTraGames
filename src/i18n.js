@@ -22,6 +22,7 @@ export const translations = {
       opponentLeft: 'Your opponent left the room.',
       invalidMove: 'An invalid move was received. The game was stopped.',
       moveRejected: 'The move was rejected. Check your connection.',
+      unfairThrow: 'The throw does not match what both players committed to. The game was stopped.',
     },
     onlineModal: {
       title: 'Online game',
@@ -60,6 +61,10 @@ export const translations = {
     turn1: (name) => `${name}'s turn`,
     turn2: (name) => `${name}'s turn`,
     yourTurn: 'Your turn',
+    throwButton: 'Throw',
+    throwNow: 'Your turn: throw',
+    throwWaiting: 'Waiting for your opponent to be ready for the throw…',
+    opponentThrows: (name) => `${name} is throwing…`,
     turnAI: 'AI thinking...',
     // Why the computer played a move (src/ai/explain.js). `u` is 'stones' (pit games) or 'pieces' (board games).
     explain: {
@@ -123,6 +128,7 @@ export const translations = {
       opponentLeft: 'Соперник вышел из комнаты.',
       invalidMove: 'Получен недопустимый ход. Игра остановлена.',
       moveRejected: 'Ход отклонён. Проверьте соединение.',
+      unfairThrow: 'Бросок не совпал с тем, о чём договорились оба игрока. Игра остановлена.',
     },
     onlineModal: {
       title: 'Игра по сети',
@@ -161,6 +167,10 @@ export const translations = {
     turn1: (name) => `Ход: ${name}`,
     turn2: (name) => `Ход: ${name}`,
     yourTurn: 'Ваш ход',
+    throwButton: 'Бросить',
+    throwNow: 'Ваш ход: бросайте',
+    throwWaiting: 'Ждём, пока соперник подготовит бросок…',
+    opponentThrows: (name) => `${name} бросает…`,
     turnAI: 'ИИ думает...',
     // Почему компьютер сыграл этот ход (src/ai/explain.js). `u`: 'stones' (игры с лунками) или 'pieces' (доски).
     explain: {
@@ -226,6 +236,7 @@ export const translations = {
       opponentLeft: 'Dein Gegner hat den Raum verlassen.',
       invalidMove: 'Ein ungültiger Zug wurde empfangen. Das Spiel wurde gestoppt.',
       moveRejected: 'Der Zug wurde abgelehnt. Prüfe deine Verbindung.',
+      unfairThrow: 'Der Wurf stimmt nicht mit dem überein, worauf sich beide Spieler festgelegt haben. Das Spiel wurde gestoppt.',
     },
     onlineModal: {
       title: 'Online-Spiel',
@@ -264,6 +275,10 @@ export const translations = {
     turn1: (name) => `${name} ist dran`,
     turn2: (name) => `${name} ist dran`,
     yourTurn: 'Sie sind dran',
+    throwButton: 'Werfen',
+    throwNow: 'Sie sind dran: werfen',
+    throwWaiting: 'Warte, bis dein Gegner für den Wurf bereit ist…',
+    opponentThrows: (name) => `${name} wirft…`,
     turnAI: 'KI denkt...',
     // Warum der Computer diesen Zug gespielt hat (src/ai/explain.js). `u`: 'stones' (Mulden-Spiele) oder 'pieces' (Brettspiele).
     explain: {
