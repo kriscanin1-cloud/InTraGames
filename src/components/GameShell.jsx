@@ -12,6 +12,7 @@ import { hasAbout } from '../games/aboutRegistry';
 import { soundEngine } from '../audio/sound';
 import { createAiClient } from '../ai/client';
 import { explainReasons } from '../ai/explainText';
+import { EXPLAIN_AI_MOVES } from '../features';
 import { useNavigate } from 'react-router-dom';
 import { progress, replay } from '../progress';
 import { games as allGames } from '../games/registry';
@@ -100,7 +101,8 @@ export default function GameShell({
   const [history, setHistory] = useState(() => (restored ? restored.metas.map((m) => describeMove(m)) : []));
   const [soundOn, setSoundOn] = useState(() => prefs.getSound());
   // Against the computer: say why it played each move (the reasons are kept with the history line; this only hides them)
-  const [explainOn, setExplainOnState] = useState(() => prefs.getExplain());
+  const [explainPref, setExplainOnState] = useState(() => prefs.getExplain());
+  const explainOn = EXPLAIN_AI_MOVES && explainPref; // the whole feature is hidden while the switch in src/features.js is off
   const setExplainOn = (on) => { setExplainOnState(on); prefs.setExplain(on); };
   const [aiWhy, setAiWhy] = useState(null); // the computer's latest move: { entry, why }
   // two people at one screen: the board turns to the player to move (so "my side" is at the bottom), unless switched off
@@ -477,10 +479,10 @@ export default function GameShell({
             </button>
           ))}
           </span>
-          <label className="explainToggle">
-            <input type="checkbox" checked={explainOn} onChange={(e) => setExplainOn(e.target.checked)} />
+          {EXPLAIN_AI_MOVES && <label className="explainToggle">
+            <input type="checkbox" checked={explainPref} onChange={(e) => setExplainOn(e.target.checked)} />
             <span>{t.explain.toggle}</span>
-          </label>
+          </label>}
         </div>
       )}
 
