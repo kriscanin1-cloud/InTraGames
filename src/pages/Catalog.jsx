@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { playableGames, games } from '../games/registry';
 import { FILTERS, readFilters, filterGames, optionsOf } from '../games/catalogFilters';
+import { hasAbout } from '../games/aboutRegistry';
+import { translations } from '../i18n';
 import { appText, gameTitle, gameRegion } from '../appText';
 import { useCurrentGame } from '../useCurrentGame';
 import BoardGlyph from '../components/platform/BoardGlyph';
+import AboutModal from '../components/AboutModal';
 import styles from './Catalog.module.css';
 
 /** The start page: every playable game, and the game in progress on top. */
@@ -12,6 +16,8 @@ export default function Catalog({ lang }) {
   const current = useCurrentGame();
   const currentMeta = current && games.find((g) => g.slug === current.slug);
   const [params, setParams] = useSearchParams();
+  const [aboutSlug, setAboutSlug] = useState(null); // "About the game" opens here, without leaving the list
+  const aboutMeta = aboutSlug && games.find((g) => g.slug === aboutSlug);
   const filters = readFilters(params);
   const shown = filterGames(playableGames, filters);
   const ft = t.catalog.filters;
@@ -95,12 +101,19 @@ export default function Catalog({ lang }) {
                 <div className={styles.actions}>
                   <Link to={`/games/${g.slug}`} className={styles.play} aria-label={`${t.catalog.play}: ${name}`}>{t.catalog.play}</Link>
                   <Link to={`/games/${g.slug}?rules=1`} className={styles.rules} aria-label={`${t.catalog.rules}: ${name}`}>{t.catalog.rules}</Link>
+                  {hasAbout(g.slug) && (
+                    <button type="button" className={styles.rules} onClick={() => setAboutSlug(g.slug)} aria-haspopup="dialog" aria-label={`${t.catalog.about}: ${name}`}>{t.catalog.about}</button>
+                  )}
                 </div>
               </div>
             </li>
           );
         })}
       </ul>
+      )}
+
+      {aboutMeta && (
+        <AboutModal slug={aboutMeta.slug} lang={lang} t={translations[lang]} gameTitle={gameTitle(aboutMeta, lang)} onClose={() => setAboutSlug(null)} />
       )}
     </main>
   );

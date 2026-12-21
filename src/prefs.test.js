@@ -75,3 +75,29 @@ test('two-players board view: turns with the move unless switched off', () => {
   s.setItem('intragames:followTurn', '"junk"');
   assert.equal(p.getFollowTurn(), true); // junk counts as the default
 });
+
+test('rules seen: remembered per game, junk in storage is ignored', () => {
+  const s = memory();
+  const p = createPrefs(s);
+  assert.equal(p.hasSeenRules('oware'), false);
+  p.markRulesSeen('oware');
+  assert.equal(p.hasSeenRules('oware'), true);
+  assert.equal(p.hasSeenRules('mangala'), false);
+  p.markRulesSeen('oware'); // twice: stored once
+  assert.deepEqual(JSON.parse(s.getItem('intragames:rulesSeen')), ['oware']);
+  p.markRulesSeen('Not A Slug!'); // refused
+  p.markRulesSeen(42);
+  assert.deepEqual(JSON.parse(s.getItem('intragames:rulesSeen')), ['oware']);
+  s.setItem('intragames:rulesSeen', JSON.stringify({ oware: true }));
+  assert.equal(p.hasSeenRules('oware'), false);
+  s.setItem('intragames:rulesSeen', JSON.stringify(['oware', 7, '<b>', 'oware']));
+  assert.equal(p.hasSeenRules('oware'), true);
+  p.markRulesSeen('bao');
+  assert.deepEqual(JSON.parse(s.getItem('intragames:rulesSeen')), ['oware', 'bao']);
+});
+
+test('rules seen: works without storage', () => {
+  const p = createPrefs(null);
+  p.markRulesSeen('oware');
+  assert.equal(p.hasSeenRules('oware'), false);
+});

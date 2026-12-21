@@ -31,7 +31,7 @@ export const appText = {
     catalog: {
       title: 'Игры',
       lead: 'Традиционные интеллектуальные игры разных регионов мира. Играйте с компьютером, вдвоём на одном экране или онлайн.',
-      play: 'Играть', rules: 'Правила', players: (p) => `${p} игрока`,
+      play: 'Играть', rules: 'Правила', about: 'Про игру', players: (p) => `${p} игрока`,
       difficulty: ['легко', 'средне', 'сложно'],
       minutes: (d) => d.replace('min', 'мин'),
       filters: {
@@ -90,7 +90,7 @@ export const appText = {
     catalog: {
       title: 'Games',
       lead: 'Traditional strategy games from many regions of the world. Play the computer, a friend on the same screen, or someone online.',
-      play: 'Play', rules: 'Rules', players: (p) => `${p} players`,
+      play: 'Play', rules: 'Rules', about: 'About', players: (p) => `${p} players`,
       difficulty: ['easy', 'medium', 'hard'],
       minutes: (d) => d,
       filters: {
@@ -149,7 +149,7 @@ export const appText = {
     catalog: {
       title: 'Spiele',
       lead: 'Traditionelle Denkspiele aus vielen Regionen der Welt. Gegen den Computer, zu zweit an einem Bildschirm oder online.',
-      play: 'Spielen', rules: 'Regeln', players: (p) => `${p} Spieler`,
+      play: 'Spielen', rules: 'Regeln', about: 'Über das Spiel', players: (p) => `${p} Spieler`,
       difficulty: ['leicht', 'mittel', 'schwer'],
       minutes: (d) => d.replace('min', 'Min.'),
       filters: {

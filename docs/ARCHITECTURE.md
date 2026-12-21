@@ -64,7 +64,7 @@ Beyond the contract tests, every game should have its own `logic.test.js` for th
 
 ## "About the game" (`about.js`)
 
-Every game has a dialog with its history, meaning and cultural context, opened by the "About" button next to "Rules" (or `?about=1`). The text is `src/games/<slug>/about.js`:
+Every game has a dialog with its history, meaning and cultural context, opened from the catalog (an "About" link on each game's card, without leaving the list), by the "About" button next to "Rules" on the game page, or with `?about=1`. The text is `src/games/<slug>/about.js`:
 
 ```js
 export default {
@@ -90,6 +90,7 @@ createPitGame(config)  ->  GameShell  ->  useOnlineGame  ->  OnlineTransport  ->
 ```
 
 - **`GameShell`** owns everything that is the same across games: modes (two players, AI, online), score, history, sound, dialogs.
+  The game page keeps one row of controls (Rules, About, Settings, New game); the mode, side, level, board view and sound live in the settings sheet (`GameSettings.jsx`), so they take no room on the page.
 - **`createPitGame`** renders the two-row board from the rules module (pits per side from `initialState()`, tuz markers if the state has `tuz`).
 - **Graph boards** (Mu Torere, Nine Men's Morris, Bagh-Chal, Fanorona, Surakarta, Kōnane; grids such as Hnefatafl are graphs too): `createBoardGame` + `components/board/GraphBoard.jsx`. A game folder adds `layout.js` (`{ size, nodes: [{x, y, label}], edges, center? }`); the same component draws the live board (click a piece, then a highlighted target) and the rules illustrations. `games/scenarioVisual.js` builds an illustration from a worked example in `rulesScenarios.js`, so pictures cannot disagree with the rules. A new board game is: `logic.js`, `layout.js`, `meta.js`, `i18n.js`, `rulesScenarios.js`, `rulesVisuals.js` (with `graphVisual(...)`), a three-line `GamePage.jsx`. Lines with corner loops (Surakarta) are `layout.circuits: [{ route: [{ p, around? }], tone }]`; a capture that travels along them is drawn as a route when `logic.captureRoute(state, move)` exists. A target point holding an enemy piece (capture by replacement) highlights that piece.
 - **Kinds of pieces** (`games/pieces.js`): `pieces(state)` gives 0 (empty), 1 and 2 (a plain piece of player 0 / 1), 3 and 4 (a king of player 1 / 0, drawn with a crown), or `kind * 10 + side` for games with several kinds of pieces (Jungle's animals, Makruk's khun, met, khon ...). The game's `layout.js` says how each kind looks: `pieceKinds: { [kind]: { text?, shape?: 'round' | 'triangle' | 'square' | 'hex', crown? } }`, and its `i18n.js` may name them for screen readers (`pieceNames: { [kind]: 'Elephant' }`). A game whose pieces carry a number (Rithmomachia) exports `pieceText(state)`, a short string per point, which is drawn on the piece. The contract test refuses a code that the layout cannot draw, in the starting position and during a game.
@@ -112,7 +113,7 @@ A game may add its own reason with an optional `explainExtra(state, move, meta, 
 
 ## Preferences and resilience
 
-- `src/prefs.js`: language (saved choice, else the browser's, else English), player name, sound, and the running online seat, all in `localStorage` behind a safe wrapper (storage can be blocked) and validated on read.
+- `src/prefs.js`: language (saved choice, else the browser's, else English), player name, sound, which games' rules have been shown (the rules of a game open by themselves the first time it is opened, `hasSeenRules` / `markRulesSeen`), and the running online seat, all in `localStorage` behind a safe wrapper (storage can be blocked) and validated on read.
 - Online resume: the seat `{code, seat}` is stored; after a reload `resume()` checks that the stored seat's uid is still yours (the anonymous uid persists in the browser) and re-attaches. Connection loss is shown from `.info/connected`; the SDK reconnects by itself.
 - Presence: each player has an `online` flag that the server flips to `false` on disconnect (`onDisconnect`), so the other side sees "opponent is offline".
 - `GameShell` is independent of how a game scores: it uses `getScores(state)`, `legalMoves` and `isLegalMove`, and rebuilds the online history from the verified move log (it survives a reload) instead of diffing pits and kazans.

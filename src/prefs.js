@@ -17,6 +17,11 @@ export function detectLang(languages) {
   return 'en';
 }
 
+const SLUG = /^[a-z0-9-]{2,32}$/;
+const MAX_SEEN = 200;
+/** Stored list of game slugs: storage is user-editable input, so keep only well-formed, distinct slugs. */
+const seenRules = (raw) => (Array.isArray(raw) ? [...new Set(raw.filter((x) => typeof x === 'string' && SLUG.test(x)))].slice(-MAX_SEEN) : []);
+
 export function createPrefs(storage) {
   const read = (key) => {
     try { return storage ? JSON.parse(storage.getItem(PREFIX + key)) : null; } catch { return null; }
@@ -58,6 +63,14 @@ export function createPrefs(storage) {
     /** Against the computer: say why it played each move (src/ai/explain.js). On unless switched off. */
     getExplain: () => read('explain') !== false,
     setExplain: (on) => write('explain', Boolean(on)),
+
+    /** Games whose rules this person has already been shown once (the rules open by themselves on a game's first visit). */
+    hasSeenRules: (slug) => seenRules(read('rulesSeen')).includes(slug),
+    markRulesSeen(slug) {
+      if (typeof slug !== 'string' || !SLUG.test(slug)) return;
+      const seen = seenRules(read('rulesSeen'));
+      if (!seen.includes(slug)) write('rulesSeen', [...seen, slug].slice(-MAX_SEEN));
+    },
 
     getSound: () => read('sound') !== false, // on unless explicitly switched off
     setSound: (on) => write('sound', Boolean(on)),

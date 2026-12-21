@@ -8,6 +8,7 @@ import NameModal from './NameModal';
 import OnlineModal from './OnlineModal';
 import RulesModal from './RulesModal';
 import AboutModal from './AboutModal';
+import GameSettings from './GameSettings';
 import { hasAbout } from '../games/aboutRegistry';
 import { soundEngine } from '../audio/sound';
 import { createAiClient } from '../ai/client';
@@ -111,13 +112,24 @@ export default function GameShell({
   const setFollowTurn = (on) => { setFollowTurnState(on); prefs.setFollowTurn(on); };
   const [names, setNames] = useState(() => (restored?.mode === 'pvp' ? restored.names : ['Player 1', 'Player 2']));
   const [showModal, setShowModal] = useState(false);
-  // ?rules=1 (from the catalog's "Rules") opens the rules straight away
-  const [showRules, setShowRules] = useState(() => new URLSearchParams(window.location.search).get('rules') === '1');
+  // The rules open by themselves the first time this game is opened on this device (a game already in progress has
+  // been played, so it does not count), and always with ?rules=1 (the catalog's "Rules").
+  const [showRules, setShowRules] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('rules') === '1' || (!restored && params.get('about') !== '1' && !prefs.hasSeenRules(slug));
+  });
   // ?about=1 opens "About the game" straight away
   const [showAbout, setShowAbout] = useState(() => hasAbout(slug) && new URLSearchParams(window.location.search).get('about') === '1');
+  const [showSettings, setShowSettings] = useState(false);
   const [showOnline, setShowOnline] = useState(false);
   // a link like ...?room=K7M2 opens the join dialog with the code filled in (unless this browser already has a seat here)
   const [invite, setInvite] = useState(() => (prefs.getSession(gamePrefix) ? '' : normalizeRoomCode(new URLSearchParams(window.location.search).get('room'))));
+
+  // another game in progress asks first (the replace dialog); the rules wait until this game really starts
+  const rulesVisible = showRules && !blocker;
+  useEffect(() => {
+    if (rulesVisible || restored) prefs.markRulesSeen(slug);
+  }, [rulesVisible, restored, slug]);
 
   const t = translations[lang];
   const at = appText[lang];
@@ -230,8 +242,10 @@ export default function GameShell({
       setAiThinking(false); // the computer must not move in the new two-player game
       setMode('pvp');
       setShowModal(true);
+      setShowSettings(false); // the names dialog follows
     } else if (newMode === 'online') {
       setShowOnline(true);
+      setShowSettings(false);
     } else if (latest.current.mode !== 'ai') {
       setMode('ai');
       resetGame();
@@ -446,68 +460,32 @@ export default function GameShell({
         <p className="subtitle">{gt.subtitle}</p>
       </header>
 
-      <div className="modeBar">
-        <div className="segment" role="group">
-        <button className={`modeBtn ${mode === 'pvp' ? 'active' : ''}`} aria-pressed={mode === 'pvp'} onClick={() => handleModeChange('pvp')}>
-          {t.twoPlayers}
-        </button>
-        <button className={`modeBtn ${mode === 'ai' && !isOnline ? 'active' : ''}`} aria-pressed={mode === 'ai' && !isOnline} onClick={() => handleModeChange('ai')}>
-          {t.vsAI}
-        </button>
-        <button className={`modeBtn ${isOnline ? 'active' : ''}`} aria-pressed={isOnline} onClick={() => handleModeChange('online')}>
-          {t.online}
-        </button>
-        </div>
-        <div className="rightControls">
+      <div className="toolbar">
+        <div className="toolLinks">
           <button className="rulesBtn" onClick={() => setShowRules(true)}>{t.rules}</button>
           {hasAbout(slug) && <button className="rulesBtn" onClick={() => setShowAbout(true)}>{t.about.button}</button>}
-          <button className={`soundBtn ${soundOn ? '' : 'muted'}`} onClick={() => setSoundOn((s) => !s)} aria-label={t.sound} aria-pressed={soundOn}>
-            {soundOn ? '♪' : '♩'}
+        </div>
+        <div className="toolMain">
+          <button className="btn" onClick={() => setShowSettings(true)} aria-haspopup="dialog">
+            <svg className="btnIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" />
+            </svg>
+            {t.gameSettings.button}
           </button>
+          {isOnline ? (
+            <button className="btn" onClick={() => { leaveOnline(); setMode('ai'); resetGame(); }}>{t.leaveRoom}</button>
+          ) : (
+            <>
+              {mode === 'ai' && (
+                <button className="btn" onClick={handleTakeBack} disabled={!backTarget} title={t.takeBackHint}>
+                  {t.takeBack}
+                </button>
+              )}
+              <button className="btn primary" onClick={() => (mode === 'pvp' ? setShowModal(true) : resetGame())}>{t.newGame}</button>
+            </>
+          )}
         </div>
       </div>
-
-      {mode === 'ai' && gt.sides && (
-        <div className="levelBar" role="radiogroup" aria-label={t.playAs}>
-          <span className="levelLabel">{t.playAs}</span>
-          <span className="segment">
-          {[0, 1].map((side) => (
-            <button key={side} role="radio" aria-checked={humanSeat === side} className={`levelBtn ${humanSeat === side ? 'active' : ''}`}
-              onClick={() => { if (side !== humanSeat) { resetGame(); setHumanSeat(side); } }}>
-              {gt.sides[side]}
-            </button>
-          ))}
-          </span>
-        </div>
-      )}
-
-      {mode === 'pvp' && !isOnline && (
-        <div className="levelBar" role="radiogroup" aria-label={t.boardView.label}>
-          <span className="levelLabel">{t.boardView.label}</span>
-          <span className="segment">
-            {[[true, t.boardView.follow], [false, t.boardView.fixed]].map(([on, text]) => (
-              <button key={String(on)} role="radio" aria-checked={followTurn === on} className={`levelBtn ${followTurn === on ? 'active' : ''}`} onClick={() => setFollowTurn(on)}>{text}</button>
-            ))}
-          </span>
-        </div>
-      )}
-
-      {mode === 'ai' && (
-        <div className="levelBar">
-          <span className="levelLabel">{t.level.label}</span>
-          <span className="segment" role="radiogroup" aria-label={t.level.label}>
-          {['easy', 'medium', 'hard'].map((id) => (
-            <button key={id} role="radio" aria-checked={level === id} className={`levelBtn ${level === id ? 'active' : ''}`} onClick={() => setLevel(id)}>
-              {t.level[id]}
-            </button>
-          ))}
-          </span>
-          {EXPLAIN_AI_MOVES && <label className="explainToggle">
-            <input type="checkbox" checked={explainPref} onChange={(e) => setExplainOn(e.target.checked)} />
-            <span>{t.explain.toggle}</span>
-          </label>}
-        </div>
-      )}
 
       <div className="scorePanel">
         {scoreBox(oppPlayer)}
@@ -568,25 +546,6 @@ export default function GameShell({
         />
       </div>
 
-      <div className="bottomBar">
-        {isOnline ? (
-          <button className="btn" onClick={() => { leaveOnline(); setMode('ai'); resetGame(); }}>
-            {t.leaveRoom}
-          </button>
-        ) : (
-          <>
-            {mode === 'ai' && (
-              <button className="btn" onClick={handleTakeBack} disabled={!backTarget} title={t.takeBackHint}>
-                {t.takeBack}
-              </button>
-            )}
-            <button className="btn primary" onClick={() => (mode === 'pvp' ? setShowModal(true) : resetGame())}>
-              {t.newGame}
-            </button>
-          </>
-        )}
-      </div>
-
       {blocker && (() => {
         const otherMeta = allGames.find((g) => g.slug === blocker.slug);
         const thisMeta = allGames.find((g) => g.slug === slug);
@@ -595,8 +554,20 @@ export default function GameShell({
             onStart={replaceOther} onBack={() => navigate(`/games/${blocker.slug}`)} />
         ) : null;
       })()}
+      {showSettings && (
+        <GameSettings
+          t={t} gt={gt}
+          mode={mode} onMode={handleModeChange} isOnline={isOnline}
+          humanSeat={humanSeat} onSide={(side) => { if (side !== humanSeat) { resetGame(); setHumanSeat(side); } }}
+          level={level} onLevel={setLevel}
+          explainOn={explainPref} onExplain={setExplainOn} showExplain={EXPLAIN_AI_MOVES}
+          followTurn={followTurn} onFollowTurn={setFollowTurn}
+          soundOn={soundOn} onSound={setSoundOn}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
       {showModal && <NameModal t={t} initialName={savedName} onStart={handleModalStart} />}
-      {showRules && (
+      {rulesVisible && (
         <RulesModal
           t={{ ...t, ...gt }}
           visuals={rulesVisuals}
@@ -612,7 +583,7 @@ export default function GameShell({
           onClose={() => { setShowAbout(false); if (window.location.search.includes('about=')) window.history.replaceState(null, '', window.location.pathname); }}
         />
       )}
-      {showOnline && (
+      {showOnline && !rulesVisible && (
         <OnlineModal
           t={t}
           initialName={savedName}
