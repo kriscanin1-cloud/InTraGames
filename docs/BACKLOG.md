@@ -25,6 +25,9 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
   on request, then remove the checkbox and the switch. The computer's 1.2 s pause per move stays.
 
 ## Platform
+- **Подумать: остаточный риск честного жребия** (решение владельца 2026-12-21, не критично сейчас): бросающий узнаёт результат чуть раньше
+  соперника и может выйти из игры или перестать ходить (перебросить он не может). Что обдумать: правило таймаута и сдачи (зависший игрок
+  проигрывает), нужна ли серверная проверка (Cloud Function, тариф Blaze) и что это значит для рейтинга. Подробности: SECURITY.md, "Fair throws", F9.
 - **Fair throws, what is left** (platform done 2026-12-21, see SECURITY.md "Fair throws"): (1) the computer player needs expectimax at a throw before any chance game is
   offered against it (`src/ai/search.js` is minimax); (2) the stalling of a player (never showing a value, never writing the throw) cannot be told from a lost
   connection: needs the resign / timeout rule below, after which a stall counts as a loss; (3) wave 4 (3-4 players): seats 2 and 3 in `database.rules.json`
