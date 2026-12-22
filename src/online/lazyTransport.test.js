@@ -6,13 +6,14 @@ import { createLazyTransport } from './lazyTransport.js';
 
 // the lazy wrapper must behave exactly like the transport it loads
 runTransportContract('lazy transport', () => {
-  const backend = createMemoryBackend();
+  let t = 1_800_000_000_000;
+  const backend = createMemoryBackend({ now: () => t });
   const wrap = (uid) => {
     const inner = backend.connect(uid);
     // simulateDisconnect is a test hook of the in-memory backend, not part of the transport: pass it through
-    return Object.assign(createLazyTransport(async () => inner), { simulateDisconnect: (...a) => inner.simulateDisconnect(...a) });
+    return Object.assign(createLazyTransport(async () => inner), { simulateDisconnect: (...a) => inner.simulateDisconnect(...a), simulateReconnect: (...a) => inner.simulateReconnect(...a) });
   };
-  return { a: wrap('uid-a'), b: wrap('uid-b') };
+  return { a: wrap('uid-a'), b: wrap('uid-b'), advance: (ms) => { t += ms; } };
 });
 
 test('lazy transport: nothing is loaded until the first call, and only once', async () => {

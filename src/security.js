@@ -3,6 +3,8 @@
  * Pure functions only, so they are unit-tested in security.test.js.
  */
 import { chanceProblem, isHex32, startHead, throwOutcome, verifyReveal } from './fair.js';
+import { stampsOf } from './online/clock.js';
+import { SERVER_TIME } from './online/serverTime.js';
 
 // 32 symbols, no look-alikes (0/O, 1/I). 256 % 32 === 0, so random bytes map without modulo bias.
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -60,7 +62,7 @@ export function sanitizeName(raw, max = NAME_MAX) {
 /* ------------------------------------------------------------------ */
 
 // Sync data written next to the game state: not produced by the game's rules, so left out when states are compared.
-const SYNC_KEYS = ['seq', 'lastMove', 'updatedAt', 'moves'];
+const SYNC_KEYS = ['seq', 'lastMove', 'updatedAt', 'moves', 'stamps'];
 
 /** The move number inside lastMove. Clients before the move log wrote it as `pit`. */
 export const moveOf = (lastMove) => (typeof lastMove?.move === 'number' ? lastMove.move : lastMove?.pit);
@@ -115,15 +117,22 @@ export function movesOf(state) {
  * @param known   the result of the previous successful check ({ moves, state, metas, heads, anchors }); when the new log
  *                extends the old one (and the commitments are the same) only the new moves are re-played
  * @param fair    commitments and reveals of the room (only read for a game with `rules.chance`)
- * @returns {{ ok: true, verified: { moves, state, metas, heads, anchors } } | { ok: false, reason: string }}
+ * @param clock   { start } of a game with chess clocks (src/online/clock.js): once it has moves, the state must carry one
+ *                server time per move, never going back and none before `start`. Not checked when null (local games, old tests).
+ * @returns {{ ok: true, verified: { moves, state, metas, heads, anchors, throws, stamps } } | { ok: false, reason: string }}
  *          metas[i] is applyMove's meta for move i (who moved, captures, ...): the history of the game
  */
-export function verifySyncedState(next, rules, known = null, fair = null) {
+export function verifySyncedState(next, rules, known = null, fair = null, clock = null) {
   const { initialState, applyMove, chance } = rules;
   if (!next || typeof next !== 'object') return { ok: false, reason: 'missing-state' };
   const moves = movesOf(next);
   if (!moves) return { ok: false, reason: 'bad-log' };
   if (next.seq !== moves.length) return { ok: false, reason: 'bad-sequence' };
+  let stamps = null;
+  if (clock) {
+    stamps = stampsOf(next, moves.length, clock.start);
+    if (!stamps) return { ok: false, reason: 'bad-clock' };
+  }
 
   let anchors = null;
   if (chance && moves.length > 0) {
@@ -139,6 +148,7 @@ export function verifySyncedState(next, rules, known = null, fair = null) {
   const extends_ = known && sameAnchors && known.moves.length <= moves.length && known.moves.every((m, i) => m === moves[i]);
   let state = extends_ ? known.state : canonicalState(initialState());
   const metas = extends_ ? [...known.metas] : [];
+  const throws = extends_ && known.throws ? [...known.throws] : []; // log positions that are throws (they are charged to two clocks)
   let heads = anchors ? (extends_ && known.heads ? [...known.heads] : anchors.map(startHead)) : null;
   for (let i = metas.length; i < moves.length; i++) {
     if (chance) {
@@ -157,6 +167,7 @@ export function verifySyncedState(next, rules, known = null, fair = null) {
         const outcome = throwOutcome({ game: fair.game, code: fair.code, index: i, reveals: shown }, ch.weights);
         if (moves[i] !== ch.base + outcome) return { ok: false, reason: 'unfair-throw' };
         heads = newHeads;
+        throws.push(i);
       }
     }
     let result;
@@ -171,15 +182,21 @@ export function verifySyncedState(next, rules, known = null, fair = null) {
     const last = next.lastMove;
     if (!last || moveOf(last) !== moves.at(-1) || last.by !== metas.at(-1)?.player) return { ok: false, reason: 'wrong-player' };
   }
-  return { ok: true, verified: { moves, state, metas, heads, anchors } };
+  return { ok: true, verified: { moves, state, metas, heads, anchors, throws, stamps } };
 }
 
-/** The state to write after `move`: the new game state plus the sync data (seq, the grown log, who moved). */
-export function syncedAfter(verified, move, { applyMove }, now = Date.now()) {
+/**
+ * The state to write after `move`: the new game state plus the sync data (seq, the grown log, who moved).
+ * A game with chess clocks passes `stamps` (the server times of the moves so far, as the room has them): the new move gets the
+ * placeholder SERVER_TIME, which the backend replaces with ITS time (the rules refuse anything else), and so does `updatedAt`.
+ */
+export function syncedAfter(verified, move, { applyMove }, now = Date.now(), stamps = null) {
   const { newState, meta } = applyMove(verified.state, move);
   if (meta?.illegal) return null;
   const moves = [...verified.moves, move];
-  return { ...newState, seq: moves.length, moves, lastMove: { by: meta.player, move }, updatedAt: now };
+  const out = { ...newState, seq: moves.length, moves, lastMove: { by: meta.player, move }, updatedAt: stamps ? SERVER_TIME : now };
+  if (stamps) out.stamps = [...stamps, SERVER_TIME];
+  return out;
 }
 
 /**

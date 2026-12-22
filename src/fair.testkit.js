@@ -10,6 +10,8 @@ import { chanceProblem } from './fair.js';
 import { createMemoryBackend } from './online/memoryTransport.js';
 import { createFairDriver, fairContext, newSeatFair } from './online/fairPlay.js';
 import { canonicalState, syncedAfter, verifySyncedState } from './security.js';
+import { SERVER_TIME } from './online/serverTime.js';
+import { listOf } from './online/clock.js';
 
 export const diceRace = (() => {
   const GOAL = 24;
@@ -40,9 +42,13 @@ const rng = (seed) => () => ((seed = (seed * 1103515245 + 12345) % 2147483648) /
 /**
  * Plays one game between two clients. Returns { room, final (the last synced state), throws (how many), failure }.
  * `tamper(info)` may return a replacement for the next synced state a player is about to write (to test cheating).
+ * `clock: { limit, step(ply, seat, what) }` plays with chess clocks: the room has a limit, every move is stamped by the backend, and
+ * `step` is how many ms pass on the backend's (fake) clock before each action (`what` is 'show' | 'move'); the result has `now`.
  */
-export async function playFairGame(logic, { game = 'dice', code = 'K7M2', seed = 1, maxPlies = 400, tamper } = {}) {
-  const backend = createMemoryBackend();
+export async function playFairGame(logic, { game = 'dice', code = 'K7M2', seed = 1, maxPlies = 400, tamper, clock = null } = {}) {
+  let now = 1_800_000_000_000;
+  const backend = createMemoryBackend({ now: () => now });
+  const pass = (ply, seat, what) => { if (clock) now += clock.step(ply, seat, what); };
   const t = [backend.connect('uid-a'), backend.connect('uid-b')];
   const rules = { initialState: logic.initialState, applyMove: logic.applyMove, chance: logic.chance };
   const room = { game, code };
@@ -50,7 +56,7 @@ export async function playFairGame(logic, { game = 'dice', code = 'K7M2', seed =
   const drivers = fairs.map((seatFair, seat) => createFairDriver({ transport: t[seat], room, seat, seatFair, rules }));
   const r = rng(seed);
 
-  await t[0].createRoom({ ...room, name: 'Ann', state: { ...logic.initialState(), seq: 0, updatedAt: 1 }, commit: fairs[0].anchor });
+  await t[0].createRoom({ ...room, name: 'Ann', state: { ...logic.initialState(), seq: 0, updatedAt: clock ? SERVER_TIME : 1 }, commit: fairs[0].anchor, ...(clock ? { limit: clock.limit } : {}) });
   await t[1].joinRoom({ ...room, name: 'Bob', commit: fairs[1].anchor });
 
   let known = null;
@@ -58,14 +64,16 @@ export async function playFairGame(logic, { game = 'dice', code = 'K7M2', seed =
   let failure = null;
   for (let ply = 0; ply < maxPlies; ply++) {
     const data = await t[0].getRoom(room);
-    const check = verifySyncedState(data.state, rules, known, fairContext(game, code, data));
+    const check = verifySyncedState(data.state, rules, known, fairContext(game, code, data), clock ? { start: data.players[1].joinedAt } : null);
     if (!check.ok) { failure = check.reason; break; }
     known = check.verified;
     if (known.state.gameOver) break;
     const roller = known.state.currentPlayer;
     let move;
     if (logic.chance(known.state)) {
+      pass(ply, 1 - roller, 'show');
       await drivers[1 - roller].serve(known, data);
+      pass(ply, roller, 'move');
       const fresh = await t[roller].getRoom(room);
       move = await drivers[roller].throwMove(known, fresh);
       if (move === null) { failure = 'not-ready'; break; }
@@ -74,14 +82,15 @@ export async function playFairGame(logic, { game = 'dice', code = 'K7M2', seed =
       const legal = logic.legalMoves(known.state);
       move = legal[Math.floor(r() * legal.length)];
     }
-    let next = syncedAfter(known, move, rules);
+    if (!logic.chance(known.state)) pass(ply, roller, 'move');
+    let next = syncedAfter(known, move, rules, Date.now(), clock ? listOf(data.state.stamps) : null);
     if (tamper) next = tamper({ ply, roller, move, known, next, data }) ?? next;
     try { await t[roller].pushState(room, next); } catch { failure = 'write-refused'; break; }
   }
   const final = await t[0].getRoom(room);
-  const closing = verifySyncedState(final.state, rules, known, fairContext(game, code, final));
+  const closing = verifySyncedState(final.state, rules, known, fairContext(game, code, final), clock ? { start: final.players[1].joinedAt } : null);
   if (!failure && !closing.ok) failure = closing.reason;
-  return { room, final, throws, failure, backend, rules, fairs, canonical: canonicalState(final.state) };
+  return { room, final, throws, failure, backend, rules, fairs, known, now, canonical: canonicalState(final.state) };
 }
 
 function deepFreeze(o) { Object.values(o).forEach((v) => typeof v === 'object' && v && deepFreeze(v)); return Object.freeze(o); }

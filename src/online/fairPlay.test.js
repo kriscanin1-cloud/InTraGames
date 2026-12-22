@@ -261,3 +261,51 @@ test('the checks that every game with chance must pass (contract.test.js) pass f
   const bad = { ...diceRace, chance: (s) => (diceRace.chance(s) ? { base: 10, weights: [1] } : null) };
   assert.throws(() => checkChanceMoves(bad));
 });
+
+/* ---------------- chess clocks in a game with throws ---------------- */
+
+test('a whole game with clocks: stamps verify, throws are charged to two players, the clocks add up', async () => {
+  const { MINUTE, deriveClock } = await import('./clock.js');
+  // the other player takes 2 s to show their value, the thrower 3 s to throw, a plain move 5 s
+  const step = (ply, seat, what) => (what === 'show' ? 2000 : 3000);
+  const g = await playFairGame(diceRace, { seed: 4, clock: { limit: 15 * MINUTE, step } });
+  assert.equal(g.failure, null);
+  assert.equal(g.final.state.gameOver, true);
+  assert.ok(g.known.throws.length > 3, 'the game had throws');
+  assert.equal(g.known.stamps.length, g.final.state.moves.length);
+
+  const room = await g.backend.connect('uid-b').getRoom(g.room);
+  const timing = { movers: g.known.metas.map((m) => m.player), throws: g.known.throws };
+  const { clock, end } = deriveClock({ room, timing, game: g.known.state, chance: null, now: g.now });
+  assert.equal(end, null, 'nobody ran out of time');
+  assert.equal(clock.running, null, 'the game is over: nothing runs');
+  const spent = clock.left.map((l) => 15 * MINUTE - l);
+  // everything from the guest's arrival to the last move is on somebody's clock, none of it twice, none of it lost
+  const start = room.players[1].joinedAt;
+  assert.equal(spent[0] + spent[1], g.known.stamps.at(-1) - start);
+  // at every throw the other player showed first and paid for 2 s of it
+  const shown = Object.values(room.fairAt).filter((p) => p[0] !== null || p[1] !== null);
+  assert.equal(shown.length, g.known.throws.length, 'every throw has a stamped reveal');
+});
+
+test('a thrower who is slow to throw pays for it, and the other player who is slow to show pays for that', async () => {
+  const { MINUTE, chargesOf } = await import('./clock.js');
+  const run = async (step) => {
+    const g = await playFairGame(diceRace, { seed: 9, clock: { limit: 30 * MINUTE, step } });
+    assert.equal(g.failure, null);
+    const room = await g.backend.connect('uid-b').getRoom(g.room);
+    const movers = g.known.metas.map((m) => m.player);
+    const charges = chargesOf({ start: room.players[1].joinedAt, stamps: g.known.stamps, movers, throws: g.known.throws, fairAt: room.fairAt });
+    // [the part the other player paid, the part the thrower paid] of every throw
+    return g.known.throws.map((i) => {
+      const other = charges.find((c) => c.seat === 1 - movers[i] && c.to === (room.fairAt[i][1 - movers[i]]) && c.from === (i ? g.known.stamps[i - 1] : room.players[1].joinedAt));
+      const roller = charges.find((c) => c.seat === movers[i] && c.from === room.fairAt[i][1 - movers[i]] && c.to === g.known.stamps[i]);
+      return [other.to - other.from, roller.to - roller.from];
+    });
+  };
+  const slowShow = await run((ply, seat, what) => (what === 'show' ? 60000 : 1000));
+  const slowThrow = await run((ply, seat, what) => (what === 'show' ? 1000 : 60000));
+  assert.ok(slowShow.length > 3 && slowThrow.length > 3);
+  for (const [other, roller] of slowShow) assert.deepEqual([other, roller], [60000, 1000], 'the one who was slow to show paid for it');
+  for (const [other, roller] of slowThrow) assert.deepEqual([other, roller], [1000, 60000], 'the one who was slow to throw paid for it');
+});

@@ -8,8 +8,9 @@ import { useDialog } from './useDialog';
  * Create / join / waiting dialog for online play.
  * onCreate(name) -> code, onJoin(code, name): the parent talks to the backend; this dialog only shows what happened.
  * onCancel: leave the room that was just created (the dialog's close button only hides the dialog).
+ * clockMinutes: the chess clock of each player in this game; said before anyone commits to a game.
  */
-export default function OnlineModal({ t, initialName = '', initialView = 'menu', initialCode = '', onClose, onCancel, onCreate, onJoin }) {
+export default function OnlineModal({ t, initialName = '', initialView = 'menu', initialCode = '', clockMinutes = 0, onClose, onCancel, onCreate, onJoin }) {
   const m = t.onlineModal;
   const [view, setView] = useState(initialView); // menu | create | join | waiting
   const [name, setName] = useState(initialName);
@@ -94,6 +95,7 @@ export default function OnlineModal({ t, initialName = '', initialView = 'menu',
               onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
               autoFocus
             />
+            {clockMinutes > 0 && <div className={styles.note}>{m.clockNote(clockMinutes)}</div>}
             {error && <div className={styles.error}>{error}</div>}
             <button className={styles.btn} onClick={handleCreate} disabled={loading}>{loading ? '...' : m.create}</button>
             <button className={styles.back} onClick={() => { setError(''); setView('menu'); }}>{m.back}</button>
@@ -119,6 +121,7 @@ export default function OnlineModal({ t, initialName = '', initialView = 'menu',
               maxLength={6}
               autoFocus={Boolean(initialCode)}
             />
+            {clockMinutes > 0 && <div className={styles.note}>{m.clockNote(clockMinutes)}</div>}
             {error && <div className={styles.error}>{error}</div>}
             <button className={styles.btn} onClick={handleJoin} disabled={loading}>{loading ? '...' : m.join}</button>
             <button className={styles.back} onClick={() => { setError(''); setView('menu'); }}>{m.back}</button>
