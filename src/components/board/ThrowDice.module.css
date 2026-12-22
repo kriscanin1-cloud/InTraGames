@@ -3,6 +3,8 @@
 .die { width: 34px; height: 34px; overflow: visible; animation: tumble 0.5s ease-out both; }
 .die polygon { fill: var(--raised); stroke: var(--muted); stroke-width: 1.2; stroke-linejoin: round; }
 .die circle { fill: var(--surface); }
+.die rect { fill: var(--stone-b, #2b2118); stroke: var(--muted); stroke-width: 1.2; }
+.die.on rect { fill: var(--surface); stroke: var(--primary); }
 .die.on polygon { fill: var(--primary); stroke: var(--primary); }
 .die.idle { animation: none; opacity: 0.55; }
 .value { margin-left: 6px; font: 700 1.5rem var(--serif, serif); color: var(--ink); min-width: 1ch; }

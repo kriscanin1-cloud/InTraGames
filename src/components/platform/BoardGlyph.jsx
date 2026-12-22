@@ -16,6 +16,7 @@
  *   'picaria'    3 x 3 points with the long diagonals and the diamond through the side midpoints, three stones each (Picaria)
  *   'buga'       an alquerque board with a small square board on each side, two deer at the joins, dogs round the centre (Buga-shadara)
  *   'ur'         the 20 squares of the Royal Game of Ur (3 x 4, a bridge of two, 3 x 2) with five rosettes and a piece on each side (Ur)
+ *   'senet'      three rows of ten squares with the five pawns of each side alternating on the first row (Senet)
  * Decoration only (aria-hidden): the game's name is next to it.
  */
 const R = 15;
@@ -235,6 +236,17 @@ export default function BoardGlyph({ glyph = '', size = 64 }) {
         <g stroke="var(--ink)" strokeWidth="0.6" opacity="0.85">{E.map(([a, b]) => <line key={`${a}-${b}`} x1={P[a][0]} y1={P[a][1]} x2={P[b][0]} y2={P[b][1]} />)}</g>
         {[0, 1, 3].map((i) => <circle key={`h${i}`} cx={P[i][0]} cy={P[i][1]} r="2.6" fill="var(--stone-a)" />)}
         <circle cx={P[5][0]} cy={P[5][1]} r="2.6" fill="var(--stone-b)" />
+      </>
+    );
+  } else if (kind === 'senet') {
+    const X = (c) => 4.5 + c * 5.5, Y = (r) => 9 + r * 8;
+    body = (
+      <>
+        {[0, 1, 2].flatMap((r) => Array.from({ length: 10 }, (_, c) => (
+          <rect key={`${r}-${c}`} x={X(c) - 2.5} y={Y(r) - 3.4} width="5" height="6.8" rx="0.7" fill="var(--point)" stroke="var(--ink)" strokeWidth="0.55" />
+        )))}
+        {Array.from({ length: 10 }, (_, c) => <circle key={`s${c}`} cx={X(c)} cy={Y(0)} r="2" fill={c % 2 === 0 ? 'var(--stone-a)' : 'var(--stone-b)'} />)}
+        <path d={`M${X(9) + 2.9} ${Y(0)}V${Y(1)}H${X(9) + 1}`} fill="none" stroke="var(--ink)" strokeWidth="0.5" opacity="0.5" />
       </>
     );
   } else if (kind === 'ur') {

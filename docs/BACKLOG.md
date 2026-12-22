@@ -5,7 +5,7 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 ## Games
 - **Next 30 games (plan of 2026-12-19, kept by the owner as "InTraGames: стратегия запуска следующих 30 игр", with a rules specification
   per game).** Four waves: 1) 13 games on the current engine, 2) 7 games that need piece kinds, special squares, a 4-row pit board and
-  a hex field, 3) 4 two-player chance games (fair dice online: commit-reveal per throw; **the platform is done**, 2026-12-21: `src/fair.js`, `chance(state)`, see ARCHITECTURE.md; the four games are one per branch: done 21 Royal Game of Ur (2026-12-21); next 22 Senet, 23 Tâb, 24 Sáhkku), 4) 6 games for 3-4 players. One game per branch
+  a hex field, 3) 4 two-player chance games (fair dice online: commit-reveal per throw; **the platform is done**, 2026-12-21: `src/fair.js`, `chance(state)`, see ARCHITECTURE.md; the four games are one per branch: done 21 Royal Game of Ur and 22 Senet (2026-12-21); next 23 Tâb, 24 Sáhkku), 4) 6 games for 3-4 players. One game per branch
   and per pull request, in the order of the plan. Done: 1 Kōnane. Next: 2 Adugo, 3 Awithlaknannai Mosona, 4 Picaria, 5 Alquerque,
   6 Dara, 7 Yote, 8 Fox and Hounds, 9 Cờ gánh, 10 Bugha-shadara, 11 Corners, 12 Kongkak, 13 Pallanguzhi. Check every rule and the
   board size against the named source before the first commit; a reconstructed game is marked as such on its card.

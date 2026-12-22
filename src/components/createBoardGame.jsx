@@ -34,7 +34,7 @@ export default function createBoardGame({ slug, prefix, translations, logic, lay
         pieceNames={gt.pieceNames}
         moves={moves}
         onMove={onMove}
-        flip={seat === 1}
+        flip={seat === 1 && !layout.fixedView}
         marks={{ landed }}
         showLabels={layout.pointLabels !== false}
         ariaLabel={gt.boardLabel}
