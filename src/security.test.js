@@ -179,3 +179,47 @@ test('an oversized move log is refused before any work is done on it', () => {
   assert.equal(verifySyncedState({ ...toguz.initialState(), seq: 300000, moves: huge }, rules).reason, 'bad-log');
   assert.ok(Date.now() - t < 500, 'rejected quickly');
 });
+
+/* ---- chess clocks: every move carries the server's time (src/online/clock.js) ---- */
+
+test('a game with a clock must carry one server time per move, in order, none before the start', () => {
+  const rules = rulesOf(toguz);
+  const T = 1_800_000_000_000;
+  let known = verifySyncedState({ ...toguz.initialState(), seq: 0 }, rules, null, null, { start: T }).verified;
+  let stamps = [];
+  const written = [];
+  for (const [i, m] of [3, 12, 5].entries()) {
+    stamps = [...stamps, T + 1000 * (i + 1)];
+    const next = { ...syncedAfter(known, m, rules, 0, stamps.slice(0, -1)), stamps };
+    next.updatedAt = stamps.at(-1);
+    const check = verifySyncedState(fromDb(next), rules, known, null, { start: T });
+    assert.equal(check.ok, true, `move ${i + 1}: ${check.reason}`);
+    known = check.verified;
+    written.push(next);
+  }
+  assert.deepEqual(known.stamps, [T + 1000, T + 2000, T + 3000]);
+  const last = written.at(-1);
+  const bad = (stampsOf) => verifySyncedState(fromDb({ ...last, stamps: stampsOf }), rules, null, null, { start: T });
+  assert.equal(bad(undefined).reason, 'bad-clock', 'no stamps at all');
+  assert.equal(bad([T + 1000, T + 2000]).reason, 'bad-clock', 'a stamp missing');
+  assert.equal(bad([T + 1000, T + 2000, T + 3000, T + 4000]).reason, 'bad-clock', 'a stamp too many');
+  assert.equal(bad([T + 1000, T + 3000, T + 2000]).reason, 'bad-clock', 'time going back');
+  assert.equal(bad([T - 5, T + 2000, T + 3000]).reason, 'bad-clock', 'a move before the game began');
+  assert.equal(bad([T + 1000, 'x', T + 3000]).reason, 'bad-clock', 'not a number');
+  assert.equal(verifySyncedState(fromDb(last), rules, null, null, {}).reason, 'bad-clock', 'the start of the game is not known');
+  assert.equal(bad([T + 1000, T + 2000, T + 3000]).ok, true);
+  // a game without a clock (local, saved) is not asked for stamps, and stamps are not part of the game's position
+  assert.equal(verifySyncedState(fromDb(last), rules).ok, true);
+  assert.equal(verifySyncedState(fromDb({ ...last, stamps: undefined }), rules).ok, true);
+});
+
+test('syncedAfter adds the placeholder for the server\'s time, only when asked to', () => {
+  const rules = rulesOf(toguz);
+  const known = verifySyncedState({ ...toguz.initialState(), seq: 0 }, rules).verified;
+  const plain = syncedAfter(known, 3, rules, 123);
+  assert.equal(plain.updatedAt, 123);
+  assert.equal('stamps' in plain, false);
+  const clocked = syncedAfter(known, 3, rules, 123, []);
+  assert.deepEqual(clocked.stamps, [{ '.sv': 'timestamp' }]);
+  assert.deepEqual(clocked.updatedAt, { '.sv': 'timestamp' });
+});

@@ -21,6 +21,7 @@ import { localThrow } from '../fair';
 import { games as allGames } from '../games/registry';
 import { appText, gameTitle } from '../appText';
 import { getTransport } from '../online/transport';
+import { MINUTE, clockLimitFor, formatClock } from '../online/clock';
 import { useDialog } from './useDialog';
 
 /** "Start X? Your game of Y is not finished": only one game is in progress at a time. */
@@ -144,7 +145,9 @@ export default function GameShell({
   const savedName = prefs.getName();
 
   const ai = useMemo(() => createAiClient(slug, aiChooseMove, { legalMoves, applyMove, chance }), [slug, aiChooseMove, legalMoves, applyMove, chance]);
-  const online = useOnlineGame(initialState, applyMove, gamePrefix, chance);
+  // the chess clock of each player follows from the game's longest estimated duration (src/online/clock.js)
+  const clockLimit = useMemo(() => clockLimitFor(allGames.find((g) => g.slug === slug)?.duration) ?? 15 * MINUTE, [slug]);
+  const online = useOnlineGame(initialState, applyMove, gamePrefix, chance, clockLimit);
   const lastOnlineSeq = useRef(null);
 
   const isOnline = mode === 'online' || online.onlineStatus === 'playing';
@@ -397,18 +400,20 @@ export default function GameShell({
     }
     if (onlineRecorded.current === online.roomCode) return;
     onlineRecorded.current = online.roomCode;
-    const result = g.winner === 'draw' ? 'draw' : g.winner === online.playerSeat ? 'win' : 'loss';
+    // a game given up before the first move was never played
+    const result = g.endedBy && (g.seq ?? 0) === 0 ? 'unfinished' : g.winner === 'draw' ? 'draw' : g.winner === online.playerSeat ? 'win' : 'loss';
     progress.record({ slug, mode: 'online', result });
     const cg = progress.currentGame();
     if (cg && cg.mode === 'online' && cg.code === online.roomCode) progress.setCurrentGame(null);
   }, [online.gameState, online.roomCode, online.playerSeat, slug, gamePrefix]);
 
-  /** Leaving an online room: unfinished if the game had started, and it is no longer the game in progress. */
+  /** Leaving an online room: a game that had started is given up (a loss; the other player wins), and it is no longer the game in progress. */
   const leaveOnline = useCallback(() => {
     const g = online.gameState;
     if (g && !g.gameOver && (g.seq ?? 0) > 0 && onlineRecorded.current !== online.roomCode) {
       onlineRecorded.current = online.roomCode;
-      progress.record({ slug, mode: 'online', result: 'unfinished' });
+      // an opponent who has already gone (the room is dead) is no loss for anyone
+      progress.record({ slug, mode: 'online', result: online.onlineStatus === 'error' ? 'unfinished' : 'loss' });
     }
     const cg = progress.currentGame();
     if (cg && cg.mode === 'online' && cg.code === online.roomCode) progress.setCurrentGame(null);
@@ -420,9 +425,10 @@ export default function GameShell({
     const other = blocker;
     if (!other) return;
     if (other.mode === 'online') {
-      try { await getTransport().leaveRoom({ game: other.prefix, code: other.code, seat: other.seat }); } catch { /* offline: the room expires */ }
+      // giving up a game in progress counts as a loss for me and a win for the other player
+      try { await getTransport().leaveRoom({ game: other.prefix, code: other.code, seat: other.seat, resign: true }); } catch { /* offline: the room expires */ }
       prefs.setSession(other.prefix, null);
-      progress.record({ slug: other.slug, mode: 'online', result: 'unfinished' });
+      progress.record({ slug: other.slug, mode: 'online', result: 'loss' });
     } else if (other.mode === 'ai') {
       progress.record({ slug: other.slug, mode: 'ai', result: 'unfinished', level: other.level });
     }
@@ -448,7 +454,12 @@ export default function GameShell({
   } else if (isOnline && !online.connected) {
     statusText = t.reconnecting;
   } else if (isOnline && !online.opponentOnline && !activeState.gameOver) {
-    statusText = t.opponentOffline(online.opponentName);
+    const back = online.clock?.rejoin[1 - online.playerSeat];
+    statusText = typeof back === 'number' ? t.opponentAway(online.opponentName, formatClock(back)) : t.opponentOffline(online.opponentName);
+  } else if (activeState.gameOver && activeState.endedBy) {
+    // lost on time, by not coming back, or by leaving
+    statusClass = 'win';
+    statusText = t.endedBy[activeState.endedBy](playerNames[1 - activeState.winner], playerNames[activeState.winner]);
   } else if (activeState.gameOver) {
     statusClass = 'win';
     statusText = winnerText(activeState.winner);
@@ -475,6 +486,12 @@ export default function GameShell({
     <div className={`playerScore ${activeState.currentPlayer === player && !activeState.gameOver ? 'active' : ''} ${activeState.gameOver && activeState.winner === player ? 'winner' : ''}`}>
       <div className="playerName">{playerNames[player]}</div>
       {gt.sides && <div className="playerSide">{gt.sides[player]}</div>}
+      {isOnline && online.clock && (
+        <div
+          className={`playerClock ${online.clock.running === player ? 'running' : ''} ${online.clock.left[player] < 60000 ? 'low' : ''}`}
+          role="timer" aria-label={`${t.clockLabel}: ${playerNames[player]}`}
+        >{formatClock(online.clock.left[player])}</div>
+      )}
       {hasScores && <div className="scoreVal">{scores[player]}</div>}
     </div>
   );
@@ -620,6 +637,7 @@ export default function GameShell({
           initialName={savedName}
           initialView={invite ? 'join' : 'menu'}
           initialCode={invite}
+          clockMinutes={Math.round(clockLimit / MINUTE)}
           onClose={closeOnline}
           onCancel={() => { leaveOnline(); setMode('ai'); closeOnline(); }}
           onCreate={async (name) => {

@@ -50,3 +50,14 @@ test('findStaleRooms does not let a future timestamp keep a room alive', () => {
   };
   assert.deepEqual(findStaleRooms(rooms, now).sort(), ['rooms/toguz/FUTR01', 'rooms/toguz/FUTR02', 'rooms/toguz/NAN001']);
 });
+
+test('a game lost by leaving counts as finished: swept an hour after the forfeit, not a day after the last move', () => {
+  const rooms = {
+    toguz: {
+      LEFT01: { createdAt: now - 9 * H, player1: {}, state: { gameOver: false, updatedAt: now - 5 * H }, forfeit: { 1: { at: now - 2 * H, reason: 'left' } } },
+      LEFT02: { createdAt: now - 9 * H, player1: {}, state: { gameOver: false, updatedAt: now - 5 * H }, forfeit: { 0: { at: now - 0.5 * H, reason: 'resign' } } },
+      LEFT03: { createdAt: now - 9 * H, player1: {}, state: { gameOver: false, updatedAt: now - 5 * H }, forfeit: { 0: { at: now + 100 * H, reason: 'resign' } } }, // a time from the future counts for nothing
+    },
+  };
+  assert.deepEqual(findStaleRooms(rooms, now).sort(), ['rooms/toguz/LEFT01', 'rooms/toguz/LEFT03']);
+});
