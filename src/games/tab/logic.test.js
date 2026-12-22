@@ -118,12 +118,21 @@ test('at the end of the third row: round the middle rows again, or into the enem
   assert.deepEqual(sorted(moves(pos('h3', 'a4/9', THREE))), sorted([step('h3', 'h4'), step('h3', 'h2')]));
 });
 
-test('the enemy home row: a piece there only moves when its owner has no piece on his own home row, and goes on to the third row', () => {
+test('the enemy home row: a piece there only moves when its owner has no piece on his own home row (or one stack that no 1 divides), and goes on to the third row', () => {
   assert.deepEqual(moves(pos('c4/2 d1', 'a3', ONE)), [step('d1', 'e1')]);
   assert.deepEqual(moves(pos('c4/2', 'a3', ONE)), [step('c4', 'b4')]);
   assert.deepEqual(moves(pos('a4/2', 'e3', ONE)), [step('a4', 'a3')], 'the last square leads to the start of the third row');
-  // nobody stacks there
-  assert.deepEqual(moves(pos('c4/2 b4/2', 'e3', ONE)), [step('b4', 'a4')]);
+  // Lane: pieces of one side may be united anywhere, in this row too
+  assert.deepEqual(sorted(moves(pos('c4/2 b4/2', 'e3', ONE))), sorted([step('b4', 'a4'), step('c4', 'b4')]));
+  const u = L.applyMove(pos('i3 h4/2', 'a4/9', TWO), step('i3', 'h4'));
+  assert.equal(u.newState.cnt[sq('h4')], 2);
+  // a stack that leaves the row comes into a row it has been in: one piece is left
+  assert.equal(L.applyMove(pos('a4*2/2', 'e3', TWO), step('a4', 'b3')).newState.cnt[sq('b3')], 1);
+  // Lane: only one stack at home and no 1 to divide it: the piece in the enemy row may go on
+  assert.ok(moves(pos('c4/2 d1*2', 'e3', TWO)).includes(step('c4', 'a4')));
+  assert.equal(moves(pos('c4/2 d1*2', 'e3', [1, 1, 0, 0, 0])).includes(step('c4', 'a4')), false, 'a 1 could divide the stack');
+  assert.equal(moves(pos('c4/2 d1*2 f1', 'e3', TWO)).includes(step('c4', 'a4')), false, 'a single piece is at home too');
+  assert.equal(moves(pos('c4/2 d1*2 f1*2', 'e3', TWO)).includes(step('c4', 'a4')), false, 'two stacks are at home');
 });
 
 test('a piece never comes back to its own home row: the middle rows turn round on themselves', () => {

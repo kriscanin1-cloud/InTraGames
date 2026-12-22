@@ -8,9 +8,9 @@ const draw = (caption, index, after = false) => graphVisual({ caption, scenario:
 export default [
   draw(0, 0),        // the board with the sleeping soldiers and the king
   draw(1, 1),        // the first die
-  draw(2, 3),        // an awake soldier moves
-  draw(3, 4),        // the turn of the road
-  draw(4, 7),        // a capture
-  draw(5, 8),        // the king is won
-  draw(6, 10, true), // the last soldier is taken
+  draw(2, 3),        // the front soldier wakes and goes one line
+  draw(3, 5),        // the turn of the road
+  draw(4, 8),        // a capture
+  draw(5, 9),        // the king is won
+  draw(6, 11, true), // the last soldier is taken
 ];

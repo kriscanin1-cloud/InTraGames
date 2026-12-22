@@ -1,4 +1,5 @@
-// Senet: pure rules after Timothy Kendall's reconstruction (1978), as described in Wikipedia "Senet"; the rule that the app chose
+// Senet: pure rules. The last houses follow Timothy Kendall's reconstruction (1978) as summarised in Wikipedia "Senet"; five pawns on houses
+// 1-10 and the exchange are those of the most common modern rules (J. A. Storer, after Jéquier). A rule that the app chose
 // where the sources differ is named "a rule of this app" in the rules text. See about.js for what is known and what is not.
 //
 // board[h - 1]: 0 empty, 1 = player 0 ("Light", moves first), 2 = player 1 ("Dark"), for the 30 houses (layout.js; the path is

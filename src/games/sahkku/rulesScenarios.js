@@ -2,7 +2,7 @@
 // (rulesVisuals.js). A position is written by the square names of the board (a1 bottom left, o3 top right): `pos('e1', 'g1/s')` has
 // an awake Light soldier on e1 and a sleeping Dark one on g1. Light's home row is row 1, Dark's row 3, the castle is h2.
 import { COLS, CASTLE } from './layout.js';
-import { THROW, ACT, encodeStep, initialState } from './logic.js';
+import { THROW, RETHROW, encodeStep, initialState } from './logic.js';
 
 const LETTERS = 'abcdefghijklmno';
 const sq = (name) => (3 - Number(name[1])) * COLS + LETTERS.indexOf(name[0]);
@@ -30,9 +30,13 @@ export default [
     state: {}, move: THROW,
     expect: { state: { pend: [1, 0, 0, 0], owe: 2, dice: [1, 0, 0] }, meta: { thrown: 1 } } },
 
-  { step: 2, name: 'an X wakes the front soldier of the sleeping ones: it stays where it is, now awake',
-    state: { ...pos('', '', X), b: initialState().b }, move: ACT,
-    expect: { pieces: { [sq('o1')]: 1 } } },
+  { step: 1, name: 'three X: use them, or throw all three dice again',
+    state: { ...pos('e1', 'a3/s', [3, 0, 0, 0]), again: 1, xs: 3, dice: [1, 1, 1] }, move: RETHROW,
+    expect: { state: { pend: [0, 0, 0, 0], owe: 3, again: 0, currentPlayer: 0 } } },
+
+  { step: 2, name: 'an X wakes the front soldier of the sleeping ones, which goes one line forward as it wakes: from o1 to o2',
+    state: { ...pos('', '', X), b: initialState().b }, move: step('o1', 'o2'),
+    expect: { legalMoves: [step('o1', 'o2')], pieces: { [sq('o1')]: 0, [sq('o2')]: 1 } } },
   { step: 2, name: 'only awake soldiers move: with a II the awake soldier on e1 goes to g1',
     state: pos('e1', 'a3/s', II), move: step('e1', 'g1'),
     expect: { pieces: { [sq('e1')]: 0, [sq('g1')]: 1 } } },

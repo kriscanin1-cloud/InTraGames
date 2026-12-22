@@ -1,4 +1,5 @@
-// The Royal Game of Ur: pure rules, after Irving Finkel's reconstruction from the tablet of Itti-Marduk-balatu (177 BC), see about.js.
+// The Royal Game of Ur: pure rules of the modern game that rests on the finds from Ur (seven pieces, tetrahedral dice) and on Irving
+// Finkel's work; the tablet of Itti-Marduk-balatu (177-176 BC) describes a later form of the game, see about.js.
 //
 // Each player has seven pieces and a route of 14 squares (layout.js ROUTE): four on their own side, eight in the shared middle row,
 // two on their own side again, then off the board. Route square 0 is "not yet entered", 15 is "off the board".

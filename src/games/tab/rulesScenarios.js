@@ -49,6 +49,8 @@ export default [
     expect: { captured: 1, legalMoves: [step('i3', 'i2'), step('i3', 'i4')].sort((a, b) => a - b), pieces: { [sq('i4')]: 1 } } },
   { step: 3, name: 'a piece in the enemy home row stays put while your own home row still has a piece',
     state: pos('c4/2 d1', 'a3', ONE), expect: { legalMoves: [step('d1', 'e1')] } },
+  { step: 3, name: 'with only one stack left at home and no 1 to divide it, the piece in the enemy home row may go on',
+    state: pos('c4/2 d1*2', 'a3', TWO), expect: { legalMoves: [step('c4', 'a4'), step('d1', 'f1')].sort((a, b) => a - b) } },
 
   { step: 4, name: 'a piece that lands on an enemy piece takes it off the board',
     state: pos('e2', 'c2*2', TWO), move: step('e2', 'c2'),

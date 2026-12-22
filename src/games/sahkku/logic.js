@@ -1,4 +1,5 @@
-// Sáhkku: pure rules, in the Vuovdaguoika / Gávkevuotna variant (Wikipedia "Sáhkku", which follows Oahpt'ii Hánsa's record of the 1970s).
+// Sáhkku: pure rules, in the Vuovdaguoika / Gávkevuotna variant, after the rules published by the Centre for Sámi Studies (UiT, project
+// Reaidu, "Vuovdaguoika-bircun", M. Berg-Nordlie, resting on Oahpt'ii Hánsa's rules) and Wikipedia "Sáhkku"; checked December 2026.
 // See about.js for what is known and what this app decided.
 //
 // Board (layout.js): three rows of fifteen lines; each player has fifteen soldiers on the home row, asleep. The neutral king stands on the
@@ -7,30 +8,31 @@
 //
 // state: b[i] 0 empty, 1 Light soldier, 2 Dark soldier, 3 sleeping Light, 4 sleeping Dark; king = the king's square, kown = 0 nobody, 1 Light, 2 Dark;
 //        pend[k] the dice not yet played (values 1 2 3 4), owe = dice still to throw in the set (3 at the start of a turn), xs = how many X in
-//        this set, again = 1 when the set was XXX (the player throws a new set once these are played), dice = the three dice of the set
+//        this set, again = 1 while an XXX lies unused (the player may throw all three again instead of using it), dice = the three dice of the set
 //        (0 not yet thrown), trail = a number that depends on every move so far in order (the dice of a turn commute, see tab/logic.js).
 //
 // A turn is a set of three stick dice, each throw a move that nobody chooses (`chance`, docs/ARCHITECTURE.md): 30 + k, k = 0 X (1), 1 II (2),
 // 2 III (3), 3 blank (4), all equally likely. Then every die is used for one move, in any order: a soldier or the king goes forward by
-// that many lines; an X may wake the front-most sleeping soldier instead (move ACT). Three X in one set give another set after the moves.
-// A move is `100 + from * 45 + to`: the die it uses is the distance.
-// Rules of this app where the sources differ or are silent: the dice have four equally likely faces; waking is free (an X may move
-// instead); an X wakes the sleeping soldier nearest the front and it stays where it is; a soldier may not land on its own king's line, nor
-// on the king's line when the line ahead of it holds a soldier of its own side (the king would be pushed on top of it); the dice must be
-// used when they can; a game is ended after PLY_LIMIT moves (throws included): more soldiers wins, equal is a draw.
+// that many lines; an X may instead wake the front-most sleeping soldier, which goes one line forward as it wakes. After three X the player
+// either uses them or throws all three dice again (move RETHROW, only while none of the three is used).
+// A move is `100 + from * 45 + to`: the die it uses is the distance. A soldier may not win the king when the line ahead of him holds a
+// soldier of its own side (the king may not be pushed onto it).
+// Rules of this app where the sources are silent: the dice have four equally likely faces; Light starts (at the table: whoever throws an X
+// first); a soldier may not land on its own king's line; the dice must be used when they can; a game is ended after PLY_LIMIT moves
+// (throws included): more soldiers wins, equal is a draw.
 import { chooseMove, DEFAULT_LEVEL } from '../../ai/search.js';
 import { squareAt, POSITION, nextPos, SQUARES, COLS, CASTLE } from './layout.js';
 
 export const SOLDIERS = 15;
 export const THROW = 30;
-export const ACT = 90;
+export const RETHROW = 91;
 export const VALUES = [1, 2, 3, 4];     // what the four faces count: X II III blank
 export const PLY_LIMIT = 3500;
 
 export const encodeStep = (from, to) => 100 + from * SQUARES + to;
 export function decodeMove(move) {
   if (move >= 100) return { from: Math.floor((move - 100) / SQUARES), to: (move - 100) % SQUARES };
-  return { from: null, to: null }; // a throw, or the wake-up button
+  return { from: null, to: null }; // a throw, or the "throw again" button
 }
 
 export function initialState() {
@@ -57,12 +59,14 @@ export function movesFor(state) {
   const p = state.currentPlayer, you = 1 - p;
   const { b, king, kown, pend } = state;
   const mine = (v) => v === awake(p) || v === asleep(p);
+  const front = frontSleeper(state);
   const out = [];
   VALUES.forEach((n, slot) => {
     if (!pend[slot]) return;
     for (let s = 0; s < SQUARES; s++) {
       const isKing = kown === p + 1 && s === king;
-      if (b[s] !== awake(p) && !isKing) continue;
+      const wake = n === 1 && s === front; // an X wakes the front sleeping soldier, which goes one line as it wakes
+      if (b[s] !== awake(p) && !isKing && !wake) continue;
       const path = pathOf(p, s, n);
       const to = path[n - 1];
       // a soldier may not jump or land on its own soldiers; the king may jump them but not land on one
@@ -77,14 +81,15 @@ export function movesFor(state) {
         recruit = true;
         ram = b[ahead] === awake(you) || b[ahead] === asleep(you);
       } else if (isKing && to === king) continue;
-      out.push({ move: encodeStep(s, to), from: s, to, n, slot, capture: enemy ? 1 : 0, recruit, ram, king: isKing });
+      out.push({ move: encodeStep(s, to), from: s, to, n, slot, capture: enemy ? 1 : 0, recruit, ram, king: isKing, wake });
     }
   });
   const seen = new Set();
-  const moves = out.filter((m) => (seen.has(m.move) ? false : (seen.add(m.move), true)));
-  if (pend[0] > 0 && frontSleeper(state) >= 0) moves.push({ move: ACT, from: null, to: null, n: 1, slot: 0, wake: true });
-  return moves;
+  return out.filter((m) => (seen.has(m.move) ? false : (seen.add(m.move), true)));
 }
+
+/** Three X that are all still unused: the player may throw the three dice again instead. */
+const canRethrow = (state) => state.again === 1 && state.pend[0] === 3;
 
 /** The sleeping soldier of the player on turn that is furthest along (waking goes front first); -1 when none sleeps. */
 function frontSleeper(state) {
@@ -97,7 +102,9 @@ function frontSleeper(state) {
 export function legalMoves(state) {
   if (state.gameOver) return [];
   if (state.owe > 0) return VALUES.map((_, k) => THROW + k);
-  return movesFor(state).map((m) => m.move).sort((a, b) => a - b);
+  const list = movesFor(state).map((m) => m.move);
+  if (canRethrow(state)) list.push(RETHROW);
+  return list.sort((a, b) => a - b);
 }
 export const isLegalMove = (state, move) => legalMoves(state).includes(move);
 
@@ -108,13 +115,12 @@ function finish(state) {
   return { ...state, gameOver: true, winner: a === c ? 'draw' : a > c ? 0 : 1 };
 }
 
-/** After a throw or a move: if nothing is left to play, the next set (the same player after XXX) or the other player. */
+/** After a throw or a move: if nothing is left to play, the other player throws. */
 function settle(state) {
-  if (state.owe > 0) return state;
+  if (state.owe > 0 || canRethrow(state)) return state;
   if (state.pend.every((x) => x === 0) || movesFor(state).length === 0) {
     const lost = state.pend.some((x) => x > 0);
-    const keep = state.again === 1;
-    return { ...state, pend: [0, 0, 0, 0], owe: 3, xs: 0, again: 0, dice: [0, 0, 0], currentPlayer: keep ? state.currentPlayer : 1 - state.currentPlayer, noMove: lost && !keep ? 1 : state.noMove };
+    return { ...state, pend: [0, 0, 0, 0], owe: 3, xs: 0, again: 0, dice: [0, 0, 0], currentPlayer: 1 - state.currentPlayer, noMove: lost ? 1 : state.noMove };
   }
   return state;
 }
@@ -139,7 +145,7 @@ function playMove(state, move) {
     dice[3 - state.owe] = v;
     const owe = state.owe - 1;
     const xs = state.xs + (v === 1 ? 1 : 0);
-    const again = owe === 0 && xs === 3 ? 1 : state.again;
+    const again = owe === 0 && xs === 3 ? 1 : 0;
     const next = { ...state, pend, dice, owe, xs, again, lastThrow: k, lastBy: p, noMove: 0, plies };
     const settled = settle(next);
     const passed = owe === 0 && settled.owe === 3 && settled.currentPlayer !== p; // the set was thrown and nothing could be played
@@ -147,21 +153,22 @@ function playMove(state, move) {
     return { newState: finish(settled), meta };
   }
 
+  if (move === RETHROW) {
+    const next = { ...state, pend: [0, 0, 0, 0], owe: 3, xs: 0, again: 0, dice: [0, 0, 0], noMove: 0, plies };
+    return { newState: finish(next), meta: { player: p, move, rethrow: true, extraTurn: true, captured: 0, from: null, to: null } };
+  }
+
   const chosen = movesFor(state).find((m) => m.move === move);
   const b = [...state.b], pend = [...state.pend];
   let king = state.king, kown = state.kown;
   pend[chosen.slot]--;
   let captured = 0;
-  let woken = null;
-  if (chosen.wake) {
-    woken = frontSleeper(state);
-    b[woken] = awake(p);
-  } else if (chosen.king) {
+  if (chosen.king) {
     if (chosen.capture) captured = 1;
     king = chosen.to;
   } else {
     if (chosen.capture) captured = 1;
-    b[chosen.to] = b[chosen.from];
+    b[chosen.to] = awake(p); // a sleeping soldier wakes as it goes
     b[chosen.from] = 0;
     if (chosen.recruit) {
       // the king joins this side and is pushed one line ahead; an enemy soldier there is rammed
@@ -171,8 +178,8 @@ function playMove(state, move) {
     }
   }
   if (chosen.king) { b[chosen.to] = 0; }
-  const meta = { player: p, move, from: chosen.from, to: woken ?? chosen.to, captured, woke: Boolean(chosen.wake), recruited: Boolean(chosen.recruit), steps: chosen.n, path: chosen.to === null && woken === null ? [] : [woken ?? chosen.to] };
-  const next = settle({ ...state, b, king, kown, pend, plies, noMove: 0 });
+  const meta = { player: p, move, from: chosen.from, to: chosen.to, captured, woke: Boolean(chosen.wake), recruited: Boolean(chosen.recruit), steps: chosen.n, path: [chosen.to] };
+  const next = settle({ ...state, b, king, kown, pend, again: 0, plies, noMove: 0 });
   const done = finish(next);
   return { newState: done.gameOver ? { ...done, currentPlayer: p } : done, meta };
 }

@@ -1,4 +1,4 @@
-// The Tâb board: four rows of nine squares (Lane's description allows 7, 9 or 11 columns; the Wikipedia article says 7 to 15). Square i is
+// The Tâb board: four rows of nine squares (as in Lane's diagram; he says that boards usually had 7, 9, 11, 13 or 15 in a row). Square i is
 // row Math.floor(i / 9) (0 = top), column i % 9. Light (player 0) has the bottom row as its home row, Dark (player 1) the top row, the two
 // middle rows are shared. Both run the same snake: along their home row, back along the next row, along the third row, and (once) along
 // the enemy's home row. Light runs to the right in its home row and Dark to the left, so the board turned by 180 degrees shows each player

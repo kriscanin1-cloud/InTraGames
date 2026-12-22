@@ -15,9 +15,9 @@ export default {
   glyph: 'senet', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)
   difficulty: 2,
   chance: true, // a game of throws: online they are agreed by both players (src/fair.js)
-  // Timothy Kendall's reconstruction (1978); no complete ancient rulebook survives
+  // the last houses after Timothy Kendall (1978), the start after the common modern rules; no complete ancient rulebook survives
   reconstructed: true,
-  source: 'Wikipedia "Senet" (Kendall\'s reconstruction); T. Kendall, Passing through the Netherworld (1978)',
+  source: 'Wikipedia "Senet" (Kendall\'s reconstruction); J. A. Storer, "The Ancient Egyptian Game of Senet"',
   description: {
     en: 'The pharaohs\' game of passing. Five pawns each race along a snaking path of thirty houses; throw four sticks, swap places with an enemy pawn, and mind the House of Water.',
     ru: 'Игра фараонов о «переходе». По пять пешек у каждого бегут по извилистому пути из тридцати домов; бросайте четыре палочки, меняйтесь местами с чужой пешкой и берегитесь Дома воды.',

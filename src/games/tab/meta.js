@@ -15,9 +15,9 @@ export default {
   glyph: 'track', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)
   difficulty: 2,
   chance: true, // a game of throws: online they are agreed by both players (src/fair.js)
-  // the route and the details differ between the descriptions; Lane's own diagram is not reproduced in the sources used
+  // Lane's text and diagram give the route and most rules; how the game is won and a few details come from later accounts
   reconstructed: true,
-  source: 'Wikipedia "Tâb"; E. W. Lane, An Account of the Manners and Customs of the Modern Egyptians (1836; 5th ed. 1860); H. J. R. Murray, A History of Board-Games Other than Chess (1952)',
+  source: 'E. W. Lane, An Account of the Manners and Customs of the Modern Egyptians, chapter "Games"; Wikipedia "Tâb"',
   description: {
     en: 'The old race-and-war game of the Nile valley. Nine sleeping pieces each wake up only on a throw of 1; four sticks give the moves, and a piece that lands on an enemy takes it off the board.',
     ru: 'Старая игра-гонка и война долины Нила. Девять спящих фишек у каждого просыпаются только на броске 1; четыре палочки дают ходы, а фишка, попавшая на чужую, снимает её с доски.',
