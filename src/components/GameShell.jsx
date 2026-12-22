@@ -250,6 +250,7 @@ export default function GameShell({
       setShowModal(true);
       setShowSettings(false); // the names dialog follows
     } else if (newMode === 'online') {
+      setAiThinking(false); // a throw or a reply of the computer that was under way in the local game must not carry over into the room
       setShowOnline(true);
       setShowSettings(false);
     } else if (latest.current.mode !== 'ai') {
@@ -331,7 +332,7 @@ export default function GameShell({
   // person can see their own move land and then follow what the computer does (it comes with a line saying why).
   // If anything changes meanwhile (new game, mode switch, another level), the answer is thrown away.
   useEffect(() => {
-    if (!aiThinking || activeState.currentPlayer !== aiSeat || activeState.gameOver || throwDue) return;
+    if (isOnline || !aiThinking || activeState.currentPlayer !== aiSeat || activeState.gameOver || throwDue) return;
     let cancelled = false;
     const position = activeState;
     const started = Date.now();
@@ -347,7 +348,7 @@ export default function GameShell({
       setAiThinking(Boolean(next && !next.gameOver && next.currentPlayer === aiSeat));
     }, 0);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [aiThinking, activeState, handleMove, ai, level, aiSeat, throwDue]);
+  }, [isOnline, aiThinking, activeState, handleMove, ai, level, aiSeat, throwDue]);
 
   // The computer's turn with nobody thinking yet (it plays the side that opens, a new game, a restored game): start.
   const computerToMove = mode === 'ai' && !isOnline && !blocker && !state.gameOver && state.currentPlayer === aiSeat;
@@ -456,7 +457,7 @@ export default function GameShell({
     statusText = online.chance.iThrow
       ? (online.chance.ready ? t.throwNow : t.throwWaiting)
       : t.opponentThrows(online.opponentName);
-  } else if (aiThinking) {
+  } else if (aiThinking && !isOnline) {
     statusText = t.turnAI;
   } else {
     const who = activeState.currentPlayer;
