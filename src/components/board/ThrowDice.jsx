@@ -3,7 +3,8 @@
  * says (`logic.diceView(state)`), it never decides anything. Used by createBoardGame for every game with chance.
  *
  *   view   { by: player who threw, value: the number it counts for (-1 before the first throw), faces: [boolean], noMove, due,
- *            shape?: 'stick' (flat throwing sticks, white side up where lit) | tetrahedral dice (default) }
+ *            shape?: 'stick' (flat throwing sticks, white side up where lit) | tetrahedral dice (default),
+ *            pending?: [number] the throws of this turn that are not used yet (a game that collects several throws per turn) }
  *   t      the app's texts for the line (`t.dice`), names the player names
  */
 import styles from './ThrowDice.module.css';
@@ -30,6 +31,7 @@ export default function ThrowDice({ view, t, names }) {
         {!none && <span className={styles.value}>{view.value}</span>}
       </div>
       <div className={styles.line}>{line}</div>
+      {view.pending?.length > 0 && <div className={styles.line}>{`${t.pending}: ${view.pending.join(' · ')}`}</div>}
     </div>
   );
 }

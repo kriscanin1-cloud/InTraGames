@@ -63,6 +63,7 @@ export const translations = {
     yourTurn: 'Your turn',
     dice: {
       title: 'Last throw',
+      pending: 'Still to play',
       none: 'The first throw starts the game',
       thrown: (name, n) => `${name} threw ${n}`,
       noMoveShort: 'no move',
@@ -176,6 +177,7 @@ export const translations = {
     yourTurn: 'Ваш ход',
     dice: {
       title: 'Последний бросок',
+      pending: 'Осталось сыграть',
       none: 'Партию начинает первый бросок',
       thrown: (name, n) => `${name}: выпало ${n}`,
       noMoveShort: 'хода нет',
@@ -291,6 +293,7 @@ export const translations = {
     yourTurn: 'Sie sind dran',
     dice: {
       title: 'Letzter Wurf',
+      pending: 'Noch zu spielen',
       none: 'Der erste Wurf eröffnet die Partie',
       thrown: (name, n) => `${name} würfelt ${n}`,
       noMoveShort: 'kein Zug',
