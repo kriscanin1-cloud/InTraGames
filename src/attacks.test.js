@@ -40,7 +40,7 @@ function randomGame(logic, seed, maxMoves = MAX_LOG) {
 /** Every way to nudge one value of a state: each number +1, each boolean flipped, each list entry, one level down. */
 function tamperings(state) {
   const out = [];
-  const skip = ['seq', 'moves', 'lastMove', 'updatedAt'];
+  const skip = ['seq', 'moves', 'lastMove', 'updatedAt', 'stamps'];
   for (const [k, v] of Object.entries(state)) {
     if (skip.includes(k)) continue;
     if (typeof v === 'number') out.push([`${k}+1`, { ...state, [k]: v + 1 }]);
@@ -125,20 +125,23 @@ for (const [slug, logic] of games) {
   test(`${slug}: the database lets only the player on turn write, and nobody after the end`, () => {
     const A = { uid: 'userA' }, B = { uid: 'userB' }, C = { uid: 'userC' };
     const room = `/rooms/${slug}/K7M2`;
-    let db = targaryen.database(dbRules, {});
+    const SV = { '.sv': 'timestamp' }; // "the server's time": the rules demand it for every move
+    let now = 1_800_000_000_000;
+    let db = targaryen.database(dbRules, {}, now);
     const write = (user, path, value) => {
-      const r = db.as(user).write(path, clean(value));
+      const r = db.as(user).write(path, clean(value), { now });
       if (r.allowed) db = r.newDatabase;
       return r.allowed;
     };
-    assert.ok(write(A, room, { state: { ...logic.initialState(), seq: 0, updatedAt: 1 }, player0: { name: 'Ann', uid: 'userA' }, createdAt: 1 }));
-    assert.ok(write(B, `${room}/player1`, { name: 'Ben', uid: 'userB' }));
+    assert.ok(write(A, room, { state: { ...logic.initialState(), seq: 0, updatedAt: SV }, player0: { name: 'Ann', uid: 'userA' }, limit: 900000, createdAt: 1 }));
+    assert.ok(write(B, `${room}/player1`, { name: 'Ben', uid: 'userB', joinedAt: SV }));
     const { synced } = randomGame(logic, 37, 600);
     let prev = { ...logic.initialState() };
     for (const [i, s] of synced.entries()) {
       const onTurn = prev.currentPlayer === 0 ? A : B;
       const other = onTurn === A ? B : A;
-      const value = { ...s, updatedAt: 2 };
+      now += 1500;
+      const value = { ...s, updatedAt: SV, stamps: [...Object.values(db.snapshot(`${room}/state/stamps`).val() ?? {}), SV] };
       if (i % 7 === 0) {
         assert.equal(write(other, `${room}/state`, value), false, `${slug}: move ${i + 1} written by the player not on turn`);
         assert.equal(write(C, `${room}/state`, value), false, `${slug}: move ${i + 1} written by a stranger`);
@@ -147,7 +150,7 @@ for (const [slug, logic] of games) {
       prev = s;
     }
     if (prev.gameOver) {
-      const after = { ...prev, seq: prev.seq + 1, updatedAt: 3 };
+      const after = { ...prev, seq: prev.seq + 1, updatedAt: SV, stamps: [...Object.values(db.snapshot(`${room}/state/stamps`).val() ?? {}), SV] };
       assert.equal(write(A, `${room}/state`, after), false, `${slug}: write after the end (A)`);
       assert.equal(write(B, `${room}/state`, after), false, `${slug}: write after the end (B)`);
     }

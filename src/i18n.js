@@ -18,6 +18,13 @@ export const translations = {
     waitingRoom: (code) => `Room ${code} — waiting for opponent…`,
     reconnecting: 'Connection lost — reconnecting…',
     opponentOffline: (name) => `${name} is offline — waiting…`,
+    opponentAway: (name, time) => `${name} is offline — ${time} to come back, then the game is lost`,
+    clockLabel: 'Time left on the clock',
+    endedBy: {
+      time: (loser, winner) => `${loser} ran out of time — ${winner} wins.`,
+      left: (loser, winner) => `${loser} did not come back in time — ${winner} wins.`,
+      resign: (loser, winner) => `${loser} left the game — ${winner} wins.`,
+    },
     onlineErrors: {
       opponentLeft: 'Your opponent left the room.',
       invalidMove: 'An invalid move was received. The game was stopped.',
@@ -36,6 +43,7 @@ export const translations = {
       copyLink: 'Copy link',
       copied: 'Link copied',
       waiting: 'Waiting for your opponent',
+      clockNote: (min) => `Each player has a clock of ${min} min for the whole game. Someone who drops out has 2 min to come back, or the game is lost.`,
       errors: {
         network: 'No connection. Check your internet and try again.',
         auth: 'Could not sign in to the online service.',
@@ -132,6 +140,13 @@ export const translations = {
     waitingRoom: (code) => `Комната ${code} — ждём соперника…`,
     reconnecting: 'Связь потеряна — переподключаемся…',
     opponentOffline: (name) => `${name} не в сети — ждём…`,
+    opponentAway: (name, time) => `${name} не в сети — ${time} на возвращение, потом игра будет проиграна`,
+    clockLabel: 'Остаток времени на часах',
+    endedBy: {
+      time: (loser, winner) => `У игрока ${loser} закончилось время — побеждает ${winner}.`,
+      left: (loser, winner) => `${loser} не вернулся вовремя — побеждает ${winner}.`,
+      resign: (loser, winner) => `${loser} вышел из игры — побеждает ${winner}.`,
+    },
     onlineErrors: {
       opponentLeft: 'Соперник вышел из комнаты.',
       invalidMove: 'Получен недопустимый ход. Игра остановлена.',
@@ -150,6 +165,7 @@ export const translations = {
       copyLink: 'Скопировать ссылку',
       copied: 'Ссылка скопирована',
       waiting: 'Ждём соперника',
+      clockNote: (min) => `У каждого игрока свои часы на всю партию: ${min} мин. Кто отключился, тот может вернуться в течение 2 минут, иначе игра будет проиграна.`,
       errors: {
         network: 'Нет соединения. Проверьте интернет и попробуйте снова.',
         auth: 'Не удалось войти в онлайн-сервис.',
@@ -248,6 +264,13 @@ export const translations = {
     waitingRoom: (code) => `Raum ${code} — warte auf Gegner…`,
     reconnecting: 'Verbindung verloren — verbinde neu…',
     opponentOffline: (name) => `${name} ist offline — warte…`,
+    opponentAway: (name, time) => `${name} ist offline — ${time} zum Zurückkommen, danach ist das Spiel verloren`,
+    clockLabel: 'Verbleibende Zeit auf der Uhr',
+    endedBy: {
+      time: (loser, winner) => `${loser} hat keine Zeit mehr — ${winner} gewinnt.`,
+      left: (loser, winner) => `${loser} ist nicht rechtzeitig zurückgekommen — ${winner} gewinnt.`,
+      resign: (loser, winner) => `${loser} hat das Spiel verlassen — ${winner} gewinnt.`,
+    },
     onlineErrors: {
       opponentLeft: 'Dein Gegner hat den Raum verlassen.',
       invalidMove: 'Ein ungültiger Zug wurde empfangen. Das Spiel wurde gestoppt.',
@@ -266,6 +289,7 @@ export const translations = {
       copyLink: 'Link kopieren',
       copied: 'Link kopiert',
       waiting: 'Warte auf deinen Gegner',
+      clockNote: (min) => `Jeder Spieler hat eine Uhr von ${min} Min. für die ganze Partie. Wer die Verbindung verliert, hat 2 Min. Zeit zurückzukommen, sonst ist das Spiel verloren.`,
       errors: {
         network: 'Keine Verbindung. Prüfe dein Internet und versuche es erneut.',
         auth: 'Anmeldung beim Online-Dienst fehlgeschlagen.',

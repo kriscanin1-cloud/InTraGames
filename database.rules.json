@@ -8,9 +8,12 @@
         "$code": {
           ".read": "auth != null",
           ".write": "auth != null && ((!data.exists() && newData.child('player0/uid').val() === auth.uid && !newData.child('player1').exists()) || (data.exists() && !newData.exists() && data.child('player0/uid').val() === auth.uid))",
-          ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{4,6}$/)",
+          ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{4,6}$/) && newData.hasChildren(['limit'])",
           "createdAt": {
             ".validate": "newData.isNumber()"
+          },
+          "limit": {
+            ".validate": "newData.isNumber() && (newData.val() === 600000 || newData.val() === 900000 || newData.val() === 1200000 || newData.val() === 1800000)"
           },
           "player0": {
             ".validate": "newData.hasChildren(['name', 'uid'])",
@@ -32,11 +35,15 @@
             },
             "ready": {
               ".validate": "newData.isBoolean()"
+            },
+            "offlineAt": {
+              ".write": "auth != null && data.parent().child('uid').val() === auth.uid",
+              ".validate": "newData.isNumber()"
             }
           },
           "player1": {
             ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('uid').val() === auth.uid))",
-            ".validate": "newData.hasChildren(['name', 'uid'])",
+            ".validate": "newData.hasChildren(['name', 'uid', 'joinedAt'])",
             "name": {
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
             },
@@ -55,11 +62,18 @@
             },
             "ready": {
               ".validate": "newData.isBoolean()"
+            },
+            "offlineAt": {
+              ".write": "auth != null && data.parent().child('uid').val() === auth.uid",
+              ".validate": "newData.isNumber()"
+            },
+            "joinedAt": {
+              ".validate": "newData.isNumber() && newData.val() === now"
             }
           },
           "state": {
-            ".write": "auth != null && newData.exists() && root.child('rooms').child($game).child($code).child('player1').exists() && data.child('gameOver').val() !== true && ((data.child('currentPlayer').val() === 0 && root.child('rooms').child($game).child($code).child('player0/uid').val() === auth.uid) || (data.child('currentPlayer').val() === 1 && root.child('rooms').child($game).child($code).child('player1/uid').val() === auth.uid))",
-            ".validate": "newData.hasChildren(['currentPlayer', 'gameOver', 'seq'])",
+            ".write": "auth != null && newData.exists() && !root.child('rooms').child($game).child($code).child('forfeit').exists() && root.child('rooms').child($game).child($code).child('player1').exists() && data.child('gameOver').val() !== true && ((data.child('currentPlayer').val() === 0 && root.child('rooms').child($game).child($code).child('player0/uid').val() === auth.uid) || (data.child('currentPlayer').val() === 1 && root.child('rooms').child($game).child($code).child('player1/uid').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['currentPlayer', 'gameOver', 'seq']) && (newData.child('seq').val() === 0 || newData.child('stamps').child((newData.child('seq').val() - 1) + '').exists()) && !newData.child('stamps').child(newData.child('seq').val() + '').exists()",
             "currentPlayer": {
               ".validate": "newData.val() === 0 || newData.val() === 1"
             },
@@ -95,7 +109,7 @@
               }
             },
             "updatedAt": {
-              ".validate": "newData.isNumber()"
+              ".validate": "newData.isNumber() && newData.val() === now"
             },
             "moves": {
               "$i": {
@@ -110,21 +124,65 @@
                   ".validate": "$c.matches(/^[A-Za-z0-9]{1,16}$/) && !newData.hasChildren() && (newData.isNumber() ? (newData.val() >= -1000000 && newData.val() <= 1000000) : (newData.isBoolean() || (newData.isString() && newData.val().length <= 12)))"
                 }
               }
+            },
+            "stamps": {
+              "$i": {
+                ".validate": "$i.matches(/^[0-9]{1,4}$/) && newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now) && newData.parent().parent().child('moves').child($i).exists()"
+              }
             }
           },
           "fair": {
             "$i": {
               "0": {
-                ".write": "auth != null && !data.exists() && root.child('rooms').child($game).child($code).child('player0/uid').val() === auth.uid && root.child('rooms').child($game).child($code).child('player1').exists() && root.child('rooms').child($game).child($code).child('state/gameOver').val() !== true && $i === root.child('rooms').child($game).child($code).child('state/seq').val() + '' && (root.child('rooms').child($game).child($code).child('state/currentPlayer').val() !== 0 || root.child('rooms').child($game).child($code).child('fair').child($i).child('1').exists())",
+                ".write": "auth != null && !data.exists() && !root.child('rooms').child($game).child($code).child('forfeit').exists() && root.child('rooms').child($game).child($code).child('player0/uid').val() === auth.uid && root.child('rooms').child($game).child($code).child('player1').exists() && root.child('rooms').child($game).child($code).child('state/gameOver').val() !== true && $i === root.child('rooms').child($game).child($code).child('state/seq').val() + '' && (root.child('rooms').child($game).child($code).child('state/currentPlayer').val() !== 0 || root.child('rooms').child($game).child($code).child('fair').child($i).child('1').exists())",
                 ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/) && $i.matches(/^[0-9]{1,4}$/)"
               },
+              "a0": {
+                ".write": "auth != null && !data.exists() && !root.child('rooms').child($game).child($code).child('forfeit').exists() && root.child('rooms').child($game).child($code).child('player0/uid').val() === auth.uid && root.child('rooms').child($game).child($code).child('player0').exists() && root.child('rooms').child($game).child($code).child('player1').exists() && root.child('rooms').child($game).child($code).child('state/gameOver').val() !== true && $i === root.child('rooms').child($game).child($code).child('state/seq').val() + '' && root.child('rooms').child($game).child($code).child('fair').child($i).child('0').exists()",
+                ".validate": "newData.isNumber() && newData.val() === now && $i.matches(/^[0-9]{1,4}$/)"
+              },
               "1": {
-                ".write": "auth != null && !data.exists() && root.child('rooms').child($game).child($code).child('player1/uid').val() === auth.uid && root.child('rooms').child($game).child($code).child('player0').exists() && root.child('rooms').child($game).child($code).child('state/gameOver').val() !== true && $i === root.child('rooms').child($game).child($code).child('state/seq').val() + '' && (root.child('rooms').child($game).child($code).child('state/currentPlayer').val() !== 1 || root.child('rooms').child($game).child($code).child('fair').child($i).child('0').exists())",
+                ".write": "auth != null && !data.exists() && !root.child('rooms').child($game).child($code).child('forfeit').exists() && root.child('rooms').child($game).child($code).child('player1/uid').val() === auth.uid && root.child('rooms').child($game).child($code).child('player0').exists() && root.child('rooms').child($game).child($code).child('state/gameOver').val() !== true && $i === root.child('rooms').child($game).child($code).child('state/seq').val() + '' && (root.child('rooms').child($game).child($code).child('state/currentPlayer').val() !== 1 || root.child('rooms').child($game).child($code).child('fair').child($i).child('0').exists())",
                 ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/) && $i.matches(/^[0-9]{1,4}$/)"
+              },
+              "a1": {
+                ".write": "auth != null && !data.exists() && !root.child('rooms').child($game).child($code).child('forfeit').exists() && root.child('rooms').child($game).child($code).child('player1/uid').val() === auth.uid && root.child('rooms').child($game).child($code).child('player0').exists() && root.child('rooms').child($game).child($code).child('player1').exists() && root.child('rooms').child($game).child($code).child('state/gameOver').val() !== true && $i === root.child('rooms').child($game).child($code).child('state/seq').val() + '' && root.child('rooms').child($game).child($code).child('fair').child($i).child('1').exists()",
+                ".validate": "newData.isNumber() && newData.val() === now && $i.matches(/^[0-9]{1,4}$/)"
               },
               "$other": {
                 ".validate": false
               }
+            }
+          },
+          "forfeit": {
+            "0": {
+              ".write": "auth != null && !root.child('rooms').child($game).child($code).child('forfeit').exists() && newData.exists() && root.child('rooms').child($game).child($code).child('player1').exists() && root.child('rooms').child($game).child($code).child('state/gameOver').val() !== true && ((newData.child('reason').val() === 'resign' && root.child('rooms').child($game).child($code).child('player0/uid').val() === auth.uid) || (newData.child('reason').val() === 'left' && root.child('rooms').child($game).child($code).child('player1/uid').val() === auth.uid && root.child('rooms').child($game).child($code).child('player0/online').val() === false && root.child('rooms').child($game).child($code).child('player0/offlineAt').exists() && now >= root.child('rooms').child($game).child($code).child('player0/offlineAt').val() + 120000))",
+              ".validate": "newData.hasChildren(['at', 'reason'])",
+              "at": {
+                ".validate": "newData.isNumber() && newData.val() === now"
+              },
+              "reason": {
+                ".validate": "newData.isString() && (newData.val() === 'left' || newData.val() === 'resign')"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "1": {
+              ".write": "auth != null && !root.child('rooms').child($game).child($code).child('forfeit').exists() && newData.exists() && root.child('rooms').child($game).child($code).child('player1').exists() && root.child('rooms').child($game).child($code).child('state/gameOver').val() !== true && ((newData.child('reason').val() === 'resign' && root.child('rooms').child($game).child($code).child('player1/uid').val() === auth.uid) || (newData.child('reason').val() === 'left' && root.child('rooms').child($game).child($code).child('player0/uid').val() === auth.uid && root.child('rooms').child($game).child($code).child('player1/online').val() === false && root.child('rooms').child($game).child($code).child('player1/offlineAt').exists() && now >= root.child('rooms').child($game).child($code).child('player1/offlineAt').val() + 120000))",
+              ".validate": "newData.hasChildren(['at', 'reason'])",
+              "at": {
+                ".validate": "newData.isNumber() && newData.val() === now"
+              },
+              "reason": {
+                ".validate": "newData.isString() && (newData.val() === 'left' || newData.val() === 'resign')"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "$other": {
+              ".validate": false
             }
           },
           "$other": {

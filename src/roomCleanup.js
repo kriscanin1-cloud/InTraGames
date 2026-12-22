@@ -1,7 +1,7 @@
 /**
  * Which rooms are abandoned? Pure, so it can be tested and used by scripts/cleanup-rooms.mjs.
  *  - a lobby nobody joined: 2 hours
- *  - a finished game: 1 hour
+ *  - a finished game (by its rules, or lost by leaving or resigning: `forfeit`): 1 hour
  *  - a running game with no move: 24 hours
  *  - anything malformed (no createdAt): immediately
  *  - a room whose createdAt lies in the future (beyond clock skew): immediately. The rules cannot check client clocks,
@@ -16,13 +16,16 @@ export const LIMITS = { waiting: 2 * HOUR, finished: 1 * HOUR, idle: 24 * HOUR, 
 /** Top-level nodes of the very first versions (before rooms/<game>/<code>). No client can read or write them any more. */
 export const LEGACY_ROOTS = ['mangala-rooms', 'toguz-rooms'];
 
+// when the game was lost by leaving: the later of its (server) times, ignoring a future one like `updatedAt`
+const forfeitedAt = (room, now = Infinity) => Math.max(0, ...Object.values(room.forfeit ?? {}).map((f) => (typeof f?.at === 'number' && f.at <= now ? f.at : 0)));
+
 export function isStale(room, now, limits = LIMITS) {
   if (!room || typeof room.createdAt !== 'number' || !Number.isFinite(room.createdAt)) return true;
   if (room.createdAt > now + limits.skew) return true;
   const updatedAt = room.state?.updatedAt;
   const last = typeof updatedAt === 'number' && updatedAt <= now + limits.skew ? updatedAt : room.createdAt;
   if (!room.player1) return now - room.createdAt > limits.waiting;
-  if (room.state?.gameOver) return now - last > limits.finished;
+  if (room.state?.gameOver || room.forfeit) return now - Math.max(last, forfeitedAt(room, now + limits.skew)) > limits.finished;
   return now - last > limits.idle;
 }
 

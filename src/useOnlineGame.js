@@ -1,9 +1,11 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { getTransport } from './online/transport';
 import { canonicalState, generateRoomCode, normalizeRoomCode, roomPath, sanitizeName, syncedAfter, verifySyncedState } from './security';
 import { prefs } from './prefs';
 import { createFairDriver, fairContext, newSeatFair, pendingThrow } from './online/fairPlay';
 import { isHex32 } from './fair';
+import { CLOCK_LIMITS, REJOIN_MS, deriveClock, stampsOf } from './online/clock';
+import { SERVER_TIME } from './online/serverTime';
 
 export { generateRoomCode };
 
@@ -32,8 +34,16 @@ export { generateRoomCode };
  * them (src/fair.js, src/online/fairPlay.js, threat model in SECURITY.md). The hook shows its own value automatically when
  * it is not its turn; the player on turn calls `throwDice()`. `chance` (the returned state) is null, or
  * { index, roller, mine, ready, iThrow, base, weights } while a throw is due.
+ *
+ * Time (src/online/clock.js): `limitMs` is the chess clock of each player (the room carries it, both sides must agree).
+ * The clocks are derived from times of the BACKEND (move stamps, the moment a seat showed its throw value), so the
+ * returned `clock` is { limit, left: [ms, ms], running, rejoin: [ms | null, ms | null] } and is the same on both screens. A game is
+ * also lost by leaving: a player who has been offline for REJOIN_MS (the other client claims it, the rules check it), a player
+ * who presses "Leave" in a running game (resign), and a player whose clock reaches zero. In all three cases the returned
+ * `gameState` is the state with `gameOver: true`, `winner` and `endedBy: 'time' | 'left' | 'resign'` added (not written
+ * anywhere: every client reaches the same end from the same data).
  */
-export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn) {
+export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn, limitMs = 0) {
   const [roomCode, setRoomCode] = useState('');
   const [playerSeat, setPlayerSeat] = useState(null);
   const [gameState, setGameState] = useState(null);
@@ -46,11 +56,17 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
   const [metas, setMetas] = useState([]);
   const [notice, setNotice] = useState('');
   const [chance, setChance] = useState(null);
+  const [room, setRoom] = useState(null);       // the latest room data (clocks, forfeits and presence are derived from it)
+  const [timing, setTiming] = useState(null);   // { movers, throws } of the verified log
+  const [offset, setOffset] = useState(0);      // backend time minus this device's time
+  const [now, setNow] = useState(() => Date.now());
 
   // the game's rules are module-level functions: they never change while the page is open
   const rules = useRef({ initialState: initialStateFn, applyMove: applyMoveFn, chance: chanceFn });
   const fairRef = useRef(null);   // { seatFair, driver }: this seat's chain (games with chance only)
   const roomRef = useRef(null);   // the latest room data (players with their commitments, the reveals)
+  const startRef = useRef(null);  // backend time at which the guest sat down (the game starts then)
+  const endedRef = useRef(false); // the game has ended by time, leaving or resigning
 
   const unsubs = useRef([]);
   const verifiedRef = useRef(null); // { moves, state, metas } of the last state that passed verification
@@ -72,12 +88,16 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
     verifiedRef.current = verified;
     setGameState(state);
     setMetas(verified.metas);
+    setTiming({ movers: verified.metas.map((m) => m?.player), throws: verified.throws ?? [] });
   }, []);
 
   // the check of a state: a game with chance also needs the commitments and reveals of the room
-  const verify = useCallback((state, room, data, known = null) => (
-    verifySyncedState(state, rules.current, known, rules.current.chance ? fairContext(room.game, room.code, data) : null)
-  ), []);
+  // and a game with a clock needs a server time for every move
+  const verify = useCallback((state, roomId, data, known = null) => {
+    const start = data.players[1]?.joinedAt ?? startRef.current;
+    const clock = CLOCK_LIMITS.includes(data.limit) ? { start } : null;
+    return verifySyncedState(state, rules.current, known, rules.current.chance ? fairContext(roomId.game, roomId.code, data) : null, clock);
+  }, []);
   const failFor = useCallback((reason) => (
     ['unfair-throw', 'bad-reveal', 'missing-commitment'].includes(reason) ? 'unfairThrow' : 'invalidMove'
   ), []);
@@ -125,13 +145,18 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
         setConnected(on);
         if (on && presenceOn) registerPresence();
       },
+      onOffset: setOffset,
       onRoom: (data) => {
       if (!data) {
+        // the room vanished: if the other player gave the game up first (resigned and left), the win stands
+        if (roomRef.current?.forfeit?.some(Boolean)) return;
         prefs.setSession(gamePrefix, null);
         fail('opponentLeft');
         return;
       }
       const other = data.players[1 - seat];
+      const lost = data.forfeit.some(Boolean); // the game was lost by leaving (the end is derived below)
+      if (data.players[1]?.joinedAt) startRef.current = data.players[1].joinedAt;
       if (other) {
         // a game with chance: the guest must have committed to a chain of his own before any throw
         if (rules.current.chance && (!isHex32(other.commit) || other.commit === data.players[seat]?.commit)) { fail('unfairThrow'); return; }
@@ -143,11 +168,12 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
           if (seat === 0) transport.disarmLobbyCleanup(room).finally(registerPresence);
           else registerPresence();
         }
-      } else if (presenceOn && seat === 0) {
+      } else if (presenceOn && seat === 0 && !lost) {
         fail('opponentLeft'); // the guest removed their seat
         return;
       }
       roomRef.current = data;
+      setRoom(data);
       const next = data.state;
       if (!next) return;
       const known = verifiedRef.current;
@@ -177,14 +203,16 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
       if (!(await transport.getRoom(room))) break;
       if (attempt === 7) throw new Error('No free room code');
     }
-    const state = { ...initialStateFn(), seq: 0, updatedAt: Date.now() };
+    const state = { ...initialStateFn(), seq: 0, updatedAt: SERVER_TIME };
 
     // a game with chance: commit to my hash chain with the seat (src/fair.js)
     const seatFair = chanceFn ? newSeatFair() : null;
-    await transport.createRoom({ ...room, name, state, ...(seatFair ? { commit: seatFair.anchor } : {}) });
+    await transport.createRoom({ ...room, name, state, limit: limitMs, ...(seatFair ? { commit: seatFair.anchor } : {}) });
     fairRef.current = seatFair && { seatFair, driver: createFairDriver({ transport, room, seat: 0, seatFair, rules: rules.current }) };
 
-    accept(state, { moves: [], state: canonicalState(initialStateFn()), metas: [], heads: null, anchors: null });
+    startRef.current = null;
+    endedRef.current = false;
+    accept(state, { moves: [], state: canonicalState(initialStateFn()), metas: [], heads: null, anchors: null, throws: [], stamps: [] });
     setMyName(name);
     setRoomCode(code);
     setPlayerSeat(0);
@@ -192,7 +220,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
     setOnlineStatus('waiting');
     attach(room, 0, { waiting: true });
     return code;
-  }, [initialStateFn, gamePrefix, chanceFn, attach, accept]);
+  }, [initialStateFn, gamePrefix, chanceFn, limitMs, attach, accept]);
 
   const joinRoom = useCallback(async (rawCode, rawName) => {
     const name = sanitizeName(rawName);
@@ -207,6 +235,8 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
     const data = await transport.getRoom(room);
     if (!data) throw new Error('Room not found');
     if (data.players[1]) throw new Error('Room is full');
+    // the clock is part of the game: a room with another one (or none) is not ours to join
+    if (data.limit !== limitMs) throw new Error('Room not found');
     // a game with chance: the host must have committed, and I commit to my own chain before I see any throw
     const seatFair = chanceFn ? newSeatFair() : null;
     if (seatFair && !isHex32(data.players[0]?.commit)) throw new Error('Room not found');
@@ -221,6 +251,8 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
     }
 
     fairRef.current = seatFair && { seatFair, driver: createFairDriver({ transport, room, seat: 1, seatFair, rules: rules.current }) };
+    startRef.current = null;
+    endedRef.current = false;
     accept(data.state, check.verified);
     setMyName(name);
     setRoomCode(code);
@@ -228,7 +260,7 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
     setOpponentName(sanitizeName(data.players[0]?.name));
     setOnlineStatus('playing');
     attach(room, 1, { waiting: false });
-  }, [gamePrefix, chanceFn, attach, accept, verify]);
+  }, [gamePrefix, chanceFn, limitMs, attach, accept, verify]);
 
   /** Re-enters the room this browser was seated in (after a reload). Resolves true if resumed. */
   const resume = useCallback(async () => {
@@ -254,6 +286,8 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
       }
 
       const other = data.players[1 - saved.seat];
+      startRef.current = data.players[1]?.joinedAt ?? null;
+      endedRef.current = false;
       accept(data.state, check.verified);
       setMyName(sanitizeName(me.name));
       setRoomCode(saved.code);
@@ -272,9 +306,14 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
     const verified = verifiedRef.current;
     const s = session.current;
     if (!verified || !s) return;
-    if (verified.state.currentPlayer !== s.seat) return;
+    if (verified.state.currentPlayer !== s.seat || endedRef.current) return;
 
-    const synced = syncedAfter(verified, move, rules.current);
+    // a game with a clock: the move's stamp is added to the ones the room has (they must be written back unchanged)
+    const data = roomRef.current;
+    const clocked = CLOCK_LIMITS.includes(data?.limit);
+    const stamps = clocked ? stampsOf(data.state, verified.moves.length, startRef.current) : null;
+    if (clocked && !stamps) return;
+    const synced = syncedAfter(verified, move, rules.current, Date.now(), stamps);
     if (!synced) return;
     try {
       await getTransport().pushState(s.room, synced);
@@ -307,12 +346,19 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
   const leaveRoom = useCallback(() => {
     const s = session.current;
     teardown();
+    // leaving a game in progress gives it up (the other player wins); leaving a lobby or a finished game does not
+    const running = Boolean(verifiedRef.current && verifiedRef.current.moves.length > 0 && !verifiedRef.current.state.gameOver && !endedRef.current
+      && roomRef.current?.players[1]);
     // best effort; the creator removes the room, a guest frees their own seat
-    if (s) getTransport().leaveRoom({ ...s.room, seat: s.seat }).catch(() => {});
+    if (s) getTransport().leaveRoom({ ...s.room, seat: s.seat, ...(running ? { resign: true } : {}) }).catch(() => {});
     session.current = null;
     verifiedRef.current = null;
     fairRef.current = null;
     roomRef.current = null;
+    startRef.current = null;
+    endedRef.current = false;
+    setRoom(null);
+    setTiming(null);
     setChance(null);
     setMetas([]);
     setNotice('');
@@ -327,9 +373,50 @@ export function useOnlineGame(initialStateFn, applyMoveFn, gamePrefix, chanceFn)
     setOpponentOnline(true);
   }, [gamePrefix, teardown]);
 
+  // ---- time: the clocks, the two minutes to come back, and how a game ends other than by its own rules ----
+  const serverNow = now + offset;
+  const derived = useMemo(
+    () => deriveClock({ room, timing, game: gameState, chance, now: serverNow }),
+    [room, timing, gameState, chance, serverNow],
+  );
+  const { clock, end } = derived;
+  useEffect(() => { endedRef.current = Boolean(end); }, [end]);
+
+  const finalState = useMemo(() => (
+    end && gameState ? { ...gameState, gameOver: true, winner: 1 - end.loser, endedBy: end.reason } : gameState
+  ), [end, gameState]);
+
+  // the clocks tick on the screen once a second while a game is on
+  const ticking = Boolean(room?.players[1]) && onlineStatus === 'playing' && !end && !finalState?.gameOver;
+  useEffect(() => {
+    if (!ticking) return undefined;
+    const first = setTimeout(() => setNow(Date.now()), 0);
+    const id = setInterval(() => setNow(Date.now()), 500);
+    return () => { clearTimeout(first); clearInterval(id); };
+  }, [ticking]);
+
+  // the other player dropped off and did not come back in time: claim the game (the rules check the backend's clock, so a
+  // claim that is too early, or against someone who is back, is refused and simply tried again a little later)
+  const otherSeat = playerSeat === null ? null : 1 - playerSeat;
+  const other = otherSeat === null ? null : room?.players[otherSeat];
+  const otherGone = other && other.online === false && Number.isFinite(other.offlineAt) && Boolean(room?.players[1]) ? other.offlineAt : null;
+  const over = Boolean(end) || Boolean(finalState?.gameOver);
+  useEffect(() => {
+    if (otherGone === null || over || !connected || !session.current) return undefined;
+    const target = session.current.room;
+    let cancelled = false;
+    let timer;
+    let tries = 0;
+    const attempt = async () => {
+      try { await getTransport().claimForfeit(target, otherSeat); } catch { if (!cancelled && tries++ < 6) timer = setTimeout(attempt, 3000); }
+    };
+    timer = setTimeout(attempt, Math.max(0, otherGone + REJOIN_MS - (Date.now() + offset)) + 300);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [otherGone, over, connected, otherSeat, offset]);
+
   return {
-    roomCode, playerSeat, gameState, onlineStatus,
-    opponentName, myName, error, notice, connected, opponentOnline, metas, chance,
+    roomCode, playerSeat, gameState: finalState, onlineStatus,
+    opponentName, myName, error, notice, connected, opponentOnline, metas, chance, clock,
     createRoom, joinRoom, resume, makeOnlineMove, throwDice, leaveRoom,
   };
 }

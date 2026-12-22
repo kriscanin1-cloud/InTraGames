@@ -25,12 +25,12 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
   on request, then remove the checkbox and the switch. The computer's 1.2 s pause per move stays.
 
 ## Platform
-- **Подумать: остаточный риск честного жребия** (решение владельца 2026-12-21, не критично сейчас): бросающий узнаёт результат чуть раньше
-  соперника и может выйти из игры или перестать ходить (перебросить он не может). Что обдумать: правило таймаута и сдачи (зависший игрок
-  проигрывает), нужна ли серверная проверка (Cloud Function, тариф Blaze) и что это значит для рейтинга. Подробности: SECURITY.md, "Fair throws", F9.
+- ~~**Подумать: остаточный риск честного жребия**~~ **Сделано 2026-12-22**: шахматные часы на игрока по длине партии (10/15/20/30 мин), 2 минуты на возвращение
+  после отключения, техническое поражение, сдача кнопкой «Выйти из комнаты». Время везде берётся с сервера базы (`now` в правилах). Модель угроз: SECURITY.md,
+  "Time: chess clocks and leaving a game". Что осталось: серверная проверка (Cloud Function, тариф Blaze) и рейтинг (сейчас итог партии считают честные клиенты, а не сервер);
+  кнопки "предложить ничью" и "пауза" нет.
 - **Fair throws, what is left** (platform done 2026-12-21, see SECURITY.md "Fair throws"): (1) ~~the computer player needs expectimax at a throw~~ done with the first chance game: `chooseMove` takes `chance` in its rules and
-  averages at a throw (`src/ai/search.js`); (2) the stalling of a player (never showing a value, never writing the throw) cannot be told from a lost
-  connection: needs the resign / timeout rule below, after which a stall counts as a loss; (3) wave 4 (3-4 players): seats 2 and 3 in `database.rules.json`
+  averages at a throw (`src/ai/search.js`); (2) ~~the stalling of a player (never showing a value, never writing the throw)~~ done 2026-12-22: the chess clock and the two minutes to come back make a stall a loss; (3) wave 4 (3-4 players): seats 2 and 3 in `database.rules.json`
   and the transports, the check and the driver already take any number of seats; (4) the look of the dice or sticks and a throw animation belong to each game's board.
 - **GameShell and the React Compiler rules** (eslint-plugin-react-hooks 7.1): 6 warnings in `GameShell.jsx` (setState
   inside effects, refs read during render, `Date.now()` in render). They work today; rework them (derive state instead of
@@ -39,7 +39,7 @@ Ideas and decisions that are agreed but not scheduled yet. When one is taken up 
 - **More interface languages**: Kazakh, Kyrgyz, Turkish (fonts already cover their letters; each needs a native-speaker check).
 - Accounts and online rating: Firebase anonymous auth can be linked to a real account later (keeps the uid and stats).
   App Store rules: account deletion inside the app; Sign in with Apple if any other social login is offered.
-- Rematch and resign in online games (resign needs a rules path: today only the player on turn may write).
+- Rematch in online games. (Resign is done 2026-12-22: *Leave room* in a running game writes the loss first, through `forfeit/<seat>` in the rules; a separate "Resign" button that keeps you in the room is still open.)
 
 ## iOS / Android
 - **Before the App Store submission: contacts in the privacy policy and support page.** Fill in `CONTACT.email` (a support
