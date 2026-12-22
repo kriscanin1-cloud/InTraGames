@@ -15,9 +15,9 @@ export default {
   glyph: 'ur', // small board drawing in the catalog (components/platform/BoardGlyph.jsx)
   difficulty: 1,
   chance: true, // a game of dice: online the throws are agreed by both players (src/fair.js)
-  // Wikipedia "Royal Game of Ur" (Irving Finkel's reading of the tablet of Itti-Marduk-balatu); the path and the rosettes are disputed
+  // a modern game built on the finds from Ur and Irving Finkel's work; the tablet of 177-176 BC describes a later form, the path is disputed
   reconstructed: true,
-  source: 'Wikipedia "Royal Game of Ur"; Irving Finkel, British Museum',
+  source: 'I. L. Finkel, "On the Rules for the Royal Game of Ur" (2007); Wikipedia "Royal Game of Ur"',
   description: {
     en: 'One of the oldest board games known. Throw four dice, race seven pieces down your own path and the shared middle row, knock out the enemy and land on rosettes to throw again.',
     ru: 'Одна из древнейших известных настольных игр. Бросайте четыре кости, ведите семь фишек по своей дорожке и общему среднему ряду, выбивайте чужие фишки и вставайте на розетки, чтобы бросить ещё раз.',

@@ -59,40 +59,69 @@ test('three dice make a set, thrown one after the other; their values are 1 2 3 
   assert.deepEqual(s.dice, [1, 4, 3]);
   assert.equal(s.currentPlayer, 0);
   assert.equal(L.chance(s), null);
-  // only the X can be played: it wakes a soldier; the others cannot move a sleeping soldier
-  assert.deepEqual(moves(s), [L.ACT]);
+  // only the X can be played: it wakes the front soldier; the others cannot move a sleeping soldier
+  assert.deepEqual(moves(s), [step('o1', 'o2')]);
 });
 
-test('three X in a set give another set after the moves are played', () => {
+test('after three X the player uses them or throws all three dice again, and may not do both', () => {
   let s = pos('e1', 'a3/s', [0, 0, 0, 0], ['h2', 0], { owe: 3 });
-  s = L.applyMove(s, L.THROW).newState;
-  s = L.applyMove(s, L.THROW).newState;
-  s = L.applyMove(s, L.THROW).newState;
+  [L.THROW, L.THROW, L.THROW].forEach((m) => { s = L.applyMove(s, m).newState; });
   assert.equal(s.again, 1);
   assert.deepEqual(s.pend, [3, 0, 0, 0]);
-  for (let i = 0; i < 3; i++) {
-    assert.equal(s.currentPlayer, 0);
-    s = L.applyMove(s, moves(s)[0]).newState;
-  }
-  assert.equal(s.currentPlayer, 0, 'the same player throws again');
+  assert.deepEqual(sorted(moves(s)), sorted([L.RETHROW, step('e1', 'f1')]));
+  assert.deepEqual(L.decodeMove(L.RETHROW), { from: null, to: null }, 'shown as a button');
+  // throwing again: the three X are gone, the same player throws three dice
+  const r = L.applyMove(s, L.RETHROW);
+  assert.equal(r.newState.currentPlayer, 0);
+  assert.equal(r.newState.owe, 3);
+  assert.equal(r.newState.again, 0);
+  assert.deepEqual(r.newState.pend, [0, 0, 0, 0]);
+  assert.deepEqual(r.newState.b, s.b);
+  // using them: after the first one the choice is gone, and after the third the turn passes
+  s = L.applyMove(s, step('e1', 'f1')).newState;
+  assert.deepEqual(moves(s), [step('f1', 'g1')]);
+  assert.equal(L.applyMove(s, L.RETHROW).meta.illegal, true);
+  s = L.applyMove(s, step('f1', 'g1')).newState;
+  s = L.applyMove(s, step('g1', 'h1')).newState;
+  assert.equal(s.currentPlayer, 1);
   assert.equal(s.owe, 3);
-  assert.equal(s.again, 0);
-  // two X and a II do not
+  // two X and a II give no choice
   let t = pos('e1', 'a3/s', [0, 0, 0, 0], ['h2', 0], { owe: 3 });
   [L.THROW, L.THROW, L.THROW + 1].forEach((m) => { t = L.applyMove(t, m).newState; });
   assert.equal(t.again, 0);
+  assert.equal(moves(t).includes(L.RETHROW), false);
 });
 
-test('an X wakes the front sleeping soldier, which stays where it is; sleeping soldiers cannot move but can be taken', () => {
+test('three X that nothing can use may still be thrown again', () => {
+  // (a position without a movable piece: Light has nothing that an X could use)
+  const all = pos('', 'a3/s', [3, 0, 0, 0], ['h2', 0], { again: 1, xs: 3 });
+  assert.deepEqual(moves(all), [L.RETHROW]);
+});
+
+test('an X wakes the front sleeping soldier, which goes one line as it wakes; sleeping soldiers cannot move otherwise but can be taken', () => {
   const start = { ...L.initialState(), pend: X, owe: 0 };
-  assert.deepEqual(moves(start), [L.ACT]);
-  const r = L.applyMove(start, L.ACT);
-  assert.equal(r.newState.b[sq('o1')], 1, 'the soldier furthest along the road wakes');
+  assert.deepEqual(moves(start), [step('o1', 'o2')], 'only the soldier furthest along the road');
+  const r = L.applyMove(start, step('o1', 'o2'));
+  assert.equal(r.newState.b[sq('o1')], 0);
+  assert.equal(r.newState.b[sq('o2')], 1, 'awake, on the first line of the middle row');
   assert.equal(r.newState.b[sq('n1')], 3);
   assert.equal(r.meta.woke, true);
-  // an X may also move an awake soldier one line
-  const s = pos('e1 a1/s', 'a3/s', X);
-  assert.deepEqual(sorted(moves(s)), sorted([L.ACT, step('e1', 'f1')]));
+  // the next X: the soldier behind it wakes, or the awake one goes on
+  assert.deepEqual(sorted(moves({ ...r.newState, currentPlayer: 0, owe: 0, pend: X })), sorted([step('n1', 'o1'), step('o2', 'n2')]));
+  // only an X wakes: a II, a III or a blank do not
+  [II, III, IV].forEach((d) => assert.deepEqual(moves({ ...L.initialState(), pend: d, owe: 0 }), []));
+  // an X may also move an awake soldier one line; only the front sleeper wakes
+  const s = pos('e1 a1/s c1/s', 'a3/s', X);
+  assert.deepEqual(sorted(moves(s)), sorted([step('c1', 'd1'), step('e1', 'f1')]));
+  // no waking onto a soldier of its own
+  assert.deepEqual(moves(pos('d1 c1/s', 'a3/s', X)), [step('d1', 'e1')]);
+  // a soldier that wakes onto an enemy takes it, and onto the king's line wins him
+  const w = L.applyMove(pos('o1/s', 'o2 a3/s', X), step('o1', 'o2'));
+  assert.equal(w.meta.captured, 1);
+  assert.equal(w.newState.b[sq('o2')], 1);
+  const k = L.applyMove(pos('o1/s', 'a3/s', X, ['o2', 2]), step('o1', 'o2'));
+  assert.equal(k.newState.kown, 1);
+  assert.equal(k.newState.king, sq('n2'));
   // a sleeping soldier is taken like any other
   const c = L.applyMove(pos('e1', 'g1/s', II), step('e1', 'g1'));
   assert.equal(c.meta.captured, 1);
@@ -226,9 +255,9 @@ test('take back (against the computer): one move at a time, back to just before 
   const play = (m) => { s = L.applyMove(s, m).newState; log.push(m); };
   play(L.THROW); play(L.THROW + 2); play(L.THROW + 3); // X, III, blank
   assert.deepEqual(s.pend, [1, 0, 1, 1]);
-  play(L.ACT);                                         // the X wakes the soldier on o1
-  assert.equal(s.b[sq('o1')], 1);
-  play(step('o1', 'm2'));                              // the III: o2, n2, m2
+  play(step('o1', 'o2'));                              // the X wakes the soldier on o1
+  assert.equal(s.b[sq('o2')], 1);
+  play(step('o2', 'l2'));                              // the III: n2, m2, l2
   assert.deepEqual(s.pend, [0, 0, 0, 1]);
   const back = takeBack(rules, log, 0);
   assert.equal(back.length, 4, 'only the III goes back; the dice and the wake-up stay');

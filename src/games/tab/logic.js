@@ -1,11 +1,12 @@
-// Tâb: pure rules after Edward William Lane's description of the Egyptian game (Manners and Customs of the Modern Egyptians, 1830s) as given in
-// Wikipedia "Tâb" and in the rules sheet Hyde / Murray / Depaulis are quoted for (Ludii "At-Tab wa-d-Dukk"); the choices of this app where the sources
-// differ or are silent are named "a rule of this app" in the rules text. See about.js.
+// Tâb: pure rules after Edward William Lane's description of the Egyptian game (Manners and Customs of the Modern Egyptians, chapter "Games",
+// read in the Project Gutenberg text, December 2026); what Lane leaves open follows Wikipedia "Tâb" and a modern rule sheet, and the choices of
+// this app are named "a rule of this app" in the rules text. See about.js.
 //
 // The board is four rows of nine squares (layout.js). Each player has nine pieces, one on every square of the home row; they are asleep and wake
 // up one at a time. A piece follows the snake of its owner's route (layout.js squareAt): positions 0-8 the home row, 9-17 the second row,
 // 18-26 the third row, 27-35 the enemy's home row. At the end of the third row a piece either goes back to the start of the second row and
-// circulates through rows two and three, or (once) enters the enemy home row; it leaves that row to the start of the third row.
+// circulates through rows two and three, or (once) enters the enemy home row; it leaves that row to the start of the third row. A piece in the
+// enemy home row waits until its owner's home row is empty, or holds nothing but one stack while no throw of 1 is there to divide it (Lane).
 //
 // state: cnt[i] pieces on square i (a stack of one player), who[i] 0 empty / 1 Light / 2 Dark, lvl[i] what the piece or stack has been through
 //        (0 first pass, 1 has gone round the middle rows, 2 has been in the enemy home row, 9 asleep), pend[k] the throws not yet used
@@ -16,9 +17,8 @@
 // (1 4 6 4 1 out of 16): k = 1 counts 1 (a "tâb") and throws again, 2 counts 2, 3 counts 3, 4 counts 4 and throws again, 0 counts 6 and throws again.
 // The turn goes on throwing until a 2 or a 3 shows; then every throw is used for one move, in any order.
 // A move is `100 + from * 36 + to`: the throw it uses is the distance. SKIP (90) declines the throws when every move would break a stack.
-// Rules of this app where the sources differ or are silent: Light starts; the front sleeping piece wakes up on a throw of 1 and moves one
-// square; a throw of 1 moves a stack only by splitting off one piece; a piece in the enemy home row never lands on a piece of its own;
-// a game is ended after PLY_LIMIT moves (throws included): more pieces wins, equal is a draw.
+// Rules of this app where the sources differ or are silent: Light throws first; while pieces sleep a 1 has to wake one (Lane: "generally");
+// a throw of 1 moves a stack only by splitting off one piece; the throws of a turn are used after the last one; a game is ended after PLY_LIMIT moves (throws included): more pieces wins, equal is a draw.
 import { chooseMove, DEFAULT_LEVEL } from '../../ai/search.js';
 import { squareAt, POSITION, COLS, SQUARES, LENGTH } from './layout.js';
 
@@ -83,21 +83,23 @@ export function movesFor(state) {
   const p = state.currentPlayer, me = p + 1, you = 2 - p;
   const { cnt, who, lvl, pend } = state;
   const out = [];
-  let asleep = 0, home = 0, frontPos = -1, enemyHome = 0;
+  let asleep = 0, homeSquares = 0, homeSingles = 0, frontPos = -1, enemyHome = 0;
   for (let s = 0; s < SQUARES; s++) {
     const pos = POSITION[p][s];
     if (who[s] === me) {
-      if (pos < COLS) home += cnt[s];
+      if (pos < COLS) { homeSquares++; if (cnt[s] === 1) homeSingles++; }
       if (lvl[s] === ASLEEP) { asleep++; frontPos = Math.max(frontPos, pos); }
     }
     if (who[s] === you && POSITION[1 - p][s] < COLS) enemyHome += cnt[s];
   }
+  // a piece in the enemy home row waits for the own home row, unless only one stack is left there and no 1 can divide it
+  const mayLeaveRow4 = homeSquares === 0 || (homeSquares === 1 && homeSingles === 0 && pend[0] === 0);
   for (let s = 0; s < SQUARES; s++) {
     if (who[s] !== me) continue;
     const pos = POSITION[p][s];
     const sleeping = lvl[s] === ASLEEP;
     if (sleeping && pos !== frontPos) continue;      // only the front sleeping piece wakes up
-    if (pos >= ROW4 && home > 0) continue;           // the enemy home row: only when your own is empty
+    if (pos >= ROW4 && !mayLeaveRow4) continue;
     VALUES.forEach((n, slot) => {
       if (!pend[slot]) return;
       if (sleeping ? n !== 1 : (n === 1 && asleep > 0)) return; // a throw of 1 wakes a piece while there are sleeping ones
@@ -105,7 +107,6 @@ export function movesFor(state) {
       for (const path of walk(pos, sleeping ? 0 : lvl[s], n)) {
         if (path.lvl === 2 && path.rows.includes(4) && (lvl[s] === 2 || enemyHome === 0)) continue; // once only, and only while the enemy home row holds a piece
         const to = squareAt(p, path.pos);
-        if (who[to] === me && (path.pos >= ROW4 || to === s)) continue; // never stack in the enemy home row
         const group = split ? 1 : cnt[s];
         const seen = visited(sleeping ? 0 : lvl[s], pos);
         const reduce = !split && group > 1 && path.rows.some((r) => seen.includes(r));

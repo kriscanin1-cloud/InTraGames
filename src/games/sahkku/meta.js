@@ -17,7 +17,7 @@ export default {
   chance: true, // a game of throws: online they are agreed by both players (src/fair.js)
   // the rules differ between the Sámi regions and no old rulebook exists; this is one recorded variant
   reconstructed: true,
-  source: 'Wikipedia "Sáhkku" (the Vuovdaguoika and Gávkevuotna variant, after Oahpt\'ii Hánsa, 1970s)',
+  source: 'Centre for Sámi Studies, UiT, Reaidu: "Vuovdaguoika-bircun" (M. Berg-Nordlie, after Oahpt\'ii Hánsa); Wikipedia "Sáhkku"',
   description: {
     en: 'The Sámi game of soldiers and a king. Fifteen sleeping soldiers each run along three rows of lines; three stick dice give the moves, and a soldier that lands on an enemy takes it. Win the king to push him into the fight.',
     ru: 'Саамская игра о солдатах и короле. Пятнадцать спящих солдат у каждого бегут по трём рядам линий; три палочки-кости дают ходы, а солдат, попавший на чужого, берёт его. Завоюйте короля и толкните его в бой.',
